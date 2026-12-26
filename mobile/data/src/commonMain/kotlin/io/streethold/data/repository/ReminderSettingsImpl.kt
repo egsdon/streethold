@@ -20,6 +20,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     }
 
     override fun readNews() = RunNewsSettings(
+        all = settings.getBoolean(ALL, true),
         afterRun = settings.getBoolean(AFTER_RUN, false),
         weekly = settings.getBoolean(WEEKLY, false),
         skipped = settings.getBoolean(SKIPPED, false),
@@ -29,6 +30,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
     )
 
     override fun saveNews(news: RunNewsSettings) {
+        settings.putBoolean(ALL, news.all)
         settings.putBoolean(AFTER_RUN, news.afterRun)
         settings.putBoolean(WEEKLY, news.weekly)
         settings.putBoolean(SKIPPED, news.skipped)
@@ -144,6 +146,7 @@ class ReminderSettingsImpl(private val settings: Settings) : ReminderSettings {
         const val LOCKED = "plus_locked"
         const val ON = "morning_reminder_on"
         const val MINUTE = "morning_reminder_minute"
+        const val ALL = "notify_all"
         const val AFTER_RUN = "notify_after_run"
         const val WEEKLY = "notify_weekly"
         const val SKIPPED = "notify_skipped"

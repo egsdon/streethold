@@ -421,7 +421,8 @@ Done: **sleep, HRV, Body Battery, weight and heart rate zones from Garmin** (bac
   - **Nothing is predicted:** no race times from the app anywhere (Progress, the target time, the workout editor, plan warnings). A target time starts at Garmin's own time where you copied it.
 - **Matching:** a run of the right size on a day with strides, intervals or a progression is matched to it only when its laps follow the steps; otherwise the app asks.
 - **Account page:** export (asks first) and delete, apart from Profile. Sign out is at the end of Settings.
-- **Notifications** (Profile, each off at first and asking the phone first), all made on the phone: no Firebase, no paid Apple account.
+- **Notifications** (a page of its own in Settings), all made on the phone: no Firebase, no paid Apple account.
+  - **One main switch,** on at first and off where the phone refuses them: off, nothing is told, and the switches of each kind are hidden and keep what was picked. One switched on elsewhere then, such as under a new plan, comes back alone. The bell in the app and the note while a run is recorded stay.
   - **Run days:** the morning reminder above.
   - **After a run:** when a new run comes in, a note with its distance, time and pace. Its title says what is true from the runs saved on the phone: a new hundred km (or miles) this year, the year's longest run, the planned workout done, or else the run's name. Nothing for runs already seen in the app, for old runs that arrive late, or for other sports.
   - **Monday recap:** at 09:00 on Monday, last week's distance, runs, time and weeks in a row. Nothing after a week without a run.

@@ -48,7 +48,7 @@ class NoticeNews(
     fun forget() = settings.tellNotices(null)
 
     suspend fun tell() {
-        if (!settings.readNews().follows || clock.now().toLocalDateTime(zone()).hour !in AWAKE) return
+        if (!settings.readNews().heard().follows || clock.now().toLocalDateTime(zone()).hour !in AWAKE) return
         val told = settings.noticesTold()
         val new = (repo.notices() as? Outcome.Success ?: return).value.notices.filter { it.new && (told == null || it.at > told) }
         val first = new.firstOrNull() ?: return

@@ -15,6 +15,8 @@ enum class NoteStyle { PLAIN, FUNNY, ROAST }
 
 /** The other notifications: a note when a new run comes in, Monday's look back at last week, and a nudge after a skipped run. */
 data class RunNewsSettings(
+    /** The main switch of every notification, the morning's too. Off, the others keep what was picked. */
+    val all: Boolean = true,
     val afterRun: Boolean = false,
     val weekly: Boolean = false,
     /** The evening of a run day not run yet, and after some days without a run. */
@@ -25,7 +27,10 @@ data class RunNewsSettings(
     val follows: Boolean = true,
     /** Of all of them, the morning's too. */
     val style: NoteStyle = NoteStyle.PLAIN,
-)
+) {
+    /** What may really be told. */
+    fun heard() = if (all) this else copy(afterRun = false, weekly = false, skipped = false, streets = false, follows = false)
+}
 
 /** Kept on this phone only: each phone reminds on its own. */
 interface ReminderSettings {

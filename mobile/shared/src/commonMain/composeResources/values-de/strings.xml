@@ -178,6 +178,7 @@
     <string name="recovery_hint_battery">Body Battery ist niedrig. Mach heute langsam.</string>
     <string name="progress_body">Deine Werte</string>
     <string name="reminder_heading">Mitteilungen</string>
+    <string name="notify_all">Mitteilungen erlauben</string>
     <string name="notify_run_days">Lauftage</string>
     <string name="notify_run_days_text">Morgens, und abends, wenn du noch nicht gelaufen bist</string>
     <string name="notify_after_run">Deine Läufe</string>

@@ -224,6 +224,7 @@
     <string name="recovery_hint_battery">Body Battery is low. Take it easy today.</string>
     <string name="progress_body">Your stats</string>
     <string name="reminder_heading">Notifications</string>
+    <string name="notify_all">Allow notifications</string>
     <string name="notify_run_days">Run days</string>
     <string name="notify_run_days_text">In the morning, and in the evening if you haven't run</string>
     <string name="notify_after_run">Your runs</string>

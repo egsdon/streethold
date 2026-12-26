@@ -87,6 +87,7 @@ class MorningReminders(
     suspend fun refresh() = one.withLock {
         val reminder = settings.read()
         val news = settings.readNews()
+        if (!news.all) return@withLock notifier.replace(emptyList())
         val weekly = news.weekly && activities != null
         val skipped = news.skipped && activities != null
         val tz = zone()
@@ -102,7 +103,7 @@ class MorningReminders(
         notifier.replace((runDays + nudges + trial + listOfNotNull(recap)).sortedBy { it.at })
     }
 
-    /** Two days before a free trial turns into a paid one: nobody should pay by forgetting. Always, whatever else is on. */
+    /** Two days before a free trial turns into a paid one: nobody should pay by forgetting. Whichever kinds are on, unless all are off. */
     private suspend fun trialEnd(tz: TimeZone, now: Instant): Nudge? {
         val last = settings.trialEnds()?.toLocalDateTime(tz)?.date ?: return null
         val at = LocalDateTime(last.minus(DatePeriod(days = TRIAL_NOTICE_DAYS)), LocalTime(TRIAL_HOUR, 0)).toInstant(tz)

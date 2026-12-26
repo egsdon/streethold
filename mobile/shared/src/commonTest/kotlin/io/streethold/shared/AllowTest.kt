@@ -38,10 +38,10 @@ class AllowTest {
     }
 
     @Test
-    fun `without notifications the note about followers is off`() {
+    fun `without notifications the main switch is off`() {
         val kept = Kept()
         AllowBook(kept).done(notes = false)
-        assertEquals(true to false, kept.followers to kept.news.follows)
+        assertEquals(true to false, kept.followers to kept.news.all)
     }
 
     @Test

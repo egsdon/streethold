@@ -44,10 +44,10 @@ class AllowBook(private val settings: ReminderSettings) {
     /** The phone asks now: it isn't asked again from here, also where the app is closed before the answer. */
     fun asking() = settings.setAllowAsked(true)
 
-    /** Answered. Without [notes], the ones about followers, which are on by themselves, are off. */
+    /** Answered. Without [notes] the main switch is off. */
     fun done(notes: Boolean) {
         settings.askFollows(true)
-        if (!notes) settings.saveNews(settings.readNews().copy(follows = false))
+        if (!notes) settings.saveNews(settings.readNews().copy(all = false))
         skip()
     }
 

@@ -1,5 +1,14 @@
+@file:OptIn(ExperimentalCoroutinesApi::class)
+
 package io.streethold.shared
 
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
 import io.streethold.contracts.workout.StepDuration
 import io.streethold.contracts.workout.StepIntent
@@ -18,10 +27,12 @@ import io.streethold.domain.WeatherKind
 import io.streethold.shared.reminders.MorningReminders
 import io.streethold.shared.reminders.Notifier
 import io.streethold.shared.reminders.Nudge
+import io.streethold.shared.reminders.ReminderViewModel
 import io.streethold.shared.reminders.clockText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -30,11 +41,18 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
 class MorningRemindersTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
     private class Saved(var r: MorningReminder) : ReminderSettings {
         override fun read() = r
         override fun save(reminder: MorningReminder) { r = reminder }
         var news = RunNewsSettings()
         override fun readNews() = news
+        override fun saveNews(news: RunNewsSettings) { this.news = news }
         var ends: Instant? = null
         override fun trialEnds() = ends
         var locked = false
@@ -83,13 +101,43 @@ class MorningRemindersTest {
     }
 
     @Test
-    fun aTrialIsToldTwoDaysBeforeItEndsWhateverElseIsOff() = runTest {
+    fun aTrialIsToldTwoDaysBeforeItEndsWhicheverKindsAreOff() = runTest {
         val phone = Phone()
         val settings = Saved(MorningReminder(on = false)).apply { news = RunNewsSettings(weekly = false, skipped = false); ends = Instant.parse("2026-12-20T18:00:00Z") }
         reminders(training(), settings, phone).refresh()
         assertEquals(listOf("2026-12-18T09:00:00Z Your free trial ends 20 Dec"), phone.scheduled!!.map { "${it.at} ${it.title}" })
         reminders(training(), settings, phone, now = "2026-12-18T10:00:00Z").refresh()
         assertEquals(emptyList(), phone.scheduled)
+    }
+
+    @Test
+    fun theMainSwitchSilencesEverythingAndKeepsWhatWasPicked() = runTest {
+        val phone = Phone()
+        val settings = Saved(MorningReminder(on = true)).apply { news = RunNewsSettings(skipped = true, streets = true); ends = Instant.parse("2026-12-20T18:00:00Z") }
+        val reminders = reminders(training(), settings, phone)
+        val vm = ReminderViewModel(settings, reminders)
+        vm.setAll(false)
+        reminders.refresh()
+        assertEquals(emptyList(), phone.scheduled)
+        assertEquals(RunNewsSettings(all = false, follows = false), settings.news.heard())
+        vm.setAll(true)
+        reminders.refresh()
+        assertTrue(phone.scheduled!!.isNotEmpty())
+        assertEquals(RunNewsSettings(skipped = true, streets = true), settings.news.heard())
+    }
+
+    @Test
+    fun oneSwitchedOnElsewhereWhileAllAreOffComesBackAlone() = runTest {
+        val settings = Saved(MorningReminder(on = true)).apply { news = RunNewsSettings(all = false, skipped = true) }
+        // Two pages, each with what it read before the other one changed something.
+        val (one, two) = List(2) { ReminderViewModel(settings, reminders(training(), settings, Phone())) }
+        one.setStreets(true)
+        assertEquals(RunNewsSettings(streets = true, follows = false), settings.news)
+        assertEquals(false, settings.r.on)
+        one.setAll(false)
+        two.setTime(8 * 60)
+        two.setFollows(true)
+        assertEquals(false, settings.news.all, "a page left open doesn't switch them on again")
     }
 
     @Test

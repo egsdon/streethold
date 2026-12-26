@@ -49,7 +49,7 @@ class StreetNews(
 
     suspend fun tell() {
         val now = clock.now()
-        if (!settings.readNews().streets || now.toLocalDateTime(zone()).hour !in AWAKE) return
+        if (!settings.readNews().heard().streets || now.toLocalDateTime(zone()).hour !in AWAKE) return
         val before = settings.streetsSeen()?.split("\n")
         val asked = before?.firstOrNull()?.toLongOrNull()
         if (asked != null && now.epochSeconds - asked in 0 until EVERY.inWholeSeconds) return

@@ -44,6 +44,7 @@ import kotlinx.datetime.TimeZone
 class NoticesTest {
     private val dispatcher = StandardTestDispatcher()
     private var on = true
+    private var all = true
     private var told: Instant? = null
     private var now = Instant.parse("2026-12-23T12:00:00Z")
     private var notices = listOf<NoticeDto>()
@@ -62,7 +63,7 @@ class NoticesTest {
     private val settings = object : ReminderSettings {
         override fun read() = MorningReminder()
         override fun save(reminder: MorningReminder) = Unit
-        override fun readNews() = RunNewsSettings(follows = on)
+        override fun readNews() = RunNewsSettings(all = all, follows = on)
         override fun noticesTold() = told
         override fun tellNotices(upTo: Instant?) { told = upTo }
     }
@@ -124,6 +125,9 @@ class NoticesTest {
         on = false
         news.tell()
         on = true
+        all = false
+        news.tell()
+        all = true
         repo.noticesSeen(notices.first().at)
         news.tell()
         assertEquals(emptyList(), shown)

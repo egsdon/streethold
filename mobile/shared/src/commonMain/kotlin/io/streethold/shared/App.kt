@@ -135,6 +135,7 @@ import io.streethold.shared.rank.WeekScreen
 import io.streethold.shared.record.RecordScreen
 import io.streethold.shared.record.RecordingStrip
 import io.streethold.shared.record.RunRecorder
+import io.streethold.shared.reminders.NotificationsScreen
 import io.streethold.shared.reminders.RunArrivals
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.error_code
@@ -220,6 +221,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class PersonRoute(val id: String, /** Whose comments are open. */ val run: String? = null)
 @Serializable data class PeopleListRoute(val id: String, val followers: Boolean)
 @Serializable data object PrivacyRoute
+@Serializable data object NotificationsRoute
 @Serializable data object AddActivityRoute
 @Serializable data object SettingsRoute
 @Serializable data object PlusRoute
@@ -641,6 +643,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                     onOpenLegal = { nav.navigate(LegalRoute) { launchSingleTop = true } },
                     onOpenPlus = { nav.navigate(PlusRoute) { launchSingleTop = true } },
                     onOpenPrivacy = openPrivacy,
+                    onOpenNotifications = { nav.navigate(NotificationsRoute) { launchSingleTop = true } },
                     onAddActivity = addActivity,
                     onSetUpWatch = setUpWatch,
                 )
@@ -680,6 +683,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                 val r = entry.toRoute<PeopleListRoute>()
                 PeopleListScreen(r.id, r.followers, onBack = { nav.popIfOn(PeopleListRoute::class) }, onOpenPerson = openPerson)
             }
+            composable<NotificationsRoute> { NotificationsScreen(onBack = { nav.popIfOn(NotificationsRoute::class) }) }
             composable<PrivacyRoute> { PrivacyScreen(onBack = { nav.popIfOn(PrivacyRoute::class) }, onOpenBlocked = { nav.navigate(BlockedRoute) { launchSingleTop = true } }) }
             composable<AddActivityRoute> {
                 // What was added takes the page's place.

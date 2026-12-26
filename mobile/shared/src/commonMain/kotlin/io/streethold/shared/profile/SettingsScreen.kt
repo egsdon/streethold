@@ -1,30 +1,7 @@
 package io.streethold.shared.profile
 
-import androidx.compose.foundation.layout.Column
-import io.streethold.designsystem.FitSwitchRow
-import io.streethold.designsystem.LocalSky
-import io.streethold.shared.Hours
-import io.streethold.shared.activities.ImportViewModel
-import io.streethold.shared.activities.rememberFilePicker
-import io.streethold.shared.calendar.PlansViewModel
-import io.streethold.shared.health.HealthRow
-import io.streethold.shared.plus.PlusBook
-import io.streethold.shared.plus.PlusCard
-import io.streethold.shared.resources.action_dismiss
-import io.streethold.shared.resources.add_title
-import io.streethold.shared.resources.hours_twelve
-import io.streethold.shared.resources.hours_twenty_four
-import io.streethold.shared.resources.import_text
-import io.streethold.shared.resources.import_title
-import io.streethold.shared.resources.legal_title
-import io.streethold.shared.resources.plan_history
-import io.streethold.shared.resources.privacy_title
-import io.streethold.shared.resources.profile_hours
-import io.streethold.shared.resources.profile_units
-import io.streethold.shared.resources.settings_sky
-import io.streethold.shared.resources.settings_title
-import io.streethold.shared.reminders.MorningReminderPart
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -49,21 +26,44 @@ import io.streethold.designsystem.FitPrimaryButton
 import io.streethold.designsystem.FitRow
 import io.streethold.designsystem.FitSecondaryButton
 import io.streethold.designsystem.FitSegments
+import io.streethold.designsystem.FitSwitchRow
+import io.streethold.designsystem.LocalSky
 import io.streethold.designsystem.MessageBanner
 import io.streethold.designsystem.RowsCard
 import io.streethold.designsystem.SectionTitle
 import io.streethold.designsystem.part
+import io.streethold.shared.Hours
+import io.streethold.shared.activities.ImportViewModel
+import io.streethold.shared.activities.rememberFilePicker
+import io.streethold.shared.calendar.PlansViewModel
+import io.streethold.shared.health.HealthRow
+import io.streethold.shared.plus.PlusBook
+import io.streethold.shared.plus.PlusCard
 import io.streethold.shared.resolve
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.account_row_text
 import io.streethold.shared.resources.account_title
+import io.streethold.shared.resources.action_dismiss
 import io.streethold.shared.resources.action_try_again
+import io.streethold.shared.resources.add_title
+import io.streethold.shared.resources.hours_twelve
+import io.streethold.shared.resources.hours_twenty_four
+import io.streethold.shared.resources.import_text
+import io.streethold.shared.resources.import_title
+import io.streethold.shared.resources.legal_title
+import io.streethold.shared.resources.plan_history
+import io.streethold.shared.resources.privacy_title
 import io.streethold.shared.resources.profile_discard
+import io.streethold.shared.resources.profile_hours
 import io.streethold.shared.resources.profile_not_loaded
 import io.streethold.shared.resources.profile_save_changes
 import io.streethold.shared.resources.profile_sign_out
 import io.streethold.shared.resources.profile_time_zone
+import io.streethold.shared.resources.profile_units
 import io.streethold.shared.resources.profile_units_and_time
+import io.streethold.shared.resources.reminder_heading
+import io.streethold.shared.resources.settings_sky
+import io.streethold.shared.resources.settings_title
 import io.streethold.shared.resources.settings_watch
 import io.streethold.shared.resources.units_imperial
 import io.streethold.shared.resources.units_metric
@@ -82,7 +82,7 @@ data class AppVersion(val name: String)
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit, onOpenPrivacy: () -> Unit, onAddActivity: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit, onOpenPrivacy: () -> Unit, onOpenNotifications: () -> Unit, onAddActivity: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val garminState by garmin.state.collectAsStateWithLifecycle()
@@ -150,6 +150,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                         )
                     },
                     { FitRow(stringResource(Res.string.privacy_title), Modifier.testTag(TestTags.OPEN_PRIVACY), onClick = onOpenPrivacy, icon = FitIcons.Lock) },
+                    { FitRow(stringResource(Res.string.reminder_heading), Modifier.testTag(TestTags.OPEN_NOTIFICATIONS), onClick = onOpenNotifications, icon = FitIcons.Bell) },
                     if (planned.past.isEmpty()) null else {
                         { FitRow(stringResource(Res.string.plan_history), Modifier.testTag(TestTags.PLAN_HISTORY), onClick = onOpenPlanHistory, icon = FitIcons.Calendar) }
                     },
@@ -165,8 +166,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                 }
             }
         }
-        part(key = "reminder", top = 28.dp) { MorningReminderPart() }
-        part(key = "sky", top = 10.dp) {
+        part(key = "sky", top = 28.dp) {
             val sky = koinInject<SkyModel>()
             RowsCard(
                 listOf(

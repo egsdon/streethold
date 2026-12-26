@@ -80,7 +80,7 @@ class RunNews(
         val seen = settings.seenUpTo()
         settings.seen(maxOf(newest, seen ?: newest))
         // The first look: everything saved so far is old news.
-        if (seen == null || !settings.readNews().afterRun) return@withLock
+        if (seen == null || !settings.readNews().heard().afterRun) return@withLock
         val run = all.filter { it.sport == Sport.RUNNING && it.startAt > seen }.maxByOrNull { it.startAt } ?: return@withLock
         // A watch that synced days late: no note about an old run.
         if (clock.now() - run.startAt > LATE) return@withLock
