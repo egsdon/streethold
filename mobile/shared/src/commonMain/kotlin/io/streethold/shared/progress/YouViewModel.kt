@@ -6,12 +6,12 @@ import io.streethold.contracts.api.activity.PersonalRecordDto
 import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.domain.ActivityRepository
-import kotlin.time.Clock
 import io.streethold.domain.Outcome
 import io.streethold.domain.Profile
 import io.streethold.domain.ProfileRepository
 import io.streethold.domain.ProgressRepository
 import io.streethold.domain.ServerClock
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,22 +57,22 @@ class YouViewModel(
     private val _state = MutableStateFlow(YouState())
     val state: StateFlow<YouState> = _state.asStateFlow()
 
-    /** Null until a year is picked: the newest. */
-    private val picked = MutableStateFlow<Int?>(null)
-    private val month = MutableStateFlow<Int?>(null)
+    /** The year picked, null for the newest, and the month in it, null for its last with a run. In one, so a new year never shows with the old month. */
+    private data class Picked(val year: Int? = null, val month: Int? = null)
+    private val picked = MutableStateFlow(Picked())
 
     init {
         viewModelScope.launch { profiles.observe().filterNotNull().collect { p -> _state.update { it.copy(units = p.unitSystem, profile = p) } } }
         viewModelScope.launch {
-            combine(activities.observe(Sport.RUNNING), picked, month) { runs, pick, chosen ->
+            combine(activities.observe(Sport.RUNNING), picked) { runs, pick ->
                 val today = clock.now().toLocalDateTime(zone).date
                 val years = YearMath.years(runs, zone)
-                val year = pick?.takeIf { it in years } ?: years.firstOrNull()
+                val year = pick.year?.takeIf { it in years } ?: years.firstOrNull()
                 val sky = year?.let { yearSky(runs, it, zone) } ?: YearSky.Empty
                 val monday = today.minus(DatePeriod(days = today.dayOfWeek.ordinal))
                 val lastWeek = monday.minus(DatePeriod(days = 7))
                 val ran = runs.any { YearMath.dayOf(it, zone).let { d -> d >= lastWeek && d < monday } }
-                YouState(false, years, year, year == today.year, sky.stars.size, sky.stars.sumOf { it.meters }, sky, chosen ?: sky.lastMonth, ran)
+                YouState(false, years, year, year == today.year, sky.stars.size, sky.stars.sumOf { it.meters }, sky, pick.month ?: sky.lastMonth, ran)
             }.flowOn(Dispatchers.Default).collect { new ->
                 _state.update { new.copy(records = it.records, refreshing = it.refreshing, units = it.units, profile = it.profile) }
             }
@@ -94,12 +94,11 @@ class YouViewModel(
     }
 
     fun choose(year: Int) {
-        month.value = null
-        picked.value = year
+        picked.value = Picked(year)
     }
 
     fun chooseMonth(month: Int) {
-        this.month.value = month
+        picked.update { it.copy(month = month) }
     }
 
     /** To the year before it for 1, the one after it for -1, as far as there are any. */
