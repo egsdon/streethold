@@ -1,5 +1,6 @@
 package io.streethold.shared.home
 
+import io.streethold.shared.record.rememberRecording
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.padding
@@ -32,7 +33,6 @@ import io.streethold.shared.plus.trialLastDay
 import io.streethold.shared.profile.GarminStatus
 import io.streethold.shared.progress.RecoveryFormat
 import io.streethold.shared.rank.WeekOverCard
-import io.streethold.shared.record.RunRecorder
 import io.streethold.shared.resolve
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.best_now
@@ -70,7 +70,7 @@ internal fun firstWords(s: HomeState, onOpenSettings: () -> Unit): LazyListScope
     val plusBook = koinInject<PlusBook>()
     val plus by plusBook.state.collectAsStateWithLifecycle()
     val gift by plusBook.gift.collectAsStateWithLifecycle()
-    val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
+    val waiting by rememberRecording { if (it.active) 0 else it.waiting }
     val zone = remember { TimeZone.currentSystemDefault() }
     return {
         word?.let { messagePart(UiText.Plain(it.text), false, { scope.launch { news.closeWord() } }, key = "word") }
@@ -84,7 +84,7 @@ internal fun firstWords(s: HomeState, onOpenSettings: () -> Unit): LazyListScope
                 }
             }
         }
-        if (!recording.active && recording.waiting > 0) part(key = "waiting") { SmallNote(pluralStringResource(Res.plurals.record_waiting, recording.waiting, recording.waiting), Modifier.padding(bottom = 14.dp)) }
+        if (waiting > 0) part(key = "waiting") { SmallNote(pluralStringResource(Res.plurals.record_waiting, waiting, waiting), Modifier.padding(bottom = 14.dp)) }
         if (GarminStatus.needsAttention(s.garmin)) part(key = "garmin") {
             FitRow("Garmin", Modifier.padding(bottom = 8.dp), remark = GarminStatus.home(s.garmin, zone, s.today).resolve(), icon = FitIcons.Watch, onClick = onOpenSettings)
         }

@@ -1,5 +1,6 @@
 package io.streethold.shared.town
 
+import io.streethold.shared.record.rememberRecording
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +36,6 @@ import io.streethold.shared.home.HomeViewModel
 import io.streethold.shared.home.rememberHalfHour
 import io.streethold.shared.home.todayHint
 import io.streethold.shared.rank.RankCard
-import io.streethold.shared.record.RunRecorder
 import io.streethold.shared.resolve
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.home_afternoon
@@ -90,7 +90,7 @@ internal fun TownScreen(
     val s by days.state.collectAsStateWithLifecycle()
     val sending = koinViewModel<GarminSendingViewModel>()
     val garmin by sending.state.collectAsStateWithLifecycle()
-    val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
+    val recording by rememberRecording { it.active }
     val climbed by days.climbed.collectAsStateWithLifecycle()
     val newTrophies by days.newTrophies.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
@@ -141,7 +141,7 @@ internal fun TownScreen(
         part(key = "today") {
             TodayCard(tonight, t.loop, s, hint, onOpenWorkout, onOpenActivity) {
                 // The recording has its own strip; nothing else can start next to it.
-                if (!recording.active) TodayActions(
+                if (!recording) TodayActions(
                     tonight, t.loop, s, garmin,
                     onLoop = { vm.runLoop(); onRecord() }, onRun = { vm.justRun(); onRecord() }, onNewPlan = onNewPlan, onOpenWorkout = onOpenWorkout,
                     onSend = { sending.workout(it.id, true) }, onSetUpWatch = onSetUpWatch, onRetry = days::refresh,

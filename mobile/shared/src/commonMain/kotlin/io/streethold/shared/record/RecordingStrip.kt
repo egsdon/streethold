@@ -1,5 +1,7 @@
 package io.streethold.shared.record
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.State
 import io.streethold.shared.resolve
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +36,13 @@ import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import androidx.compose.runtime.remember
+
+/** One thing about the recording: a page that needs no more isn't drawn anew at every step of the run. */
+@Composable
+internal fun <T> rememberRecording(of: (RecordState) -> T): State<T> {
+    val state = koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
+    return remember(state) { derivedStateOf { of(state.value) } }
+}
 
 /** At the foot of every other page while something is being recorded: how far, and the way back to it. */
 @Composable

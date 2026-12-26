@@ -1,5 +1,6 @@
 package io.streethold.shared
 
+import io.streethold.shared.record.rememberRecording
 import io.streethold.shared.admin.AdminPage
 import io.streethold.shared.admin.AdminScreen
 import io.streethold.domain.AppGate
@@ -273,11 +274,11 @@ fun App() {
                     LaunchedEffect(terms, due) { terms.check(new = due) }
                     val toAllow by koinInject<AllowBook>().due.collectAsStateWithLifecycle()
                     val closed by koinInject<AppGate>().closed.collectAsStateWithLifecycle()
-                    val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
+                    val recording by rememberRecording { it.active }
                     val shut = closed
                     when {
                         // A run going on is finished first.
-                        shut != null && !recording.active -> GateScreen(shut)
+                        shut != null && !recording -> GateScreen(shut)
                         agree -> AgreeScreen()
                         due -> WelcomeScreen(scope)
                         toAllow -> AllowScreen()
@@ -382,7 +383,7 @@ private fun MainShell() {
     val arrivals = koinViewModel<ArrivedViewModel>()
     val arrived by arrivals.arrived.collectAsStateWithLifecycle()
     val newInFeed by arrivals.inFeed.collectAsStateWithLifecycle()
-    val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
+    val recording by rememberRecording { it.active }
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
     val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.HOME
@@ -393,7 +394,7 @@ private fun MainShell() {
     val onTab = backStack.lastOrNull()?.let { it.tab() != null } ?: true
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        MainShellLayout(nav, Tab.entries, current, onTab, wide = maxWidth >= 600.dp, newInFeed, recording.active && backStack.lastOrNull()?.destination?.hasRoute(RecordRoute::class) == false)
+        MainShellLayout(nav, Tab.entries, current, onTab, wide = maxWidth >= 600.dp, newInFeed, recording && backStack.lastOrNull()?.destination?.hasRoute(RecordRoute::class) == false)
     }
     val here = backStack.lastOrNull()
     val shown = when {
@@ -407,7 +408,7 @@ private fun MainShell() {
         run == null -> Unit
         // Opened from its notification: greeted there.
         shown == run.run.id -> LaunchedEffect(run) { arrivals.greeted() }
-        here != null && onTab && page == null && !recording.active -> ArrivedSheet(
+        here != null && onTab && page == null && !recording -> ArrivedSheet(
             run,
             onSee = { nav.navigate(if (run.run.sport == Sport.RUNNING && run.run.polyline != null) AfterRunRoute(run.run.id) else ActivityDetailRoute(run.run.id)) },
             onAdd = { nav.navigate(ActivityDetailRoute(run.run.id, edit = true)) },
