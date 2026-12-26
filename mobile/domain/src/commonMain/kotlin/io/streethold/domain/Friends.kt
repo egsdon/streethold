@@ -3,6 +3,7 @@ package io.streethold.domain
 import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.InviteDto
+import io.streethold.contracts.api.friends.PeopleDto
 
 /** Friends and their points; from the server each time, never saved. */
 interface FriendsRepository {
@@ -21,6 +22,9 @@ interface FriendsRepository {
 
     /** A few words under a run, or in answer to the comment [to] there. */
     suspend fun say(runId: String, text: String, to: String? = null): Outcome<FriendsDto>
+    /** Who likes a run or a comment, as far as you may know. */
+    suspend fun likers(runId: String): Outcome<PeopleDto>
+    suspend fun commentLikers(commentId: String): Outcome<PeopleDto>
     suspend fun cheerComment(commentId: String, on: Boolean): Outcome<FriendsDto>
     /** Your own, in other words. */
     suspend fun resay(commentId: String, text: String): Outcome<FriendsDto>

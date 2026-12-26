@@ -122,6 +122,8 @@ data class FriendsState(
     val sending: Writing? = null,
     /** What couldn't be sent, to go back where it was written. */
     val unsent: Unsent? = null,
+    /** Who likes something, while that is open. */
+    val likers: Likers? = null,
     /** A run to race was handed to the recorder: time to go there. */
     val raceReady: Boolean = false,
 )
@@ -161,6 +163,22 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun shareRuns(on: Boolean, racing: Boolean? = null) = ask({ repo.shareRuns(on, racing) }) { copy(friends = it) }
     fun unsay(comment: String) = ask({ repo.unsay(comment) }) { copy(friends = it) }
     fun cheer(comment: RunCommentDto) = ask({ repo.cheerComment(comment.id, !comment.liked) }) { copy(friends = it) }
+    fun likersSeen() = _state.update { it.copy(likers = null) }
+
+    /** Opens who likes a run, or a comment under it: [total] of them. */
+    fun likers(run: String, total: Int, comment: String? = null) {
+        val asked = Likers(run, comment, total)
+        _state.update { it.copy(likers = asked) }
+        viewModelScope.launch {
+            val r = if (comment == null) repo.likers(run) else repo.commentLikers(comment)
+            // Closed meanwhile, or another one opened.
+            _state.update { s ->
+                if (s.likers !== asked) s
+                else s.copy(likers = when (r) { is Outcome.Success -> asked.copy(people = r.value.people); is Outcome.Failure -> asked.copy(error = r.error.userMessage()) })
+            }
+        }
+    }
+
     fun saying() = _state.update { it.copy(unsent = null) }
 
     /** Writes [text] under a run, there in answer to the comment [to], or in place of one's own [comment]. Whether it is on its way: it shows at once, and comes back as [FriendsState.unsent] when it fails. */

@@ -109,6 +109,8 @@ fun HomeScreen(
     onOpenPlan: () -> Unit,
     onNewPlan: () -> Unit,
     onOpenTown: () -> Unit,
+    onOpenPerson: (String) -> Unit,
+    onOpenMe: () -> Unit,
     onRecord: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotices: () -> Unit,
@@ -160,7 +162,7 @@ fun HomeScreen(
                 part(key = "latest-run") {
                     ActivityCard(
                         latest, me?.displayName.orEmpty(), photo.photo, a.units, ActivityFormat.feedTime(latest.startAt, latest.utcOffsetS, zone, ServerClock.now()), a.trophies[latest.id],
-                        friends = f.friends?.cheers?.firstOrNull { it.id == latest.id }, talk = Talk(f, friends),
+                        friends = f.friends?.cheers?.firstOrNull { it.id == latest.id }, talk = Talk(f, friends, onOpenPerson, onOpenMe),
                         won = a.taken.firstOrNull { it.runId == latest.id }?.areas.orEmpty(),
                     ) { onOpenActivity(latest.id) }
                 }

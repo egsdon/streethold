@@ -157,7 +157,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false, /** Opens with all the comments. */ talking: Boolean = false) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false, /** Opens with all the comments. */ talking: Boolean = false, onOpenPerson: (String) -> Unit = {}, onOpenMe: () -> Unit = {}) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
@@ -252,7 +252,7 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                     val detail = s.detail
                     // The map comes first, unless someone comes for the words.
                     val said = f.friends?.cheers?.firstOrNull { it.id == id }
-                    val friendsPart = { if (said != null) part(key = "said", top = 12.dp) { FitCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) { FriendsUnderRun(said, Talk(f, friends), talking) } } }
+                    val friendsPart = { if (said != null) part(key = "said", top = 12.dp) { FitCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) { FriendsUnderRun(said, Talk(f, friends, onOpenPerson, onOpenMe), talking) } } }
                     part(key = "size") { MainCards(summary, s.units) }
                     if (summary.note != null || summary.photos.isNotEmpty()) part(key = "story", top = 12.dp) { Story(summary) }
                     if (talking) friendsPart()

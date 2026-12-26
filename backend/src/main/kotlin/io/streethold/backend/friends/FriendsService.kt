@@ -27,6 +27,7 @@ import io.streethold.contracts.api.friends.LiveAnswerDto
 import io.streethold.contracts.api.friends.LiveCheerRequest
 import io.streethold.contracts.api.friends.LiveUpdateRequest
 import io.streethold.contracts.api.friends.NewCrewRequest
+import io.streethold.contracts.api.friends.PeopleDto
 import io.streethold.contracts.api.friends.RelayRequest
 import io.streethold.contracts.api.friends.ReplaysDto
 import io.streethold.contracts.api.friends.RivalRequest
@@ -227,6 +228,7 @@ class FriendsController(
     private val live: LiveRuns,
     private val relays: Relays,
     private val awards: SeasonAwards,
+    private val people: People,
 ) {
     @GetMapping(ApiPaths.FRIENDS)
     fun all(@AuthenticationPrincipal jwt: Jwt): FriendsDto = friends.of(jwt.userId())
@@ -251,6 +253,12 @@ class FriendsController(
 
     @PutMapping(ApiPaths.FRIENDS_CHEER)
     fun cheer(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CheerRequest): FriendsDto = after(jwt) { runs.cheer(it, id, request.on) }
+
+    @GetMapping(ApiPaths.FRIENDS_CHEER)
+    fun likers(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PeopleDto = people.likers(jwt.userId(), id)
+
+    @GetMapping(ApiPaths.FRIENDS_COMMENT_CHEER)
+    fun commentLikers(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): PeopleDto = people.commentLikers(jwt.userId(), id)
 
     @PostMapping(ApiPaths.FRIENDS_RUN_COMMENTS)
     fun say(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CommentRequest): FriendsDto = after(jwt) { runs.say(it, id, request.text, request.to?.let { to -> id(to, "Comment") }) }

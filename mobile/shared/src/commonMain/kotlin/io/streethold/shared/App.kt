@@ -425,6 +425,7 @@ private fun NavBackStackEntry.tab(): Tab? = Tab.entries.firstOrNull { destinatio
 private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Tab, onTab: Boolean, wide: Boolean, newInFeed: Int, /** Something is being recorded, on a page that isn't shown. */ recording: Boolean) {
     val setUpWatch: () -> Unit = { nav.navigate(WatchSetupRoute) { launchSingleTop = true } }
     val openPerson: (String) -> Unit = { id -> nav.navigate(PersonRoute(id)) }
+    val openMe: () -> Unit = { nav.selectTab(Tab.YOU, current) }
     val openPrivacy: () -> Unit = { nav.navigate(PrivacyRoute) { launchSingleTop = true } }
     val findPeople: () -> Unit = { nav.navigate(FindPeopleRoute) { launchSingleTop = true } }
     val openWeek: (LocalDate) -> Unit = { nav.navigate(WeekRoute("$it")) { launchSingleTop = true } }
@@ -450,7 +451,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
     val addActivity: () -> Unit = { nav.navigate(AddActivityRoute) { launchSingleTop = true } }
     val runs: @Composable (mine: Boolean, onBack: (() -> Unit)?) -> Unit = { mine, onBack ->
         ActivitiesPanes(
-            mine = mine, onBack = onBack, onOpenArea = openArea, onOpenPeople = { nav.showPeople() }, onOpenPerson = openPerson, onRecord = record, onOpenStreets = openTown,
+            mine = mine, onBack = onBack, onOpenArea = openArea, onOpenPeople = { nav.showPeople() }, onOpenPerson = openPerson, onOpenMe = openMe, onRecord = record, onOpenStreets = openTown,
             onEdit = { id -> nav.navigate(ActivityDetailRoute(id, edit = true)) }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) },
             onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } },
         )
@@ -478,6 +479,8 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenPlan = { nav.selectTab(Tab.PLAN, Tab.HOME) },
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
+                    onOpenPerson = openPerson,
+                    onOpenMe = openMe,
                     onOpenTown = { plus.need { nav.navigate(TownRoute) { launchSingleTop = true } } },
                     onRecord = run,
                     onOpenSettings = openSettings,
@@ -497,6 +500,8 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                     entry.toRoute<ActivityDetailRoute>().id,
                     edit = entry.toRoute<ActivityDetailRoute>().edit,
                     talking = entry.toRoute<ActivityDetailRoute>().talk,
+                    onOpenPerson = openPerson,
+                    onOpenMe = openMe,
                     onBack = { nav.popIfOn(ActivityDetailRoute::class) },
                     onOpenActivity = { other -> nav.navigate(ActivityDetailRoute(other)) },
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
@@ -669,7 +674,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
             composable<FindPeopleRoute> { FindPeopleScreen(onBack = { nav.popIfOn(FindPeopleRoute::class) }, onOpenPerson = openPerson) }
             composable<PersonRoute> { entry ->
                 val id = entry.toRoute<PersonRoute>().id
-                PersonScreen(id, entry.toRoute<PersonRoute>().run, onBack = { nav.popIfOn(PersonRoute::class) }, onOpenList = { nav.navigate(PeopleListRoute(id, it)) }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } })
+                PersonScreen(id, entry.toRoute<PersonRoute>().run, onBack = { nav.popIfOn(PersonRoute::class) }, onOpenList = { nav.navigate(PeopleListRoute(id, it)) }, onOpenPerson = openPerson, onOpenMe = openMe, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } })
             }
             composable<PeopleListRoute> { entry ->
                 val r = entry.toRoute<PeopleListRoute>()

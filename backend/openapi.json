@@ -2219,6 +2219,47 @@
       }
     },
     "/api/v1/friends/comments/{id}/cheer": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Who likes a comment",
+        "description": "Everyone for who wrote it and for the runner. Others see whom they follow, those two and themselves.",
+        "operationId": "friendsCommentLikers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The comment's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
       "put": {
         "tags": [
           "Friends"
@@ -2731,6 +2772,47 @@
       }
     },
     "/api/v1/friends/runs/{id}/cheer": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Who likes a run",
+        "description": "Everyone for its runner. Others see whom they follow and themselves; the run's count has the rest.",
+        "operationId": "friendsLikers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The run's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
       "put": {
         "tags": [
           "Friends"

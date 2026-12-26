@@ -1406,6 +1406,19 @@
     <string name="friends_cheered">%1$s e pëlqeu</string>
     <string name="friends_share_race">Shokët mund të garojnë me vrapimet e mia</string>
     <string name="friends_share_race_text">Shohin rrugën, por jo afër nisjes a fundit</string>
+    <string name="friends_cheered_two">%1$s dhe %2$s e pëlqyen</string>
+    <plurals name="friends_cheered_more">
+        <item quantity="one">%1$s dhe %2$d tjetër e pëlqyen</item>
+        <item quantity="other">%1$s dhe %2$d të tjerë e pëlqyen</item>
+    </plurals>
+    <plurals name="friends_likes">
+        <item quantity="one">%1$d pëlqim</item>
+        <item quantity="other">%1$d pëlqime</item>
+    </plurals>
+    <plurals name="friends_likes_rest">
+        <item quantity="one">Dhe %1$d person që nuk e ndjek</item>
+        <item quantity="other">Dhe %1$d persona që nuk i ndjek</item>
+    </plurals>
     <string name="friends_say">Komento</string>
     <string name="friends_say_send">Dërgo</string>
     <string name="friends_say_edit">Ndrysho komentin</string>
@@ -1417,7 +1430,7 @@
     </plurals>
     <string name="friends_answers_less">Fshih përgjigjet</string>
     <string name="friends_like_comment">Pëlqe komentin</string>
-    <string name="friends_said_all">Shiko të gjitha %1$d komentet</string>
+    <string name="friends_said_all">%1$d komente</string>
     <string name="friends_said_less">Shfaq më pak</string>
     <string name="friends_say_add">Shto një koment…</string>
     <string name="friends_race">Garo</string>

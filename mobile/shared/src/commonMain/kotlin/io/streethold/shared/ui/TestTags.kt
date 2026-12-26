@@ -51,6 +51,8 @@ object TestTags {
     const val HOME_TODAY = "home-today"
     const val HOME_PLAN = "home-plan"
     const val HOME_TOWN = "home-town"
+    const val CARD_WHO = "card-who"
+    const val LIKERS = "likers"
     const val HOME_WEATHER = "home-weather"
     const val HOME_TROPHY = "home-trophy"
     const val HOME_RANK = "home-rank"

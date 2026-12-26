@@ -589,6 +589,16 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "Your own, or anyone's under your own run.",
         params = mapOf("id" to ParamNote("The comment's id.")),
     ),
+    "friendsLikers" to OperationNotes(
+        summary = "Who likes a run",
+        description = "Everyone for its runner. Others see whom they follow and themselves; the run's count has the rest.",
+        params = mapOf("id" to ParamNote("The run's id.")),
+    ),
+    "friendsCommentLikers" to OperationNotes(
+        summary = "Who likes a comment",
+        description = "Everyone for who wrote it and for the runner. Others see whom they follow, those two and themselves.",
+        params = mapOf("id" to ParamNote("The comment's id.")),
+    ),
     "friendsCheerComment" to OperationNotes(
         summary = "Like a comment",
         description = "Any comment you can read. `on: false` takes it back.",

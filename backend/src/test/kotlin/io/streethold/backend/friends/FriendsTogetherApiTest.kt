@@ -27,6 +27,7 @@ import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.InviteDto
 import io.streethold.contracts.api.friends.NewCrewRequest
+import io.streethold.contracts.api.friends.PeopleDto
 import io.streethold.contracts.api.friends.PersonDto
 import io.streethold.contracts.api.friends.PrivacyDto
 import io.streethold.contracts.api.friends.ReplaysDto
@@ -199,6 +200,31 @@ class FriendsTogetherApiTest : IntegrationTest() {
 
     private fun say(who: TokenResponse, run: String, text: String, to: String? = null) = perform(post(ApiPaths.friendsRunComments(run), CommentRequest(text, to), who.accessToken))
     private fun share(who: TokenResponse, racing: Boolean?) = perform(put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(true, racing), who.accessToken)).decode<FriendsDto>()
+
+    @Test
+    fun `who likes something is all shown to whose it is, and to others whom they follow`() {
+        val ana = register(displayName = "Ana")
+        val me = register(displayName = "Me")
+        val ben = register(displayName = "Ben")
+        befriend(ana, me)
+        befriend(ana, ben)
+        run(ana, Clock.System.now(), 5_000.0)
+        share(ana, null)
+        val run = friends(me).runs.single().id
+        fun likers(who: TokenResponse, path: String) = perform(get(path, who.accessToken)).decode<PeopleDto>().people.map { it.name to it.you }
+        for (who in listOf(me, ben)) perform(put(ApiPaths.friendsCheer(run), CheerRequest(true), who.accessToken))
+        assertEquals(listOf("Ben" to false, "Me" to false), likers(ana, ApiPaths.friendsCheer(run)))
+        assertEquals(listOf("Me" to true), likers(me, ApiPaths.friendsCheer(run)))
+        assertEquals(2, friends(me).runs.single().cheers, "the count has the rest")
+
+        say(ana, run, "Thanks")
+        val thanks = ApiPaths.friendsCommentCheer(friends(ana).cheers.single().comments.single().id)
+        for (who in listOf(ana, me, ben)) perform(put(thanks, CheerRequest(true), who.accessToken))
+        assertEquals(listOf("Ana" to true, "Ben" to false, "Me" to false), likers(ana, thanks))
+        assertEquals(listOf("Me" to true, "Ana" to false), likers(me, thanks))
+        val stranger = register(displayName = "Stranger")
+        for (path in listOf(ApiPaths.friendsCheer(run), thanks)) perform(get(path, stranger.accessToken)).problem(404)
+    }
 
     @Test
     fun `comments are liked, and answers stand under the one they answer`() {

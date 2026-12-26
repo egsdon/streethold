@@ -370,6 +370,17 @@ class SmokeTest {
         // Hers is liked, and answered right under it.
         compose.onAllNodesWithTag(TestTags.COMMENT + "-like").onFirst().performClick()
         await(hasTestTag(TestTags.COMMENT + "-like") and isSelected(), "the like on her comment")
+        // Who likes it, and from a name to a page.
+        compose.onAllNodesWithTag(TestTags.COMMENT + "-likes").onFirst().performClick()
+        await(hasTestTag(TestTags.PERSON), "who likes the comment")
+        compose.waitForIdle()
+        audit.check("who likes the comment")
+        Espresso.pressBack()
+        awaitGone(hasTestTag(TestTags.LIKERS), "who likes it to close")
+        compose.onAllNodesWithTag(TestTags.COMMENT + "-who").onFirst().performClick()
+        await(hasTestTag(TestTags.PERSON_MORE), "Mila's page")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.COMMENT + "-answer"), "the comment again")
         compose.onAllNodesWithTag(TestTags.COMMENT + "-answer").onFirst().performClick()
         await(hasTestTag(field), "the field to answer in")
         compose.onNodeWithTag(field).performTextReplacement("See you Sunday")
@@ -378,6 +389,12 @@ class SmokeTest {
         awaitGone(hasTestTag(field), "the field to go once more")
         compose.waitForIdle()
         audit.check("the answer")
+        // More than one is folded behind its number.
+        val all = TestTags.COMMENT + "-all"
+        compose.onNodeWithTag(all).performScrollTo().performClick()
+        awaitGone(hasText("See you Sunday", substring = true), "the comments to fold")
+        compose.onNodeWithTag(all).performScrollTo().performClick()
+        await(hasText("See you Sunday", substring = true), "the comments again")
     }
 
     private fun signOut() {

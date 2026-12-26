@@ -7,10 +7,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,9 +47,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +62,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.streethold.contracts.api.friends.FriendDto
+import io.streethold.contracts.api.friends.PersonRowDto
 import io.streethold.contracts.api.friends.RunCommentDto
 import io.streethold.designsystem.FitColors
 import io.streethold.designsystem.FitIcons
@@ -72,6 +79,7 @@ import io.streethold.shared.resources.friends_answer_to
 import io.streethold.shared.resources.friends_answers
 import io.streethold.shared.resources.friends_answers_less
 import io.streethold.shared.resources.friends_like_comment
+import io.streethold.shared.resources.friends_likes
 import io.streethold.shared.resources.friends_said_all
 import io.streethold.shared.resources.friends_said_less
 import io.streethold.shared.resources.friends_say_add
@@ -142,8 +150,15 @@ internal enum class CommentDoing(val key: String, val title: StringResource, val
     }
 }
 
-/** The friends' side of the page a run's card is on: what they said, and the way to answer. */
-internal class Talk(val s: FriendsState, val vm: FriendsViewModel)
+/** Who likes a run, or the [comment] under it: [total], and [people] as far as you may know, once they came. */
+data class Likers(val run: String, val comment: String?, val total: Int, val people: List<PersonRowDto>? = null, val error: String? = null)
+
+/** The friends' side of the page a run's card is on: what they said, the way to answer, and the way to their pages and your own. */
+internal class Talk(val s: FriendsState, val vm: FriendsViewModel, val onOpenPerson: (String) -> Unit, val onOpenMe: () -> Unit) {
+    fun open(id: String, you: Boolean) {
+        if (you) onOpenMe() else if (id.isNotEmpty()) onOpenPerson(id)
+    }
+}
 
 /** How far the comments of a run are open: [all] of them, and the field to write in. */
 @Stable
@@ -158,6 +173,7 @@ internal class CommentsOpen(all: MutableState<Boolean>, writing: MutableState<Bo
     var focus by mutableStateOf(false)
 
     fun write() {
+        all = true
         writing = true
         focus = true
     }
@@ -171,7 +187,7 @@ internal fun rememberCommentsOpen(run: String, all: Boolean = false): CommentsOp
     return remember(run, all) { CommentsOpen(a, w, t, all) }
 }
 
-/** On a run's card: the newest comments, the others with a touch, and room to write. It all opens and closes in place. */
+/** On a run's card: a single comment as it is, more of them behind their number, and room to write. It all opens and closes in place. */
 @Composable
 internal fun RunComments(run: String, said: Said, open: CommentsOpen, talk: Talk, modifier: Modifier = Modifier) {
     val s = talk.s
@@ -209,7 +225,7 @@ internal fun RunComments(run: String, said: Said, open: CommentsOpen, talk: Talk
     Column(modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.animateContentSize()) {
         val row: @Composable (RunCommentDto) -> Unit = { c ->
             CommentRow(
-                c, if (c.id.isEmpty()) emptyList() else CommentDoing.of(c, said.own), s.busy, onLike = { vm.cheer(c) },
+                c, if (c.id.isEmpty()) emptyList() else CommentDoing.of(c, said.own), s.busy, onWho = { talk.open(c.by, c.you) }, onLike = { vm.cheer(c) }, onLikers = { vm.likers(run, c.likes, c.id) },
                 onAnswer = {
                     // What was being changed is left as it was.
                     if (editing != null) fill("")
@@ -233,10 +249,15 @@ internal fun RunComments(run: String, said: Said, open: CommentsOpen, talk: Talk
                 }
             }
         }
-        (if (open.all) threads else threads.takeLast(SHOWN)).forEach { t ->
+        // The number stays where it was touched, above what it opens.
+        val folded = comments.size > 1
+        if (folded) FoldText(
+            if (open.all) stringResource(Res.string.friends_said_less) else stringResource(Res.string.friends_said_all, comments.size), Modifier.testTag(TestTags.COMMENT + "-all"),
+        ) { open.all = !open.all }
+        if (open.all || !folded) threads.forEach { t ->
             key(t.top.id) {
                 row(t.top)
-                if (t.answers.isNotEmpty()) Column(Modifier.padding(start = 38.dp)) {
+                if (t.answers.isNotEmpty()) Column(Modifier.padding(start = 48.dp)) {
                     // A single answer takes no more room than the words that would fold it away.
                     val folds = t.answers.size > 1 && !open.unfolded
                     val unfolded = t.top.id in open.threads
@@ -248,9 +269,6 @@ internal fun RunComments(run: String, said: Said, open: CommentsOpen, talk: Talk
                 }
             }
         }
-        if (threads.size > SHOWN) FoldText(
-            if (open.all) stringResource(Res.string.friends_said_less) else stringResource(Res.string.friends_said_all, comments.size), Modifier.testTag(TestTags.COMMENT + "-all"),
-        ) { open.all = !open.all }
         if (open.writing) WriteField(
             field, { field = it; if (unsent != null) vm.saying() },
             when {
@@ -263,6 +281,7 @@ internal fun RunComments(run: String, said: Said, open: CommentsOpen, talk: Talk
                 // The answer shows where it stands, with those before it.
                 val to = answering?.takeIf { editing == null }
                 if (vm.say(run, field.text, editing, to)) {
+                    open.all = true
                     thread(comments, to)?.let { if (it !in open.threads) open.threads += it }
                     editing = null
                     answering = null
@@ -285,9 +304,6 @@ internal fun RunComments(run: String, said: Said, open: CommentsOpen, talk: Talk
     }
     other?.let { SafetySheet(it, onBlocked = vm::refresh, onDismiss = { other = null }) }
 }
-
-/** How many comments show before a touch opens the rest. */
-private const val SHOWN = 2
 
 /** One slim line that grows with the words. */
 @Composable
@@ -339,15 +355,19 @@ private fun FoldText(text: String, modifier: Modifier, onClick: () -> Unit) = Te
 )
 
 @Composable
-private fun CommentRow(c: RunCommentDto, doings: List<CommentDoing>, busy: Boolean, onLike: () -> Unit, onAnswer: () -> Unit, onDo: (CommentDoing) -> Unit) {
+private fun CommentRow(c: RunCommentDto, doings: List<CommentDoing>, busy: Boolean, onWho: () -> Unit, onLike: () -> Unit, onLikers: () -> Unit, onAnswer: () -> Unit, onDo: (CommentDoing) -> Unit) {
     val zone = remember { TimeZone.currentSystemDefault() }
     val time = c.at?.let { ActivityFormat.feedTime(it, null, zone, ServerClock.now()).resolve() }
     val sent = c.id.isNotEmpty()
     // Lighter until it has arrived.
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp).alpha(if (sent) 1f else 0.6f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PersonAvatar(c.by, c.name, c.photo, 28.dp, you = c.you)
+    Row(Modifier.fillMaxWidth().alpha(if (sent) 1f else 0.6f)) {
+        Box(Modifier.clickable(role = Role.Button, onClick = onWho).testTag(TestTags.COMMENT + "-who").semantics { contentDescription = c.name }.size(48.dp).padding(top = 6.dp)) {
+            PersonAvatar(c.by, c.name, c.photo, 28.dp, Modifier.clearAndSetSemantics { }, you = c.you)
+        }
         Column(Modifier.weight(1f)) {
             val small = MaterialTheme.typography.bodySmall
+            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+            val open by rememberUpdatedState(onWho)
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(c.name) }
@@ -355,19 +375,26 @@ private fun CommentRow(c: RunCommentDto, doings: List<CommentDoing>, busy: Boole
                     append(c.text)
                     if (time != null) withStyle(SpanStyle(color = FitColors.Muted, fontSize = small.fontSize)) { append("  $time") }
                 },
-                Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium,
+                // The name opens their page like the picture; the words beside it don't.
+                Modifier.padding(top = 10.dp).pointerInput(c.name) { detectTapGestures { at -> if ((layout?.getOffsetForPosition(at) ?: Int.MAX_VALUE) < c.name.length) open() } },
+                style = MaterialTheme.typography.bodyMedium, onTextLayout = { layout = it },
             )
             if (sent) Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         stringResource(Res.string.friends_answer),
                         Modifier.clickable(role = Role.Button, onClick = onAnswer).testTag(TestTags.COMMENT + "-answer").heightIn(min = 48.dp).widthIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically),
                         style = MaterialTheme.typography.labelMedium, color = FitColors.Muted, maxLines = 1,
                     )
+                    if (c.likes > 0) Text(
+                        pluralStringResource(Res.plurals.friends_likes, c.likes, c.likes),
+                        Modifier.clickable(role = Role.Button, onClick = onLikers).testTag(TestTags.COMMENT + "-likes").heightIn(min = 48.dp).widthIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically),
+                        style = MaterialTheme.typography.labelMedium, color = FitColors.Muted, maxLines = 1,
+                    )
                 }
-                IconCount(
-                    if (c.liked) FitIcons.HeartFull else FitIcons.Heart, stringResource(Res.string.friends_like_comment), c.likes, onLike,
-                    Modifier.semantics { selected = c.liked }.testTag(TestTags.COMMENT + "-like"), tint = if (c.liked) FitColors.Accent else FitColors.Muted, enabled = !busy, small = true,
+                IconTouch(
+                    if (c.liked) FitIcons.HeartFull else FitIcons.Heart, stringResource(Res.string.friends_like_comment), onLike,
+                    Modifier.semantics { selected = c.liked }.testTag(TestTags.COMMENT + "-like"), tint = if (c.liked) FitColors.Accent else FitColors.Muted, enabled = !busy, size = 18.dp,
                 )
                 if (doings.isNotEmpty()) CommentMenu(doings, onDo)
             }

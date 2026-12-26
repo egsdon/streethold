@@ -209,6 +209,19 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     private fun sees(userId: UUID, activity: UUID): Boolean =
         jdbc.sql("select 1 $SEEN and a.id = :a").param("u", userId).param("from", from().toOffsetDateTime()).param("a", activity).query(Int::class.java).optional().isPresent
 
+    /** Who ran it; not for whoever can't see it. */
+    fun runnerFor(userId: UUID, activity: UUID): UUID = if (owns(userId, activity) || sees(userId, activity)) runner(activity) else throw missing("Run")
+
+    /** Whose run it is under, and who wrote it; not for whoever can't read it. */
+    fun writtenBy(userId: UUID, comment: UUID): Pair<UUID, UUID> {
+        val (activity, author) = place(comment)
+        if (!reads(userId, activity, comment)) throw missing("Comment")
+        return runner(activity) to author
+    }
+
+    private fun place(comment: UUID): Pair<UUID, UUID> = jdbc.sql("select activity_id, user_id from run_comment where id = :c").param("c", comment)
+        .query { rs, _ -> rs.uuid("activity_id") to rs.uuid("user_id") }.optional().orElseThrow { missing("Comment") }
+
     private fun owns(userId: UUID, activity: UUID): Boolean =
         jdbc.sql("select 1 from activity where id = :a and user_id = :u and deleted_at is null").param("a", activity).param("u", userId).query(Int::class.java).optional().isPresent
 
@@ -219,9 +232,7 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     /** Likes what someone wrote, or takes that back. */
     @Transactional
     fun cheerComment(userId: UUID, comment: UUID, on: Boolean) {
-        val (activity, author) = jdbc.sql("select activity_id, user_id from run_comment where id = :c for key share").param("c", comment)
-            .query { rs, _ -> rs.uuid("activity_id") to rs.uuid("user_id") }.optional().orElseThrow { missing("Comment") }
-        if (!reads(userId, activity, comment)) throw missing("Comment")
+        val author = writtenBy(userId, comment).second
         if (on) {
             val new = jdbc.sql("insert into comment_cheer (comment_id, user_id, at) values (:c, :u, :now) on conflict do nothing")
                 .param("c", comment).param("u", userId).param("now", clock.instant().toKotlinInstant().toOffsetDateTime()).update()

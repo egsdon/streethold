@@ -72,6 +72,20 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         return rows(userId, "exists (select 1 from follow x where x.followed_id = p.user_id and x.user_id = :of and x.accepted) order by lower(p.display_name), p.user_id limit $LISTED", mapOf("of" to of))
     }
 
+    /** Who likes a run: all of them for its runner, and for others those they follow. */
+    fun likers(userId: UUID, run: UUID): PeopleDto = likers(userId, "cheer x where x.activity_id", run, runs.runnerFor(userId, run).let { it to it })
+
+    fun commentLikers(userId: UUID, comment: UUID): PeopleDto = likers(userId, "comment_cheer x where x.comment_id", comment, runs.writtenBy(userId, comment))
+
+    private fun likers(userId: UUID, from: String, id: UUID, whose: Pair<UUID, UUID>): PeopleDto = rows(
+        userId,
+        """
+        exists (select 1 from $from = :id and x.user_id = p.user_id) and (:u in (:runner, :author) or p.user_id in (:u, :runner, :author) or m.accepted is true)
+        order by p.user_id = :u desc, lower(p.display_name), p.user_id limit $LISTED
+        """,
+        mapOf("id" to id, "runner" to whose.first, "author" to whose.second),
+    )
+
     /** Those who wait for an answer, the first one first, and who followed by themselves lately. */
     fun requests(userId: UUID): PeopleDto = rows(userId, "t.accepted is false order by t.since, p.user_id limit $LISTED").copy(
         newFollowers = rows(

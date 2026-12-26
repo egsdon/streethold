@@ -94,7 +94,7 @@ import org.koin.core.parameter.parametersOf
 
 /** Someone's page: who they are, their rank, and the runs they let you see. */
 @Composable
-fun PersonScreen(id: String, /** The run to open with its comments; it comes first. */ run: String? = null, onBack: () -> Unit, onOpenList: (followers: Boolean) -> Unit, onRecord: () -> Unit) {
+fun PersonScreen(id: String, /** The run to open with its comments; it comes first. */ run: String? = null, onBack: () -> Unit, onOpenList: (followers: Boolean) -> Unit, onOpenPerson: (String) -> Unit, onOpenMe: () -> Unit, onRecord: () -> Unit) {
     val vm = koinViewModel<PersonViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     val friends = koinViewModel<FriendsViewModel>()
@@ -171,7 +171,7 @@ fun PersonScreen(id: String, /** The run to open with its comments; it comes fir
                     part(key = r.id, like = "run") {
                         Column(Modifier.padding(bottom = 14.dp)) {
                             FriendRunCard(
-                                r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), Talk(f, friends), own = page.person.you, talking = r.id == run,
+                                r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), Talk(f, friends, { if (it != id) onOpenPerson(it) }, onOpenMe), own = page.person.you, talking = r.id == run,
                             )
                         }
                     }

@@ -1590,6 +1590,19 @@
     <string name="friends_cheered">%1$s liked it</string>
     <string name="friends_share_race">Friends can race my runs</string>
     <string name="friends_share_race_text">They see the way, but not near where it starts or ends</string>
+    <string name="friends_cheered_two">%1$s and %2$s liked it</string>
+    <plurals name="friends_cheered_more">
+        <item quantity="one">%1$s and %2$d other liked it</item>
+        <item quantity="other">%1$s and %2$d others liked it</item>
+    </plurals>
+    <plurals name="friends_likes">
+        <item quantity="one">%1$d like</item>
+        <item quantity="other">%1$d likes</item>
+    </plurals>
+    <plurals name="friends_likes_rest">
+        <item quantity="one">And %1$d person you don't follow</item>
+        <item quantity="other">And %1$d people you don't follow</item>
+    </plurals>
     <string name="friends_say">Comment</string>
     <string name="friends_say_send">Send</string>
     <string name="friends_say_edit">Edit comment</string>
@@ -1603,7 +1616,7 @@
     </plurals>
     <string name="friends_answers_less">Hide replies</string>
     <string name="friends_like_comment">Like this comment</string>
-    <string name="friends_said_all">See all %1$d comments</string>
+    <string name="friends_said_all">%1$d comments</string>
     <string name="friends_said_less">Show less</string>
     <string name="friends_say_add">Add a comment…</string>
     <string name="friends_race">Race</string>

@@ -3,6 +3,7 @@ package io.streethold.data.repository
 import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.InviteDto
+import io.streethold.contracts.api.friends.PeopleDto
 import io.streethold.data.api.FitApi
 import io.streethold.domain.FriendsRepository
 import io.streethold.domain.Outcome
@@ -19,6 +20,10 @@ class FriendsRepositoryImpl(private val api: FitApi) : FriendsRepository {
     override suspend fun shareRuns(on: Boolean, racing: Boolean?): Outcome<FriendsDto> = apiCall { api.shareRuns(on, racing) }
 
     override suspend fun say(runId: String, text: String, to: String?): Outcome<FriendsDto> = apiCall { api.sayUnderRun(runId, text, to) }
+
+    override suspend fun likers(runId: String): Outcome<PeopleDto> = apiCall { api.likers(runId) }
+
+    override suspend fun commentLikers(commentId: String): Outcome<PeopleDto> = apiCall { api.commentLikers(commentId) }
 
     override suspend fun cheerComment(commentId: String, on: Boolean): Outcome<FriendsDto> = apiCall { api.cheerComment(commentId, on) }
 

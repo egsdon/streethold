@@ -400,6 +400,10 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun sayUnderRun(runId: String, text: String, to: String?): FriendsDto = client.post(ApiPaths.friendsRunComments(runId)) { setBody(CommentRequest(text, to)) }.bodyOrThrow()
 
+    suspend fun likers(runId: String): PeopleDto = client.get(ApiPaths.friendsCheer(runId)).bodyOrThrow()
+
+    suspend fun commentLikers(id: String): PeopleDto = client.get(ApiPaths.friendsCommentCheer(id)).bodyOrThrow()
+
     suspend fun cheerComment(id: String, on: Boolean): FriendsDto = client.put(ApiPaths.friendsCommentCheer(id)) { setBody(CheerRequest(on)) }.bodyOrThrow()
 
     suspend fun changeComment(id: String, text: String): FriendsDto = client.put(ApiPaths.friendsComment(id)) { setBody(CommentRequest(text)) }.bodyOrThrow()

@@ -1,5 +1,6 @@
 package io.streethold.shared.activities
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -27,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -127,14 +130,14 @@ import org.koin.compose.viewmodel.koinViewModel
  * [ActivitiesPanes]): the activity that pane shows, if any, is marked.
  */
 @Composable
-fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}, onOpenPeople: () -> Unit = {}) {
+fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onOpenMe: () -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}, onOpenPeople: () -> Unit = {}) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val friendsVm = koinViewModel<FriendsViewModel>()
     val f by friendsVm.state.collectAsStateWithLifecycle()
     val me by koinInject<ProfileRepository>().let { repo -> remember(repo) { repo.observe() } }.collectAsStateWithLifecycle(null)
     val photo by koinViewModel<PhotoViewModel>().state.collectAsStateWithLifecycle()
-    val talk = Talk(f, friendsVm)
+    val talk = Talk(f, friendsVm, onOpenPerson, onOpenMe)
     /** The one whose menu is open. */
     var menu by remember { mutableStateOf<ActivitySummary?>(null) }
     var deleting by remember { mutableStateOf<ActivitySummary?>(null) }
@@ -283,14 +286,17 @@ internal object Feed {
     }
 }
 
-/** Whose it is and when: the top of every card in the feed. */
+/** Whose it is and when: the top of every card in the feed. A touch opens their page. */
 @Composable
-internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, modifier: Modifier = Modifier, title: String = name, end: @Composable () -> Unit = {}) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Avatar(name, photo, 40.dp)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(over.resolve(), style = MaterialTheme.typography.bodySmall, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, onWho: (() -> Unit)? = null, title: String = name, end: @Composable () -> Unit = {}) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val open = if (onWho == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onWho).testTag(TestTags.CARD_WHO).heightIn(min = 48.dp)
+        Row(Modifier.weight(1f).then(open), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Avatar(name, photo, 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(over.resolve(), style = MaterialTheme.typography.bodySmall, color = FitColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         end()
     }
@@ -302,7 +308,7 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
     val marked = chosen?.let { it.id == a.id }
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked), onClick = onClick, padding = PaddingValues(0.dp), color = if (marked == true) FitColors.Raised else FitColors.Top) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
-            FeedWho(me, photo, over, title = stringResource(Res.string.feed_me, me)) {
+            FeedWho(me, photo, over, talk?.onOpenMe, title = stringResource(Res.string.feed_me, me)) {
                 if (trophy != null) TrophyBadge(trophy, size = 40.dp)
                 if (onMenu != null) RoundButton(FitIcons.More, stringResource(Res.string.run_menu), onMenu, Modifier.testTag(TestTags.RUN_MENU), container = Color.Transparent, content = FitColors.Muted)
             }

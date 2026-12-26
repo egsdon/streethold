@@ -1,7 +1,7 @@
 package io.streethold.shared.friends
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,10 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.friends.CheeredRunDto
@@ -40,6 +42,8 @@ import io.streethold.designsystem.FitCard
 import io.streethold.designsystem.FitChip
 import io.streethold.designsystem.FitColors
 import io.streethold.designsystem.FitIcons
+import io.streethold.designsystem.FitSheet
+import io.streethold.designsystem.SmallNote
 import io.streethold.designsystem.StatGrid
 import io.streethold.designsystem.StatValue
 import io.streethold.shared.UiText
@@ -53,9 +57,14 @@ import io.streethold.shared.resources.detail_distance
 import io.streethold.shared.resources.detail_time
 import io.streethold.shared.resources.friends_cheer
 import io.streethold.shared.resources.friends_cheered
+import io.streethold.shared.resources.friends_cheered_more
+import io.streethold.shared.resources.friends_cheered_two
+import io.streethold.shared.resources.friends_likes
+import io.streethold.shared.resources.friends_likes_rest
 import io.streethold.shared.resources.friends_race
 import io.streethold.shared.resources.friends_say
 import io.streethold.shared.ui.TestTags
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A friend's run in the feed: who, when, its numbers, and what friends say to it. [own]: it is yours, seen on your own page. */
@@ -68,7 +77,7 @@ internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, t
     val route = rememberRoute(run.line)
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.FRIEND_RUN), padding = PaddingValues(0.dp), color = FitColors.Top) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
-            FeedWho(run.name, personPhoto(run.by, run.photo), over, if (onWho == null) Modifier else Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onWho).testTag(TestTags.FRIEND_RUN + "-who"))
+            FeedWho(run.name, personPhoto(run.by, run.photo), over, onWho)
             val meters = run.distanceM?.takeIf { it > 0 }
             val seconds = run.movingS?.takeIf { it > 0 }
             StatGrid(
@@ -84,36 +93,69 @@ internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, t
         if (route != null) RunMap(route, Modifier.padding(top = 16.dp).fillMaxWidth().height(180.dp), whole = false)
         // The icons stand under the text above them; what can be touched is larger.
         Row(Modifier.fillMaxWidth().padding(start = 7.dp, end = 18.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconCount(
-                if (run.cheered) FitIcons.HeartFull else FitIcons.Heart, stringResource(Res.string.friends_cheer), run.cheers, { talk.vm.cheer(run) },
+            IconTouch(
+                if (run.cheered) FitIcons.HeartFull else FitIcons.Heart, stringResource(Res.string.friends_cheer), { talk.vm.cheer(run) },
                 Modifier.semantics { selected = run.cheered }.testTag(TestTags.CHEER), tint = if (run.cheered) FitColors.Accent else FitColors.White, enabled = !busy,
             )
-            IconCount(FitIcons.Comment, stringResource(Res.string.friends_say), comments.size, open::write, Modifier.testTag(TestTags.COMMENT))
+            // The heart is yours; the number tells whose the others are.
+            if (run.cheers > 0) {
+                val likes = pluralStringResource(Res.plurals.friends_likes, run.cheers, run.cheers)
+                Text(
+                    "${run.cheers}",
+                    Modifier.clickable(role = Role.Button) { talk.vm.likers(run.id, run.cheers) }.testTag(TestTags.CHEER + "-count").semantics { contentDescription = likes }.size(48.dp).wrapContentSize(Alignment.CenterStart),
+                    style = MaterialTheme.typography.titleMedium, color = if (run.cheered) FitColors.Accent else FitColors.White,
+                )
+            }
+            IconTouch(FitIcons.Comment, stringResource(Res.string.friends_say), open::write, Modifier.testTag(TestTags.COMMENT))
             Spacer(Modifier.weight(1f))
             if (run.canRace) FitChip(stringResource(Res.string.friends_race), false, { talk.vm.race(run) }, Modifier.testTag(TestTags.RACE_FRIEND), enabled = !busy)
         }
         RunComments(run.id, Said(comments, own), open, talk, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp))
     }
+    LikersSheet(run.id, talk)
 }
 
-/** An icon to touch with how many there are, once there are any. */
+/** An icon to touch. */
 @Composable
-internal fun IconCount(icon: ImageVector, name: String, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = FitColors.White, enabled: Boolean = true, small: Boolean = false) {
-    val said = if (count == 0) name else "$name, $count"
-    Row(
-        modifier.clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 48.dp).widthIn(min = 48.dp).padding(horizontal = 11.dp).semantics(mergeDescendants = true) { contentDescription = said },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (small) Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(7.dp),
-    ) {
-        Icon(icon, null, Modifier.size(if (small) 18.dp else 26.dp), tint = tint)
-        if (count > 0) Text("$count", Modifier.clearAndSetSemantics { }, style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleMedium, color = tint)
-    }
-}
+internal fun IconTouch(icon: ImageVector, name: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = FitColors.White, enabled: Boolean = true, size: Dp = 26.dp) = Box(
+    modifier.clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick).size(48.dp).semantics { contentDescription = name },
+    contentAlignment = Alignment.Center,
+) { Icon(icon, null, Modifier.size(size), tint = tint) }
 
 /** Under one's own run: who cheered, and what they wrote. */
 @Composable
 internal fun FriendsUnderRun(r: CheeredRunDto, talk: Talk, talking: Boolean = false) {
-    Column(Modifier.padding(top = 12.dp, bottom = 10.dp)) {
-        if (r.names.isNotEmpty()) Text(stringResource(Res.string.friends_cheered, r.names.joinToString()), Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Accent)
-        RunComments(r.id, Said(r.comments, own = true), rememberCommentsOpen(r.id, talking), talk, Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp))
+    Column(Modifier.padding(top = 4.dp, bottom = 10.dp)) {
+        val names = r.names
+        if (names.isNotEmpty()) Text(
+            when (names.size) {
+                1 -> stringResource(Res.string.friends_cheered, names[0])
+                2 -> stringResource(Res.string.friends_cheered_two, names[0], names[1])
+                else -> pluralStringResource(Res.plurals.friends_cheered_more, names.size - 1, names[0], names.size - 1)
+            },
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { talk.vm.likers(r.id, names.size) }.testTag(TestTags.CHEER + "-count").padding(horizontal = 18.dp).heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically),
+            style = MaterialTheme.typography.bodyMedium, color = FitColors.Accent,
+        )
+        RunComments(r.id, Said(r.comments, own = true), rememberCommentsOpen(r.id, talking), talk, Modifier.padding(start = 18.dp, end = 18.dp))
+    }
+    LikersSheet(r.id, talk)
+}
+
+/** Who likes this run or a comment under it: their pages open with a touch. */
+@Composable
+private fun LikersSheet(run: String, talk: Talk) {
+    val l = talk.s.likers?.takeIf { it.run == run } ?: return
+    FitSheet(pluralStringResource(Res.plurals.friends_likes, l.total, l.total), onDismiss = talk.vm::likersSeen) { sheet ->
+        Column(Modifier.fillMaxWidth().testTag(TestTags.LIKERS)) {
+            val people = l.people
+            if (l.error != null) Text(l.error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            else if (people == null) CircularProgressIndicator(Modifier.padding(vertical = 12.dp).align(Alignment.CenterHorizontally), color = FitColors.Accent)
+            else {
+                people.forEach { p -> PersonRow(p, busy = false, onOpen = { id -> sheet.close { talk.open(id, p.you) } }, onFollow = null) }
+                // Only counted: they are strangers to you.
+                val rest = l.total - people.size
+                if (rest > 0) SmallNote(pluralStringResource(Res.plurals.friends_likes_rest, rest, rest), Modifier.padding(top = 8.dp))
+            }
+        }
     }
 }

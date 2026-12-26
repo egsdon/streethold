@@ -1381,6 +1381,19 @@
     <string name="friends_cheered">Gefällt %1$s</string>
     <string name="friends_share_race">Freunde können gegen meine Läufe antreten</string>
     <string name="friends_share_race_text">Sie sehen den Weg, aber nicht nahe Start und Ziel</string>
+    <string name="friends_cheered_two">Gefällt %1$s und %2$s</string>
+    <plurals name="friends_cheered_more">
+        <item quantity="one">Gefällt %1$s und %2$d weiteren Person</item>
+        <item quantity="other">Gefällt %1$s und %2$d weiteren</item>
+    </plurals>
+    <plurals name="friends_likes">
+        <item quantity="one">%1$d Like</item>
+        <item quantity="other">%1$d Likes</item>
+    </plurals>
+    <plurals name="friends_likes_rest">
+        <item quantity="one">Und %1$d Person, der du nicht folgst</item>
+        <item quantity="other">Und %1$d Personen, denen du nicht folgst</item>
+    </plurals>
     <string name="friends_say">Kommentieren</string>
     <string name="friends_say_send">Senden</string>
     <string name="friends_say_edit">Kommentar bearbeiten</string>
@@ -1392,7 +1405,7 @@
     </plurals>
     <string name="friends_answers_less">Antworten ausblenden</string>
     <string name="friends_like_comment">Kommentar gefällt mir</string>
-    <string name="friends_said_all">Alle %1$d Kommentare ansehen</string>
+    <string name="friends_said_all">%1$d Kommentare</string>
     <string name="friends_said_less">Weniger anzeigen</string>
     <string name="friends_say_add">Kommentieren…</string>
     <string name="friends_race">Antreten</string>

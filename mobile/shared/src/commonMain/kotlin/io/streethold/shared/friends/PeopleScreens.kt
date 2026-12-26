@@ -64,7 +64,7 @@ import org.koin.core.parameter.parametersOf
 
 /** Someone in a list: their page opens with a tap, and a button follows them. */
 @Composable
-internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit, onFollow: (String) -> Unit) =
+internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit, onFollow: ((String) -> Unit)?) =
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         PersonAvatar(p.id, p.name, p.photo, 40.dp, you = p.you)
         FitRow(
@@ -82,7 +82,7 @@ internal fun PersonRow(p: PersonRowDto, busy: Boolean, onOpen: (String) -> Unit,
             ).joinToString(", ").ifEmpty { null },
             onClick = { onOpen(p.id) }, trailing = { },
         )
-        if (!p.you && p.follow == FollowState.NONE) {
+        if (onFollow != null && !p.you && p.follow == FollowState.NONE) {
             FitSecondaryButton(stringResource(Res.string.people_follow), { onFollow(p.id) }, Modifier.testTag(TestTags.FOLLOW), enabled = !busy, container = FitColors.Lifted)
         }
     }

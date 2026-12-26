@@ -7,6 +7,8 @@ import io.streethold.contracts.api.friends.FriendRunDto
 import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.InviteDto
+import io.streethold.contracts.api.friends.PeopleDto
+import io.streethold.contracts.api.friends.PersonRowDto
 import io.streethold.contracts.api.friends.RunCommentDto
 import io.streethold.contracts.api.streets.StreetRunDto
 import io.streethold.contracts.api.streets.StreetsStatus
@@ -71,6 +73,8 @@ class FriendsTest {
         override suspend fun shareRuns(on: Boolean, racing: Boolean?) = get()
         val answered = mutableListOf<String?>()
         val liked = mutableListOf<Pair<String, Boolean>>()
+        override suspend fun likers(runId: String): Outcome<PeopleDto> = Outcome.Success(PeopleDto(listOf(PersonRowDto("2", "Ana"))))
+        override suspend fun commentLikers(commentId: String): Outcome<PeopleDto> = Outcome.Failure(AppError.Network)
         override suspend fun cheerComment(commentId: String, on: Boolean): Outcome<FriendsDto> {
             liked += commentId to on
             return get()
@@ -192,6 +196,19 @@ class FriendsTest {
         vm.cheer(RunCommentDto("c", "Ana", "Hi"))
         vm.cheer(RunCommentDto("c", "Ana", "Hi", liked = true))
         assertEquals(listOf("c" to true, "c" to false), repo.liked)
+    }
+
+    @Test
+    fun whoLikesItOpensAndCloses() = runTest {
+        val vm = FriendsViewModel(Fake())
+        vm.likers("run", 3)
+        assertEquals(listOf("Ana"), vm.state.value.likers?.people?.map { it.name })
+        assertEquals(3, vm.state.value.likers?.total)
+        vm.likers("run", 1, comment = "c")
+        assertNull(vm.state.value.likers?.people)
+        assertTrue(vm.state.value.likers?.error != null)
+        vm.likersSeen()
+        assertNull(vm.state.value.likers)
     }
 
     @Test
