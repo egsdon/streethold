@@ -3,6 +3,7 @@
 <resources>
     <string name="reminder_channel">Kujtesat</string>
     <string name="runs_channel">Vrapime të reja</string>
+    <string name="friends_channel">Shokët</string>
     <string name="record_channel">Regjistrimi i vrapimit</string>
     <string name="record_running">Po regjistrohet</string>
     <string name="record_paused">Në pauzë</string>

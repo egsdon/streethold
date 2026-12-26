@@ -176,7 +176,7 @@
     <string name="recovery_hint_hrv">HRV ist niedrig. Mach heute langsam.</string>
     <string name="recovery_hint_sleep">Kurze Nacht. Mach heute langsam.</string>
     <string name="recovery_hint_battery">Body Battery ist niedrig. Mach heute langsam.</string>
-    <string name="progress_body">Körper</string>
+    <string name="progress_body">Deine Werte</string>
     <string name="reminder_heading">Mitteilungen</string>
     <string name="notify_run_days">Lauftage</string>
     <string name="notify_run_days_text">Morgens, und abends, wenn du noch nicht gelaufen bist</string>
@@ -1384,8 +1384,9 @@
     <string name="friends_say">Kommentieren</string>
     <string name="friends_say_send">Senden</string>
     <string name="friends_say_edit">Kommentar bearbeiten</string>
-    <string name="friends_comments">Kommentare</string>
-    <string name="friends_said_all">Alle %1$d Kommentare</string>
+    <string name="friends_said_all">Alle %1$d Kommentare ansehen</string>
+    <string name="friends_said_less">Weniger anzeigen</string>
+    <string name="friends_say_add">Kommentieren…</string>
     <string name="friends_race">Antreten</string>
     <string name="ghost_title">Gegen %1$s</string>
     <string name="ghost_waits">Beginnt, wo du auf die Strecke kommst</string>
@@ -1602,6 +1603,13 @@
     <string name="tab_feed">Feed</string>
     <string name="home_latest">Letzte Aktivität</string>
     <string name="home_your_plan">Dein Plan</string>
+    <string name="home_open_plan">Plan öffnen</string>
+    <string name="home_your_town">Deine Stadt</string>
+    <string name="home_best_time">Beste Zeit zum Laufen: %1$s</string>
+    <plurals name="home_week_runs">
+        <item quantity="one">%1$d von %2$d Lauf diese Woche geschafft</item>
+        <item quantity="other">%1$d von %2$d Läufen diese Woche geschafft</item>
+    </plurals>
     <string name="tab_home">Start</string>
     <string name="notice_like">%1$s gefällt dein Lauf</string>
     <string name="notice_comment">%1$s hat deinen Lauf kommentiert</string>
@@ -1741,7 +1749,6 @@
         <item quantity="other">vor %1$d Stunden</item>
     </plurals>
 
-    <string name="tab_town">Stadt</string>
     <string name="tab_people">Leute</string>
     <string name="tab_you">Du</string>
     <plurals name="town_hold">
@@ -1784,7 +1791,7 @@
     <string name="you_in_year">%1$s in %2$s</string>
     <string name="you_no_stars">Noch keine Sterne</string>
     <string name="you_no_stars_text">Jeder Lauf setzt einen an den Himmel.</string>
-    <string name="you_body">Körper</string>
+    <string name="you_body">Deine Werte</string>
     <plurals name="you_constellation">
         <item quantity="one">Ein Lauf, ein Stern.</item>
         <item quantity="other">%1$d Läufe, verbunden beim längsten jedes Monats.</item>

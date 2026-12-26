@@ -53,7 +53,7 @@ class NoticeNews(
         val first = new.firstOrNull() ?: return
         settings.tellNotices(first.at)
         val title = words(first.words()).let { if (new.size == 1) it else words(uiText(Res.string.notice_more, it, new.size - 1)) }
-        notifier.show(Nudge(ID, clock.now(), title, first.text.orEmpty(), AppPage(AppPage.Kind.NOTICES)))
+        notifier.show(Nudge(ID, clock.now(), title, first.text.orEmpty(), AppPage(AppPage.Kind.NOTICES), social = true))
     }
 
     private companion object {

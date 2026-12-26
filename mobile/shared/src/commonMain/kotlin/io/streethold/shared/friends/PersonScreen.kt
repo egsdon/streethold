@@ -18,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,12 +94,11 @@ import org.koin.core.parameter.parametersOf
 
 /** Someone's page: who they are, their rank, and the runs they let you see. */
 @Composable
-fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean) -> Unit, onRecord: () -> Unit) {
+fun PersonScreen(id: String, /** The run to open with its comments; it comes first. */ run: String? = null, onBack: () -> Unit, onOpenList: (followers: Boolean) -> Unit, onRecord: () -> Unit) {
     val vm = koinViewModel<PersonViewModel> { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
     val friends = koinViewModel<FriendsViewModel>()
     val f by friends.state.collectAsStateWithLifecycle()
-    var talk by rememberSaveable { mutableStateOf<String?>(null) }
     var more by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var other by remember { mutableStateOf<Other?>(null) }
@@ -169,12 +167,11 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
         when {
             page.runs.isNotEmpty() -> {
                 part(key = "runs", top = 26.dp) { SectionTitle(stringResource(Res.string.person_runs)) }
-                page.runs.forEach { r ->
+                page.runs.sortedByDescending { it.id == run }.forEach { r ->
                     part(key = r.id, like = "run") {
                         Column(Modifier.padding(bottom = 14.dp)) {
                             FriendRunCard(
-                                r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), f.busy,
-                                onCheer = { friends.cheer(r) }, onTalk = { talk = r.id }, onRace = { friends.race(r) },
+                                r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), Talk(f, friends), own = page.person.you, talking = r.id == run,
                             )
                         }
                     }
@@ -191,8 +188,6 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
             }
         }
     }
-    // On your own page the run is yours.
-    talk?.let { run -> CommentsSheet(run, Said.under(run, page?.runs.orEmpty(), f.friends).let { if (page?.person?.you == true) it.copy(own = true) else it }, f, friends) { talk = null } }
     if (more && page != null) {
         FitSheet(page.person.name, onDismiss = { more = false }) {
             if (page.person.follow == FollowState.FOLLOWING) FitSecondaryButton(stringResource(Res.string.person_unfollow), { more = false; leaving = true }, Modifier.fillMaxWidth().testTag(TestTags.UNFOLLOW), container = FitColors.Lifted)

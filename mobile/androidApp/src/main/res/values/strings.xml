@@ -3,6 +3,7 @@
     <!-- The notification channel's name in the phone's settings. -->
     <string name="reminder_channel">Reminders</string>
     <string name="runs_channel">New runs</string>
+    <string name="friends_channel">Friends</string>
     <!-- The notification while a run is recorded. -->
     <string name="record_channel">Recording a run</string>
     <string name="record_running">Recording</string>

@@ -19,15 +19,19 @@ import io.streethold.shared.resources.best_light
 import io.streethold.shared.resources.best_rain
 import io.streethold.shared.resources.best_snow
 import io.streethold.shared.resources.best_windy
+import io.streethold.shared.resources.sky_clear
+import io.streethold.shared.resources.sky_clouds
+import io.streethold.shared.resources.sky_rain
+import io.streethold.shared.resources.sky_snow
 import io.streethold.shared.uiText
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /** An hour a run could start at: [light] all the way, or only as it starts ([lightAtFirst]). [cost] is how much speaks against it: 0 is perfect. */
 data class RunHour(val at: Instant, val hour: Int, val weather: HourWeather, val light: Boolean, val cost: Double, val lightAtFirst: Boolean = light) {
@@ -79,6 +83,29 @@ object BestTime {
         return RunHours(hours, open.minBy { hours[it].cost })
     }
 
+    /** What is forecast for the hour under way; null without a forecast fresh enough to say. */
+    fun hour(forecast: Forecast?, now: Instant): HourWeather? =
+        forecast?.takeIf { now - it.at <= LASTS }?.hours?.firstOrNull { it.at <= now && now < it.at + 1.hours }
+
+    /** "Cloudy, 6°", with the wind when there is much of it. */
+    fun outside(h: HourWeather, units: UnitSystem): UiText = listOfNotNull(
+        uiText(
+            when (h.kind) {
+                WeatherKind.CLEAR -> Res.string.sky_clear
+                WeatherKind.CLOUDS -> Res.string.sky_clouds
+                WeatherKind.RAIN -> Res.string.sky_rain
+                WeatherKind.SNOW -> Res.string.sky_snow
+            },
+        ),
+        degrees(h, units),
+        uiText(Res.string.best_windy).takeIf { h.windy },
+    ).joinedBy(", ")
+
+    private fun degrees(h: HourWeather, units: UnitSystem): UiText =
+        uiText(Res.string.best_degrees, h.temperatureC.let { c -> if (units == UnitSystem.IMPERIAL) c * 9 / 5 + 32 else c }.roundToInt().toString())
+
+    private val HourWeather.windy: Boolean get() = windKmh >= 30
+
     private fun against(h: HourWeather): Double {
         val heat = (h.feelsC - 15).coerceAtLeast(0.0) * 1.5
         val cold = (3 - h.feelsC).coerceAtLeast(0.0)
@@ -93,15 +120,13 @@ object BestTime {
             .sorted().takeIf { it.size >= 5 }?.let { it[it.size / 2] }
 
     /** "Dry, 9°, daylight", with the wind when there is much of it. */
-    fun words(h: RunHour, units: UnitSystem): UiText {
-        val c = h.weather.temperatureC
-        return listOfNotNull(
+    fun words(h: RunHour, units: UnitSystem): UiText =
+        listOfNotNull(
             uiText(if (h.weather.kind == WeatherKind.SNOW) Res.string.best_snow else if (h.dry) Res.string.best_dry else Res.string.best_rain),
-            uiText(Res.string.best_degrees, (if (units == UnitSystem.IMPERIAL) c * 9 / 5 + 32 else c).roundToInt().toString()),
-            uiText(Res.string.best_windy).takeIf { h.weather.windKmh >= 30 },
+            degrees(h.weather, units),
+            uiText(Res.string.best_windy).takeIf { h.weather.windy },
             uiText(if (h.light) Res.string.best_light else if (h.lightAtFirst) Res.string.best_getting_dark else Res.string.best_dark),
         ).joinedBy(", ")
-    }
 
     private const val MINUTE = 60
     private const val HOUR = 3600

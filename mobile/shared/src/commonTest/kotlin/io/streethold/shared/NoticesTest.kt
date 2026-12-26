@@ -22,6 +22,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Instant
@@ -80,7 +81,10 @@ class NoticesTest {
         repo, settings,
         object : Notifier {
             override fun replace(nudges: List<Nudge>) = Unit
-            override fun show(nudge: Nudge) { shown += nudge.title to nudge.text }
+            override fun show(nudge: Nudge) {
+                assertTrue(nudge.social, "it may buzz")
+                shown += nudge.title to nudge.text
+            }
         },
         clock = object : Clock { override fun now() = this@NoticesTest.now }, zone = { TimeZone.UTC }, words = { it.english() },
     )

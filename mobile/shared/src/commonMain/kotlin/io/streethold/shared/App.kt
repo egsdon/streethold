@@ -148,7 +148,6 @@ import io.streethold.shared.resources.record_run
 import io.streethold.shared.resources.tab_feed
 import io.streethold.shared.resources.tab_home
 import io.streethold.shared.resources.tab_plan
-import io.streethold.shared.resources.tab_town
 import io.streethold.shared.resources.tab_you
 import io.streethold.shared.safety.BlockedScreen
 import io.streethold.shared.shoes.ShoesScreen
@@ -183,7 +182,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object FeedRoute
 /** Only your own. */
 @Serializable data object RunsRoute
-@Serializable data class ActivityDetailRoute(val id: String, /** Opens ready to change its title and photos. */ val edit: Boolean = false)
+@Serializable data class ActivityDetailRoute(val id: String, /** Opens ready to change its title and photos. */ val edit: Boolean = false, /** Opens with all its comments. */ val talk: Boolean = false)
 
 /** What a run brought, once it is done. */
 @Serializable data class AfterRunRoute(val id: String)
@@ -218,7 +217,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object CrewRoute
 @Serializable data object FindPeopleRoute
 @Serializable data object NoticesRoute
-@Serializable data class PersonRoute(val id: String)
+@Serializable data class PersonRoute(val id: String, /** Whose comments are open. */ val run: String? = null)
 @Serializable data class PeopleListRoute(val id: String, val followers: Boolean)
 @Serializable data object PrivacyRoute
 @Serializable data object AddActivityRoute
@@ -238,7 +237,6 @@ private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: Strin
     HOME(HomeRoute, HomeRoute::class, "Home", Res.string.tab_home, FitIcons.Home),
     FEED(FeedRoute, FeedRoute::class, "Feed", Res.string.tab_feed, FitIcons.Activity),
     PLAN(CalendarRoute, CalendarRoute::class, "Plan", Res.string.tab_plan, FitIcons.Calendar),
-    TOWN(TownRoute, TownRoute::class, "Town", Res.string.tab_town, FitIcons.Town),
     YOU(YouRoute, YouRoute::class, "You", Res.string.tab_you, FitIcons.Profile),
 }
 
@@ -376,14 +374,14 @@ private fun MainShell() {
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The tab of the nearest tab screen in the back stack: a run opened from the plan keeps Plan selected.
     val current = backStack.lastOrNull { it.tab() != null }?.tab() ?: Tab.HOME
-    // Town is part of Plus: gone with it, also from under whoever is on it.
+    // The town is part of Plus: gone with it, also from under whoever is there.
     val locked by plus.locked.collectAsStateWithLifecycle()
-    LaunchedEffect(locked, current) { if (locked && current == Tab.TOWN) nav.selectTab(Tab.HOME, current) }
+    LaunchedEffect(locked) { if (locked) nav.popBackStack(TownRoute, inclusive = true) }
     // A page opened from a tab has the whole screen, with its own way back.
     val onTab = backStack.lastOrNull()?.let { it.tab() != null } ?: true
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        MainShellLayout(nav, if (locked) Tab.entries - Tab.TOWN else Tab.entries, current, onTab, wide = maxWidth >= 600.dp, newInFeed, recording.active && backStack.lastOrNull()?.destination?.hasRoute(RecordRoute::class) == false)
+        MainShellLayout(nav, Tab.entries, current, onTab, wide = maxWidth >= 600.dp, newInFeed, recording.active && backStack.lastOrNull()?.destination?.hasRoute(RecordRoute::class) == false)
     }
     val here = backStack.lastOrNull()
     val shown = when {
@@ -461,6 +459,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
         NavHost(nav, startDestination = Tab.HOME.route, modifier = modifier, enterTransition = { Enter }, exitTransition = { Exit }) {
             composable<TownRoute> {
                 TownScreen(
+                    onBack = { nav.popIfOn(TownRoute::class) },
                     onOpenMap = openMap,
                     onOpenStreet = openStreet,
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
@@ -477,8 +476,9 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                 HomeScreen(
                     onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
-                    onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
+                    onOpenPlan = { nav.selectTab(Tab.PLAN, Tab.HOME) },
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
+                    onOpenTown = { plus.need { nav.navigate(TownRoute) { launchSingleTop = true } } },
                     onRecord = run,
                     onOpenSettings = openSettings,
                     onOpenNotices = { nav.navigate(NoticesRoute) { launchSingleTop = true } },
@@ -496,6 +496,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                 ActivityDetailScreen(
                     entry.toRoute<ActivityDetailRoute>().id,
                     edit = entry.toRoute<ActivityDetailRoute>().edit,
+                    talking = entry.toRoute<ActivityDetailRoute>().talk,
                     onBack = { nav.popIfOn(ActivityDetailRoute::class) },
                     onOpenActivity = { other -> nav.navigate(ActivityDetailRoute(other)) },
                     onOpenStreets = { nav.navigate(StreetsRoute) { launchSingleTop = true } },
@@ -663,12 +664,12 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
             }
             composable<CrewRoute> { CrewScreen(onBack = { nav.popIfOn(CrewRoute::class) }) }
             composable<NoticesRoute> {
-                NoticesScreen(onBack = { nav.popIfOn(NoticesRoute::class) }, onOpenPerson = openPerson, onOpenRun = { id -> nav.navigate(ActivityDetailRoute(id)) })
+                NoticesScreen(onBack = { nav.popIfOn(NoticesRoute::class) }, onOpenPerson = { id, run -> nav.navigate(PersonRoute(id, run)) }, onOpenRun = { id, talking -> nav.navigate(ActivityDetailRoute(id, talk = talking)) })
             }
             composable<FindPeopleRoute> { FindPeopleScreen(onBack = { nav.popIfOn(FindPeopleRoute::class) }, onOpenPerson = openPerson) }
             composable<PersonRoute> { entry ->
                 val id = entry.toRoute<PersonRoute>().id
-                PersonScreen(id, onBack = { nav.popIfOn(PersonRoute::class) }, onOpenList = { nav.navigate(PeopleListRoute(id, it)) }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } })
+                PersonScreen(id, entry.toRoute<PersonRoute>().run, onBack = { nav.popIfOn(PersonRoute::class) }, onOpenList = { nav.navigate(PeopleListRoute(id, it)) }, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } })
             }
             composable<PeopleListRoute> { entry ->
                 val r = entry.toRoute<PeopleListRoute>()

@@ -58,6 +58,18 @@ class TermsTest {
     }
 
     @Test
+    fun aSmallChangeAsksNobodyAgain() = runTest {
+        val settings = Settings()
+        val book = TermsBook(settings, Server(version = Terms.ASKS))
+        book.check(new = false)
+        assertFalse(book.due.value)
+        val before = TermsBook(Settings(), Server(version = Terms.ASKS - 1))
+        before.check(new = false)
+        assertTrue(before.due.value, "but one that matters does")
+        assertTrue(Terms.ASKS <= Terms.VERSION)
+    }
+
+    @Test
     fun withoutTheServerNobodyIsHeldUpOrWavedThrough() = runTest {
         val book = TermsBook(Settings(), Server(there = false))
         book.check(new = false)

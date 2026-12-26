@@ -222,7 +222,7 @@
     <string name="recovery_hint_hrv">HRV is low. Take it easy today.</string>
     <string name="recovery_hint_sleep">Short night. Take it easy today.</string>
     <string name="recovery_hint_battery">Body Battery is low. Take it easy today.</string>
-    <string name="progress_body">Body</string>
+    <string name="progress_body">Your stats</string>
     <string name="reminder_heading">Notifications</string>
     <string name="notify_run_days">Run days</string>
     <string name="notify_run_days_text">In the morning, and in the evening if you haven't run</string>
@@ -1593,10 +1593,11 @@
     <string name="friends_say">Comment</string>
     <string name="friends_say_send">Send</string>
     <string name="friends_say_edit">Edit comment</string>
-    <string name="friends_comments">Comments</string>
     <!-- "Ana: Nice one" -->
     <string name="friends_said">%1$s: %2$s</string>
-    <string name="friends_said_all">All %1$d comments</string>
+    <string name="friends_said_all">See all %1$d comments</string>
+    <string name="friends_said_less">Show less</string>
+    <string name="friends_say_add">Add a comment…</string>
     <string name="friends_race">Race</string>
     <string name="ghost_title">Racing %1$s</string>
     <string name="ghost_waits">Begins where you reach the route</string>
@@ -1833,6 +1834,13 @@
     <string name="tab_feed">Feed</string>
     <string name="home_latest">Latest activity</string>
     <string name="home_your_plan">Your plan</string>
+    <string name="home_open_plan">Open your plan</string>
+    <string name="home_your_town">Your town</string>
+    <string name="home_best_time">Best time to run: %1$s</string>
+    <plurals name="home_week_runs">
+        <item quantity="one">%1$d of %2$d run done this week</item>
+        <item quantity="other">%1$d of %2$d runs done this week</item>
+    </plurals>
     <string name="tab_home">Home</string>
     <string name="notice_like">%1$s liked your run</string>
     <string name="notice_comment">%1$s commented on your run</string>
@@ -1992,7 +2000,6 @@
     </plurals>
 
     <!-- The town, the first page -->
-    <string name="tab_town">Town</string>
     <string name="tab_people">People</string>
     <string name="tab_you">You</string>
     <plurals name="town_hold">
@@ -2041,7 +2048,7 @@
     <string name="you_in_year">%1$s in %2$s</string>
     <string name="you_no_stars">No stars yet</string>
     <string name="you_no_stars_text">Every run puts one up here.</string>
-    <string name="you_body">Body</string>
+    <string name="you_body">Your stats</string>
     <plurals name="you_constellation">
         <item quantity="one">One run, one star.</item>
         <item quantity="other">%1$d runs, joined at each month's longest.</item>

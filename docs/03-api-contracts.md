@@ -33,7 +33,7 @@ Status: **proposal**, except §3.2 auth and profile (**implemented**, Phase 1), 
 | POST | `/me/password` | `{currentPassword, newPassword, refreshToken?}` → `204`; the other devices are signed out. `403 INVALID_CREDENTIALS` for a wrong current password. Ignores `Idempotency-Key`, like `/me/delete` |
 | POST | `/me/delete` | `{password}` → `204`: deletes the account; every table cascades from it, then its stored files are removed. `403 INVALID_CREDENTIALS` for a wrong password (403, not 401, so the app doesn't refresh tokens for nothing); `404` if already deleted, which the app treats as done. Ignores `Idempotency-Key`, so no fingerprint of a request with a password is stored. **Not built yet:** once Garmin is connected (Phase 3), deletion must also deregister the user from Garmin |
 
-| PUT | `/me/terms` | `{version}`: agrees to the terms. `AccountDto.termsVersion` says to which; the app asks again when `Terms.VERSION` is higher |
+| PUT | `/me/terms` | `{version}`: agrees to the terms. `AccountDto.termsVersion` says to which; the app asks again when that is below `Terms.ASKS`, the last version with a change that matters |
 
 ### Safety
 

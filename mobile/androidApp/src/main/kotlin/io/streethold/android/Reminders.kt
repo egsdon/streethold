@@ -38,8 +38,10 @@ class AndroidNotifier(private val context: Context, private val clock: Clock = S
         prefs.getStringSet(SAVED, emptySet()).orEmpty().mapNotNull(::parse).filter { it.at > now }.forEach(::schedule)
     }
 
-    /** A note about a new run, on its own channel: it can be turned off apart from the reminders. */
-    override fun show(nudge: Nudge) = post(context, RUNS_CHANNEL, context.getString(R.string.runs_channel), nudge.id, nudge.title, nudge.text, nudge.page?.url)
+    /** A note about a new run, or about what someone did, each on its own channel: either can be turned off apart from the reminders. */
+    override fun show(nudge: Nudge) =
+        if (nudge.social) post(context, FRIENDS_CHANNEL, context.getString(R.string.friends_channel), nudge.id, nudge.title, nudge.text, nudge.page?.url, loud = true)
+        else post(context, RUNS_CHANNEL, context.getString(R.string.runs_channel), nudge.id, nudge.title, nudge.text, nudge.page?.url)
 
     private fun schedule(n: Nudge) = alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ServerClock.phoneTime(n.at).toEpochMilliseconds(), pending(n))
 
@@ -95,13 +97,15 @@ class ReminderReceiver : BroadcastReceiver() {
 // The channel keeps its first id: phones that had the morning reminder keep their setting for it.
 private const val REMINDER_CHANNEL = "morning_reminder"
 private const val RUNS_CHANNEL = "runs"
+private const val FRIENDS_CHANNEL = "friends"
 internal const val ORANGE = 0xFFFF8A4F.toInt()
 
-/** Shows a notification now; tapping it opens [page], a link of the app's, or Home. Nothing when notifications are off for the app. */
-private fun post(context: Context, channel: String, channelName: String, id: Int, title: String?, text: String?, page: String?) {
+/** Shows a notification now; tapping it opens [page], a link of the app's, or Home. A [loud] one also buzzes and pops up. Nothing when notifications are off for the app. */
+private fun post(context: Context, channel: String, channelName: String, id: Int, title: String?, text: String?, page: String?, loud: Boolean = false) {
     val manager = context.getSystemService(NotificationManager::class.java)
     if (!manager.areNotificationsEnabled()) return
-    manager.createNotificationChannel(NotificationChannel(channel, channelName, NotificationManager.IMPORTANCE_DEFAULT))
+    // What a channel does is fixed when it is first made; from then on it is the user's to change.
+    manager.createNotificationChannel(NotificationChannel(channel, channelName, if (loud) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT).apply { if (loud) enableVibration(true) })
     val intent = if (page == null) context.packageManager.getLaunchIntentForPackage(context.packageName)
     else Intent(Intent.ACTION_VIEW, Uri.parse(page), context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val open = intent?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
@@ -113,6 +117,7 @@ private fun post(context: Context, channel: String, channelName: String, id: Int
         .setStyle(android.app.Notification.BigTextStyle().bigText(text))
         .setContentIntent(open)
         .setAutoCancel(true)
+        .apply { if (loud) setCategory(android.app.Notification.CATEGORY_SOCIAL) }
         .build()
     manager.notify(id, notification)
 }

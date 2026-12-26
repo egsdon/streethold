@@ -50,6 +50,8 @@ object TestTags {
     const val ALL_FLOORS = "all-floors"
     const val HOME_TODAY = "home-today"
     const val HOME_PLAN = "home-plan"
+    const val HOME_TOWN = "home-town"
+    const val HOME_WEATHER = "home-weather"
     const val HOME_TROPHY = "home-trophy"
     const val HOME_RANK = "home-rank"
     const val OPEN_RANK = "open-rank"

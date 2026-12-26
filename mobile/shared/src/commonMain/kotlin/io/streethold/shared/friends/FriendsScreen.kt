@@ -117,8 +117,10 @@ data class FriendsState(
     /** Whether a new crew is being named, and why its name didn't work. */
     val naming: Boolean = false,
     val nameError: String? = null,
-    /** What is written under a run didn't work. */
-    val sayError: String? = null,
+    /** What is being sent under a run; it shows there already. */
+    val sending: Writing? = null,
+    /** What couldn't be sent, to go back where it was written. */
+    val unsent: Unsent? = null,
     /** A run to race was handed to the recorder: time to go there. */
     val raceReady: Boolean = false,
 )
@@ -157,22 +159,23 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun remove(id: String) = ask({ repo.remove(id) }) { copy(friends = it) }
     fun shareRuns(on: Boolean, racing: Boolean? = null) = ask({ repo.shareRuns(on, racing) }) { copy(friends = it) }
     fun unsay(comment: String) = ask({ repo.unsay(comment) }) { copy(friends = it) }
-    fun saying() = _state.update { it.copy(sayError = null) }
+    fun saying() = _state.update { it.copy(unsent = null) }
 
-    /** Writes [text] under a run, or in place of one's own [comment]; [done] once it is there. */
-    fun say(runId: String, text: String, comment: String? = null, done: () -> Unit) {
-        if (_state.value.busy || text.isBlank()) return
-        _state.update { it.copy(busy = true, sayError = null) }
+    /** Writes [text] under a run, or in place of one's own [comment]. Whether it is on its way: it shows at once, and comes back as [FriendsState.unsent] when it fails. */
+    fun say(runId: String, text: String, comment: String? = null): Boolean {
+        if (_state.value.busy || text.isBlank()) return false
+        val what = Writing(runId, text.trim(), comment)
+        _state.update { it.copy(busy = true, sending = what, unsent = null) }
         viewModelScope.launch {
-            val r = if (comment == null) repo.say(runId, text.trim()) else repo.resay(comment, text.trim())
+            val r = if (comment == null) repo.say(runId, what.text) else repo.resay(comment, what.text)
             _state.update { s ->
                 when (r) {
-                    is Outcome.Success -> s.copy(busy = false, friends = r.value)
-                    is Outcome.Failure -> s.copy(busy = false, sayError = (r.error as? AppError.Validation)?.fieldErrors?.get("text") ?: r.error.userMessage())
+                    is Outcome.Success -> s.copy(busy = false, sending = null, friends = r.value)
+                    is Outcome.Failure -> s.copy(busy = false, sending = null, unsent = Unsent(what, (r.error as? AppError.Validation)?.fieldErrors?.get("text") ?: r.error.userMessage()))
                 }
             }
-            if (r is Outcome.Success) done()
         }
+        return true
     }
 
     /** The next recording races this run. */

@@ -66,15 +66,17 @@ final class SmokeUITests: XCTestCase {
         // The app opens on Home, with the seeded run.
         waitFor(tagged("activity-card"), "the seeded run on Home", timeout: firstSignInTimeout, audit: true)
 
-        // Town: the seeded run was two days ago, so today's card offers a plan.
-        openTab("tab-Town")
-        waitFor(tagged("home-today"), "today on Town", audit: true)
+        // The town, from its card on Home: the seeded run was two days ago, so today's card offers a plan.
+        reveal(tagged("home-town"), "the town on Home")
+        tap(tagged("home-town"))
+        waitFor(tagged("home-today"), "today in town", audit: true)
+        tap(tagged("back"))
 
         // A run starts from the middle of the tab bar. Nothing is recorded here.
         tap(tagged("record"))
         waitFor(tagged("record-options"), "the page a run starts on")
         tap(tagged("back"))
-        waitFor(tagged("tab-Town"), "Town again")
+        waitFor(tagged("tab-Home"), "Home again")
 
         // Your runs, from You: the seeded run and its detail screen.
         openTab("tab-You")
@@ -396,7 +398,7 @@ final class SmokeUITests: XCTestCase {
         let pages = app.scrollViews.allElementsBoundByIndex.map(\.frame)
         if pages.contains(where: { abs(frame.maxY - $0.maxY) < 1 || abs(frame.minY - $0.minY) < 1 }) { return true }
         // A page with tabs ends where they begin, which its own frame may not say.
-        let tab = tagged("tab-Town")
+        let tab = tagged("tab-Home")
         let tabs = tab.exists ? tab.frame : nil
         if let tabs, abs(frame.maxY - tabs.minY) < 1 { return true }
         print("A11Y not cut off: \(frame), pages \(pages), tabs \(String(describing: tabs))")

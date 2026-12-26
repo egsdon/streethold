@@ -57,6 +57,7 @@ import io.streethold.shared.resources.town_open_map
 import io.streethold.shared.resources.town_play_line
 import io.streethold.shared.sky.SkyModel
 import io.streethold.shared.trophies.NewTrophyCard
+import io.streethold.shared.ui.BackButton
 import io.streethold.shared.ui.SkyLineText
 import io.streethold.shared.ui.TestTags
 import io.streethold.shared.ui.loadingPart
@@ -69,9 +70,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Your town in the evening with the streets about to go, and under it today's run, past them. Without a plan the app opens here ([first]). */
+/** Your town in the evening with the streets about to go, and under it today's run, past them. Opened from Home. */
 @Composable
 internal fun TownScreen(
+    onBack: () -> Unit,
     onOpenMap: () -> Unit,
     onOpenStreet: (String) -> Unit,
     onOpenWorkout: (String) -> Unit,
@@ -125,6 +127,7 @@ internal fun TownScreen(
             }
         },
         bar = {
+            BackButton(onBack)
             Text(now, Modifier.weight(1f).padding(start = 6.dp).testTag(TestTags.SCREEN_TITLE), style = MaterialTheme.typography.titleMedium, color = FitColors.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (shape != null) RoundButton(FitIcons.Expand, stringResource(Res.string.town_open_map), onOpenMap)
         },
@@ -165,10 +168,16 @@ internal fun TownScreen(
 /** "You hold 23 streets", and how many of them are about to go. */
 @Composable
 private fun Held(t: TownStreetsDto, units: UnitSystem) {
+    val (title, line) = heldWords(t, units)
+    SkyWords(title, line)
+}
+
+@Composable
+internal fun heldWords(t: TownStreetsDto, units: UnitSystem): Pair<String, String?> {
     val held = t.territory?.streets ?: 0
     val loose = t.territory?.loose.orEmpty().size
-    if (held > 0) SkyWords(pluralStringResource(Res.plurals.town_hold, held, held), if (loose > 0) pluralStringResource(Res.plurals.town_loose, loose, loose) else null)
-    else SkyWords(
+    return if (held > 0) pluralStringResource(Res.plurals.town_hold, held, held) to if (loose > 0) pluralStringResource(Res.plurals.town_loose, loose, loose) else null
+    else Pair(
         t.town ?: stringResource(Res.string.streets_title),
         if (t.streets > 0) stringResource(Res.string.streets_line, t.streetsRan, t.streets, ActivityFormat.distanceNumber(t.ranM.toDouble(), units).resolve(), ActivityFormat.distanceShort(t.totalM.toDouble(), units).resolve()) else null,
     )

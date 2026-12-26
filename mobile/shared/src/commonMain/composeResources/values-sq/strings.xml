@@ -181,7 +181,7 @@
     <string name="recovery_hint_hrv">HRV është e ulët. Merre lehtë sot.</string>
     <string name="recovery_hint_sleep">Gjumë i shkurtër. Merre lehtë sot.</string>
     <string name="recovery_hint_battery">Body Battery është e ulët. Merre lehtë sot.</string>
-    <string name="progress_body">Trupi</string>
+    <string name="progress_body">Të dhënat e tua</string>
     <string name="reminder_heading">Njoftimet</string>
     <string name="notify_run_days">Ditët e vrapimit</string>
     <string name="notify_run_days_text">Në mëngjes, dhe në mbrëmje nëse s'ke vrapuar</string>
@@ -1409,8 +1409,9 @@
     <string name="friends_say">Komento</string>
     <string name="friends_say_send">Dërgo</string>
     <string name="friends_say_edit">Ndrysho komentin</string>
-    <string name="friends_comments">Komentet</string>
-    <string name="friends_said_all">Të gjitha %1$d komentet</string>
+    <string name="friends_said_all">Shiko të gjitha %1$d komentet</string>
+    <string name="friends_said_less">Shfaq më pak</string>
+    <string name="friends_say_add">Shto një koment…</string>
     <string name="friends_race">Garo</string>
     <string name="ghost_title">Garë me %1$s</string>
     <string name="ghost_waits">Nis aty ku arrin rrugën</string>
@@ -1628,6 +1629,13 @@
     <string name="tab_feed">Lajme</string>
     <string name="home_latest">Aktiviteti i fundit</string>
     <string name="home_your_plan">Plani yt</string>
+    <string name="home_open_plan">Hap planin</string>
+    <string name="home_your_town">Qyteti yt</string>
+    <string name="home_best_time">Koha më e mirë për vrap: %1$s</string>
+    <plurals name="home_week_runs">
+        <item quantity="one">%1$d nga %2$d vrapim i kryer këtë javë</item>
+        <item quantity="other">%1$d nga %2$d vrapime të kryera këtë javë</item>
+    </plurals>
     <string name="tab_home">Kreu</string>
     <string name="notice_like">%1$s e pëlqeu vrapimin tënd</string>
     <string name="notice_comment">%1$s komentoi vrapimin tënd</string>
@@ -1768,7 +1776,6 @@
         <item quantity="other">%1$d orë më parë</item>
     </plurals>
 
-    <string name="tab_town">Qyteti</string>
     <string name="tab_people">Njerëzit</string>
     <string name="tab_you">Ti</string>
     <plurals name="town_hold">
@@ -1811,7 +1818,7 @@
     <string name="you_in_year">%1$s në %2$s</string>
     <string name="you_no_stars">Ende pa yje</string>
     <string name="you_no_stars_text">Çdo vrapim ndez një këtu.</string>
-    <string name="you_body">Trupi</string>
+    <string name="you_body">Të dhënat e tua</string>
     <plurals name="you_constellation">
         <item quantity="one">Një vrapim, një yll.</item>
         <item quantity="other">%1$d vrapime, të lidhura te më i gjati i çdo muaji.</item>

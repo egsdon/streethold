@@ -79,6 +79,7 @@ import io.streethold.shared.resources.town_picture
 import io.streethold.shared.streets.colorOf
 import io.streethold.shared.ui.TestTags
 import io.streethold.shared.ui.heroHeight
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
@@ -98,7 +99,6 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.spatialk.geojson.MultiLineString
 import org.maplibre.spatialk.geojson.Position
-import kotlin.math.roundToInt
 
 /** The town of [shape] as [frame] sees it. */
 internal data class TownView(val frame: TiltedFrame, val shape: TownShape)
@@ -223,13 +223,21 @@ internal fun RunOverTown(shape: TownShape?, run: RouteGeometry, settled: Boolean
     },
 )
 
+/** Your streets as they are drawn, without the map's picture: for a card, where it has to stay cheap. */
+@Composable
+internal fun DrawnTown(shape: TownShape, modifier: Modifier = Modifier) = BoxWithConstraints(modifier.background(MapColors.Block).clipToBounds()) {
+    val size = DpSize(maxWidth, maxHeight)
+    val frame = remember(shape, size) { shape.places(emptyList()).takeIf { it.isNotEmpty() }?.let { TiltedFrame.over(it, size, TiltedFrame.Room(20.dp, 20.dp, 20.dp, 20.dp)) } }
+    if (frame != null) Ground(shape, frame, loop = null, settled = false, onMap = null, tag = TestTags.HOME_TOWN + "-streets")
+}
+
 /** The streets as drawn on [frame], worked out beside the page. */
 @Composable
 private fun drawn(shape: TownShape, frame: TiltedFrame): TownDrawing? =
     produceState<TownDrawing?>(null, shape, frame) { value = withContext(Dispatchers.Default) { TownDrawing.of(shape, frame) } }.value
 
 @Composable
-private fun BoxScope.Ground(shape: TownShape, frame: TiltedFrame, loop: RouteGeometry?, settled: Boolean, onMap: (() -> Unit)?) {
+private fun BoxScope.Ground(shape: TownShape, frame: TiltedFrame, loop: RouteGeometry?, settled: Boolean, onMap: (() -> Unit)?, tag: String = TestTags.TOWN_PICTURE) {
     val streets = drawn(shape, frame)
     val view = remember(shape, frame) { TownView(frame, shape) }
     val picture = if (settled) TownPictures.remembered(view) else null
@@ -237,7 +245,7 @@ private fun BoxScope.Ground(shape: TownShape, frame: TiltedFrame, loop: RouteGeo
     LaunchedEffect(picture) { if (picture != null) there.animateTo(1f, tween(500)) }
     val text = stringResource(Res.string.town_picture)
     Spacer(
-        Modifier.fillMaxSize().testTag(TestTags.TOWN_PICTURE)
+        Modifier.fillMaxSize().testTag(tag)
             .then(if (onMap != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onMap).semantics { contentDescription = text } else Modifier)
             .drawWithCache {
                 val all = streets?.all?.path(density)

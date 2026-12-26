@@ -1,7 +1,7 @@
 # Town at dusk: the new design
 
 24 Dec 2026. Approved. Built, all eight steps. Left: the run on an iPhone's lock screen.
-Changed since: the app opens on Plan, and the tabs are Plan, Feed, Town and You.
+Changed since: the app opens on Home, the tabs are Home, Feed, Plan and You, and the town opens from Home.
 
 ![The eight main pages](2026-12-24-town-at-dusk.png)
 

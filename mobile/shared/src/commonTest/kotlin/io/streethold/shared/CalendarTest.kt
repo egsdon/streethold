@@ -90,6 +90,7 @@ import io.streethold.shared.calendar.upTheRoad
 import io.streethold.shared.calendar.weekLine
 import io.streethold.shared.calendar.workoutLine
 import io.streethold.shared.home.HomePlan
+import io.streethold.shared.home.mayRun
 import io.streethold.shared.home.HomeViewModel
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.editor_conflict
@@ -1316,6 +1317,11 @@ class HomeViewModelTest {
         val s = HomeViewModel(FakeProfiles(), training, FakeIntegrations(), FakeActivities(), FixedClock).state.value
         val now = HomePlan.of(s) as HomePlan.Running
         assertEquals(listOf("today", "done") to null, now.today.map { it.id } to now.next)
+        assertEquals(1 to 3, now.done to now.runs)
+        assertTrue(s.mayRun)
+        val after = s.copy(week = week(monday, workout("done", today, ScheduledWorkoutStatus.COMPLETED), workout("friday", LocalDate(2026, 12, 11))))
+        assertEquals("friday", (HomePlan.of(after) as HomePlan.Running).next?.id, "today is done: what comes next")
+        assertFalse(after.mayRun)
         val rest = HomePlan.of(s.copy(week = week(monday, workout("friday", LocalDate(2026, 12, 11))))) as HomePlan.Running
         assertEquals("friday", rest.next?.id)
         assertEquals(HomePlan.None, HomePlan.of(s.copy(currentPlan = null)))

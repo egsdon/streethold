@@ -23,6 +23,8 @@ import io.streethold.domain.PlannedWorkout
 import io.streethold.domain.ServerClock
 import io.streethold.shared.Dates
 import io.streethold.shared.UiText
+import io.streethold.shared.calendar.TrainingFormat
+import io.streethold.shared.calendar.WorkoutState
 import io.streethold.shared.plus.PlusBook
 import io.streethold.shared.plus.trialLastDay
 import io.streethold.shared.profile.GarminStatus
@@ -32,6 +34,7 @@ import io.streethold.shared.record.RunRecorder
 import io.streethold.shared.resolve
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.best_now
+import io.streethold.shared.resources.home_best_time
 import io.streethold.shared.resources.plus_gift_home
 import io.streethold.shared.resources.plus_trial_cancel
 import io.streethold.shared.resources.plus_trial_ends
@@ -42,6 +45,8 @@ import io.streethold.shared.sky.SkyModel
 import io.streethold.shared.sky.clock
 import io.streethold.shared.town.CARD_GAP
 import io.streethold.shared.town.Latest
+import io.streethold.shared.town.runs
+import io.streethold.shared.town.toDo
 import io.streethold.shared.ui.TestTags
 import io.streethold.shared.ui.messagePart
 import io.streethold.shared.uiText
@@ -113,6 +118,25 @@ internal fun todayHint(s: HomeState, toDo: PlannedWorkout?): String? {
     return s.recovery?.let { RecoveryFormat.hint(it, s.today) }?.resolve()
         ?: best?.let { h -> stringResource(Res.string.town_best_time, if (h.at <= ServerClock.now()) stringResource(Res.string.best_now) else h.clock(), BestTime.words(h, s.units).resolve()) }
 }
+
+/** On Home's sky: the weather where you run, and the best hour to go while there is a run in the day. Null while it isn't known. */
+@Composable
+internal fun outsideNow(s: HomeState): Pair<String, String?>? {
+    val sky = koinInject<SkyModel>()
+    val forecast by sky.forecast.collectAsStateWithLifecycle()
+    val usualHour by sky.usualHour.collectAsStateWithLifecycle()
+    val halfHour = rememberHalfHour()
+    val now = remember(halfHour, forecast) { ServerClock.now() }
+    val hour = BestTime.hour(forecast, now) ?: return null
+    val best = remember(now, usualHour, s) { if (s.mayRun) BestTime.of(forecast, s.today, now, TimeZone.currentSystemDefault(), s.runToCome?.estimate?.durationSeconds, usualHour)?.bestHour else null }
+    return BestTime.outside(hour, s.units).resolve() to best?.let { stringResource(Res.string.home_best_time, if (it.at <= now) stringResource(Res.string.best_now) else it.clock()) }
+}
+
+/** Today's planned run, while it is still to come. */
+private val HomeState.runToCome: PlannedWorkout? get() = todayDay?.workouts.orEmpty().firstOrNull { it.definition.sport == Sport.RUNNING && TrainingFormat.state(it, today) == WorkoutState.PLANNED }
+
+/** Whether a run may still come today: not after one, nor on a day the plan keeps free. */
+internal val HomeState.mayRun: Boolean get() = loaded && (runToCome != null || currentPlan == null && todayDay?.activities.orEmpty().none { it.sport == Sport.RUNNING })
 
 /** The half hours of the phone's clock since midnight, kept up while the page shows. */
 @Composable

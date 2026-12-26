@@ -82,7 +82,7 @@ class SmokeTest {
         await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run on Home")
         audit.check("Home")
         comments()
-        // Below it the plan: there is none, so the way to make one.
+        // The plan: there is none, so the way to make one.
         waitUntilListHolds(TestTags.HOME_PLAN, "the way to a plan on Home")
 
         // What others did, behind the bell.
@@ -98,15 +98,19 @@ class SmokeTest {
         await(hasTestTag(TestTags.planGoal("FIVE_K")), "the start of a plan on Plan")
         audit.check("the start of a plan")
 
-        // Town: no plan yet, so today's card offers one.
-        compose.onNodeWithTag(TestTags.tab("Town")).performClick()
+        // The town, from its card on Home: no plan yet, so today's card offers one.
+        compose.onNodeWithTag(TestTags.tab("Home")).performClick()
+        waitUntilListHolds(TestTags.HOME_TOWN, "the town on Home")
+        compose.onNodeWithTag(TestTags.HOME_TOWN).performClick()
         // Scrolled to and seen in one go: cards that arrive above it push it off the screen again.
         waitFor("today on Town", TIMEOUT_MS) { runCatching { scrollTo(TestTags.HOME_TODAY) }.isSuccess }
         compose.waitForIdle()
         audit.check("today on Town")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.tab("Home")), "Home again")
 
         // A run starts from every tab, whatever today holds. Nothing is recorded here.
-        for (tab in listOf("Home", "Feed", "Plan", "Town", "You")) {
+        for (tab in listOf("Home", "Feed", "Plan", "You")) {
             compose.onNodeWithTag(TestTags.tab(tab)).performClick()
             compose.onNodeWithTag(TestTags.RECORD).performClick()
             await(hasTestTag(TestTags.RECORD_OPTIONS), "the page a run starts on, from $tab")
@@ -325,44 +329,42 @@ class SmokeTest {
         waitUntilListHolds(TestTags.EXPORT_DATA, "the account page")
     }
 
-    /** Under your run: one comment shows, and a touch opens them all. Yours is written, changed and deleted; closing them deletes nothing. */
+    /** Under your run, in its card: yours is written, changed and deleted, and Return sends. */
     private fun comments() {
-        val last = TestTags.COMMENT + "-last"
+        val add = TestTags.COMMENT + "-add"
         val field = TestTags.COMMENT + "-field"
-        waitUntilListHolds(last, "the last comment")
-        compose.onNodeWithTag(last).performClick()
-        await(hasTestTag(field), "all the comments")
+        waitUntilListHolds(add, "the way to comment")
+        compose.onNodeWithTag(add).performClick()
+        await(hasTestTag(field), "the field to write in")
         compose.waitForIdle()
         audit.check("the comments")
         compose.onNodeWithTag(field).performTextReplacement("Thank you")
         compose.onNodeWithTag(TestTags.COMMENT + "-send").performClick()
-        await(hasText("Thank you") and hasTestTag(field).not(), "your comment")
+        await(hasText("Thank you", substring = true) and hasTestTag(field).not(), "your comment")
+        awaitGone(hasTestTag(field), "the field to go")
 
-        compose.onAllNodesWithTag(TestTags.COMMENT + "-menu").onLast().performClick()
-        await(hasTestTag(TestTags.COMMENT + "-edit"), "what can be done with your comment")
+        await(hasTestTag(TestTags.COMMENT + "-menu"), "the comments' menus")
+        waitFor("what can be done with your comment", TIMEOUT_MS) {
+            compose.onAllNodesWithTag(TestTags.COMMENT + "-menu").onLast().performClick()
+            compose.waitForIdle()
+            compose.onAllNodesWithTag(TestTags.COMMENT + "-edit").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag(TestTags.COMMENT + "-edit").performClick()
         await(hasTestTag(field) and hasText("Thank you"), "your words to change")
+        // The Return key sends, and leaves no empty line.
         compose.onNodeWithTag(field).performTextReplacement("Thanks, Mila")
-        compose.onNodeWithTag(TestTags.COMMENT + "-send").performClick()
-        await(hasText("Thanks, Mila") and hasTestTag(field).not(), "your changed comment")
+        compose.onNodeWithTag(field).performImeAction()
+        await(hasText("Thanks, Mila", substring = true) and hasTestTag(field).not(), "your changed comment")
+        awaitGone(hasTestTag(field), "the field to go again")
 
-        // Closed, it is still there.
-        closeComments()
-        await(hasText("Thanks, Mila", substring = true), "your comment, not deleted")
-        compose.onNodeWithTag(last).performClick()
-        await(hasTestTag(field), "all the comments again")
-        compose.onAllNodesWithTag(TestTags.COMMENT + "-menu").onLast().performClick()
-        await(hasTestTag(TestTags.COMMENT + "-delete"), "the way to delete it")
+        waitFor("the way to delete it", TIMEOUT_MS) {
+            compose.onAllNodesWithTag(TestTags.COMMENT + "-menu").onLast().performClick()
+            compose.waitForIdle()
+            compose.onAllNodesWithTag(TestTags.COMMENT + "-delete").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag(TestTags.COMMENT + "-delete").performClick()
         awaitGone(hasText("Thanks, Mila", substring = true), "your comment")
-        closeComments()
-        await(hasTestTag(last), "Mila's comment alone")
-    }
-
-    private fun closeComments() {
-        Espresso.closeSoftKeyboard()
-        Espresso.pressBack()
-        awaitGone(hasTestTag(TestTags.COMMENT + "-field"), "the comments to close")
+        await(hasTestTag(add), "Mila's comment alone")
     }
 
     private fun signOut() {

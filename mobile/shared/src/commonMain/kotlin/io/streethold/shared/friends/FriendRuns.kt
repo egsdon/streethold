@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,9 +58,13 @@ import io.streethold.shared.resources.friends_say
 import io.streethold.shared.ui.TestTags
 import org.jetbrains.compose.resources.stringResource
 
-/** A friend's run in the feed: who, when, its numbers, and what friends say to it. */
+/** A friend's run in the feed: who, when, its numbers, and what friends say to it. [own]: it is yours, seen on your own page. */
 @Composable
-internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, busy: Boolean, onCheer: () -> Unit, onTalk: () -> Unit, onRace: () -> Unit, onWho: (() -> Unit)? = null) {
+internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, talk: Talk, own: Boolean = false, talking: Boolean = false, onWho: (() -> Unit)? = null) {
+    val open = rememberCommentsOpen(run.id, talking)
+    val busy = talk.s.busy
+    // Once something was said here, the friends know of it before the page does.
+    val comments = remember(run, talk.s.friends) { talk.s.friends?.runs?.firstOrNull { it.id == run.id }?.comments ?: run.comments }
     val route = rememberRoute(run.line)
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.FRIEND_RUN), padding = PaddingValues(0.dp), color = FitColors.Top) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
@@ -80,14 +85,14 @@ internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, b
         // The icons stand under the text above them; what can be touched is larger.
         Row(Modifier.fillMaxWidth().padding(start = 7.dp, end = 18.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconCount(
-                if (run.cheered) FitIcons.HeartFull else FitIcons.Heart, stringResource(Res.string.friends_cheer), run.cheers, onCheer,
+                if (run.cheered) FitIcons.HeartFull else FitIcons.Heart, stringResource(Res.string.friends_cheer), run.cheers, { talk.vm.cheer(run) },
                 Modifier.semantics { selected = run.cheered }.testTag(TestTags.CHEER), tint = if (run.cheered) FitColors.Accent else FitColors.White, enabled = !busy,
             )
-            IconCount(FitIcons.Comment, stringResource(Res.string.friends_say), run.comments.size, onTalk, Modifier.testTag(TestTags.COMMENT))
+            IconCount(FitIcons.Comment, stringResource(Res.string.friends_say), comments.size, open::write, Modifier.testTag(TestTags.COMMENT))
             Spacer(Modifier.weight(1f))
-            if (run.canRace) FitChip(stringResource(Res.string.friends_race), false, onRace, Modifier.testTag(TestTags.RACE_FRIEND), enabled = !busy)
+            if (run.canRace) FitChip(stringResource(Res.string.friends_race), false, { talk.vm.race(run) }, Modifier.testTag(TestTags.RACE_FRIEND), enabled = !busy)
         }
-        LastComment(run.comments, onTalk, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp))
+        RunComments(run.id, Said(comments, own), open, talk, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp))
     }
 }
 
@@ -106,9 +111,9 @@ private fun IconCount(icon: ImageVector, name: String, count: Int, onClick: () -
 
 /** Under one's own run: who cheered, and what they wrote. */
 @Composable
-internal fun FriendsUnderRun(r: CheeredRunDto, onTalk: () -> Unit) {
-    Column(Modifier.padding(top = 12.dp, bottom = 14.dp)) {
+internal fun FriendsUnderRun(r: CheeredRunDto, talk: Talk, talking: Boolean = false) {
+    Column(Modifier.padding(top = 12.dp, bottom = 10.dp)) {
         if (r.names.isNotEmpty()) Text(stringResource(Res.string.friends_cheered, r.names.joinToString()), Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Accent)
-        LastComment(r.comments, onTalk, Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp))
+        RunComments(r.id, Said(r.comments, own = true), rememberCommentsOpen(r.id, talking), talk, Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp))
     }
 }

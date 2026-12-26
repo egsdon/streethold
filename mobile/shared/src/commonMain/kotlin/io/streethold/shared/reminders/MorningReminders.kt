@@ -31,9 +31,9 @@ import io.streethold.shared.resources.reminder_title
 import io.streethold.shared.sky.BestTime
 import io.streethold.shared.sky.clock
 import io.streethold.shared.uiText
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -49,7 +49,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 
 /** A notification at [at], with its words. A run day's [id] is the day's, so a day has one at most. */
-data class Nudge(val id: Int, val at: Instant, val title: String, val text: String, /** What a tap opens; null for Home. */ val page: AppPage? = null)
+data class Nudge(val id: Int, val at: Instant, val title: String, val text: String, /** What a tap opens; null for Home. */ val page: AppPage? = null, /** Someone did something: worth a buzz. */ val social: Boolean = false)
 
 /** The phone's own notifications. */
 interface Notifier {

@@ -60,13 +60,12 @@ import io.streethold.shared.Dates
 import io.streethold.shared.UiText
 import io.streethold.shared.calendar.ConfirmDialog
 import io.streethold.shared.calendar.TrainingFormat
-import io.streethold.shared.friends.CommentsSheet
 import io.streethold.shared.friends.FriendRunCard
 import io.streethold.shared.friends.FriendsUnderRun
 import io.streethold.shared.friends.FriendsViewModel
 import io.streethold.shared.friends.KeepLooking
 import io.streethold.shared.friends.LiveCard
-import io.streethold.shared.friends.Said
+import io.streethold.shared.friends.Talk
 import io.streethold.shared.profile.Avatar
 import io.streethold.shared.profile.PhotoViewModel
 import io.streethold.shared.rank.RankMath
@@ -135,8 +134,7 @@ fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: B
     val f by friendsVm.state.collectAsStateWithLifecycle()
     val me by koinInject<ProfileRepository>().let { repo -> remember(repo) { repo.observe() } }.collectAsStateWithLifecycle(null)
     val photo by koinViewModel<PhotoViewModel>().state.collectAsStateWithLifecycle()
-    /** The run whose comments are open. */
-    var talk by rememberSaveable { mutableStateOf<String?>(null) }
+    val talk = Talk(f, friendsVm)
     /** The one whose menu is open. */
     var menu by remember { mutableStateOf<ActivitySummary?>(null) }
     var deleting by remember { mutableStateOf<ActivitySummary?>(null) }
@@ -206,12 +204,11 @@ fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: B
                     // Some before the end, so the older ones are there by the time it is reached.
                     if (s.more && i == items.size - EARLY) LaunchedEffect(s.activities.size) { vm.more() }
                     PagePart(Modifier.padding(bottom = 14.dp)) {
-                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], { talk = a.id }, onMenu = { menu = a }, won = won[a.id].orEmpty()) { onOpen(a.id) } }
+                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], talk, onMenu = { menu = a }, won = won[a.id].orEmpty()) { onOpen(a.id) } }
                         item.taken?.let { TakenCard(it, s.held, now.toLocalDateTime(zone).date, onOpenArea) }
                         item.theirs?.let { r ->
                             FriendRunCard(
-                                r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), f.busy,
-                                onCheer = { friendsVm.cheer(r) }, onTalk = { talk = r.id }, onRace = { friendsVm.race(r) },
+                                r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), talk,
                                 onWho = r.by.takeIf { it.isNotEmpty() }?.let { who -> { onOpenPerson(who) } },
                             )
                         }
@@ -224,7 +221,6 @@ fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: B
             Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), color = FitColors.Muted, strokeWidth = 2.dp) }
         }
     }
-    talk?.let { run -> CommentsSheet(run, Said.under(run, f.friends?.runs.orEmpty(), f.friends), f, friendsVm) { talk = null } }
     if (picking) FilterSheet(s, { picking = false }, onHidden = { vm.setFilter(null); vm.setHidden(true); picking = false }) { vm.setHidden(false); vm.setFilter(it); picking = false }
     menu?.let { a -> RunMenu(a, onEdit = { onEdit(a.id) }, onHide = { vm.hide(a, !a.hidden) }, onDelete = { deleting = a }) { menu = null } }
     deleting?.let { a ->
@@ -302,7 +298,7 @@ internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, modifier: 
 
 /** One of your activities in the feed: you and when, its name, your note, its numbers, and what it looked like. */
 @Composable
-internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, onTalk: (() -> Unit)? = null, onMenu: (() -> Unit)? = null, won: List<WonAreaDto> = emptyList(), onClick: () -> Unit) {
+internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, talk: Talk? = null, onMenu: (() -> Unit)? = null, won: List<WonAreaDto> = emptyList(), onClick: () -> Unit) {
     val marked = chosen?.let { it.id == a.id }
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked), onClick = onClick, padding = PaddingValues(0.dp), color = if (marked == true) FitColors.Raised else FitColors.Top) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
@@ -322,7 +318,7 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
         }
         // Without a photo or a way there is nothing to see.
         if (a.photos.isNotEmpty() || a.polyline != null) RunMedia(a, Modifier.fillMaxWidth().height(if (a.photos.isNotEmpty()) 240.dp else 180.dp))
-        if (friends != null && onTalk != null) FriendsUnderRun(friends, onTalk)
+        if (friends != null && talk != null) FriendsUnderRun(friends, talk)
     }
 }
 

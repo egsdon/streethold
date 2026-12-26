@@ -3,6 +3,7 @@
 <resources>
     <string name="reminder_channel">Erinnerungen</string>
     <string name="runs_channel">Neue Läufe</string>
+    <string name="friends_channel">Freunde</string>
     <string name="record_channel">Einen Lauf aufnehmen</string>
     <string name="record_running">Aufnahme</string>
     <string name="record_paused">Pausiert</string>

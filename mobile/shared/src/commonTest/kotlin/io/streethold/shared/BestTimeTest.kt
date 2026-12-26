@@ -57,6 +57,17 @@ class BestTimeTest {
     }
 
     @Test
+    fun `outside is what is forecast for this hour`() {
+        val day = day(winter) { h -> if (h == 9) wet.copy(windKmh = 35.0) else fine(5.6) }
+        val ten = winter.second + 10.hours + 20.minutes
+        assertEquals("Clear, 6°", BestTime.outside(assertNotNull(BestTime.hour(day, ten)), UnitSystem.METRIC).english())
+        assertEquals("Clear, 42°", BestTime.outside(assertNotNull(BestTime.hour(day, ten)), UnitSystem.IMPERIAL).english())
+        assertEquals("Rain, 8°, windy", BestTime.outside(assertNotNull(BestTime.hour(day, winter.second + 9.hours)), UnitSystem.METRIC).english())
+        assertNull(BestTime.hour(day, winter.second + 13.hours), "too old to say")
+        assertNull(BestTime.hour(null, ten))
+    }
+
+    @Test
     fun `nothing is claimed too late or without a forecast that is fresh`() {
         val day = day(winter) { fine(8.0) }
         assertNull(best(winter, null))

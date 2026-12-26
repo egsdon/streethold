@@ -14,9 +14,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -137,13 +135,11 @@ internal fun NoticesBell(onOpen: () -> Unit) {
 private const val MOST_SHOWN = 9
 
 @Composable
-fun NoticesScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpenRun: (String) -> Unit) {
+fun NoticesScreen(onBack: () -> Unit, onOpenPerson: (id: String, run: String?) -> Unit, onOpenRun: (id: String, talking: Boolean) -> Unit) {
     val vm = koinViewModel<NoticesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val friends = koinViewModel<FriendsViewModel>()
     val f by friends.state.collectAsStateWithLifecycle()
-    // The run whose comments are open.
-    var talk by rememberSaveable { mutableStateOf<String?>(null) }
     val zone = remember { TimeZone.currentSystemDefault() }
     val now = remember(s.notices) { ServerClock.now() }
     AskAboutFollowers()
@@ -171,10 +167,12 @@ fun NoticesScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpenRun:
                         @Composable {
                             NoticeRow(n, ActivityFormat.feedTime(n.at, null, zone, now).resolve(), s.busy, vm::answer) {
                                 val run = n.run
+                                // An answer is under someone's run, on the page of whoever ran it.
+                                val theirs = f.friends?.runs?.firstOrNull { it.id == run }
                                 when {
-                                    run == null || n.kind == NoticeKind.REPLY && f.friends?.runs?.none { it.id == run } != false -> onOpenPerson(n.person.id)
-                                    n.kind == NoticeKind.LIKE || f.friends == null -> onOpenRun(run)
-                                    else -> talk = run
+                                    run == null -> onOpenPerson(n.person.id, null)
+                                    n.kind == NoticeKind.REPLY -> if (theirs != null && theirs.by.isNotEmpty()) onOpenPerson(theirs.by, run) else onOpenPerson(n.person.id, null)
+                                    else -> onOpenRun(run, n.kind == NoticeKind.COMMENT)
                                 }
                             }
                         }
@@ -183,9 +181,6 @@ fun NoticesScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpenRun:
                 )
             }
         }
-    }
-    talk?.let { run ->
-        CommentsSheet(run, Said.under(run, f.friends?.runs.orEmpty(), f.friends), f, friends) { talk = null }
     }
 }
 

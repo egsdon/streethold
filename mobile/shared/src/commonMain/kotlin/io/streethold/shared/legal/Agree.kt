@@ -66,11 +66,11 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Whether the terms are still to be agreed to: by a new account, and by everyone when they change. */
+/** Whether the terms are still to be agreed to: by a new account, and by everyone after a change that matters. */
 class TermsBook(private val settings: ReminderSettings, private val accounts: AccountRepository) {
     private val _due = MutableStateFlow(false)
     val due: StateFlow<Boolean> = _due.asStateFlow()
-    private val agreed: Boolean get() = settings.termsAgreed() >= Terms.VERSION
+    private val agreed: Boolean get() = settings.termsAgreed() >= Terms.ASKS
 
     /** [new]: an account made just now, which can't have agreed yet. Without the server nobody is held up. */
     suspend fun check(new: Boolean) {
@@ -80,7 +80,7 @@ class TermsBook(private val settings: ReminderSettings, private val accounts: Ac
             return
         }
         val account = (accounts.get() as? Outcome.Success)?.value ?: return
-        if (account.termsVersion >= Terms.VERSION) settings.setTermsAgreed(account.termsVersion) else _due.value = true
+        if (account.termsVersion >= Terms.ASKS) settings.setTermsAgreed(account.termsVersion) else _due.value = true
     }
 
     suspend fun agree(): Outcome<Unit> = when (val r = accounts.agree(Terms.VERSION)) {

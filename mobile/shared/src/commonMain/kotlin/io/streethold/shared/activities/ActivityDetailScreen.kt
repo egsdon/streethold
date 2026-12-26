@@ -78,6 +78,9 @@ import io.streethold.domain.ServerClock
 import io.streethold.shared.Dates
 import io.streethold.shared.UiText
 import io.streethold.shared.film.Film
+import io.streethold.shared.friends.FriendsUnderRun
+import io.streethold.shared.friends.FriendsViewModel
+import io.streethold.shared.friends.Talk
 import io.streethold.shared.gym.GymLogPart
 import io.streethold.shared.joinedBy
 import io.streethold.shared.plus.PlusBook
@@ -154,7 +157,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false) {
+fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Unit = {}, onWriteGym: () -> Unit = {}, onOpenStreets: () -> Unit = {}, onRecord: () -> Unit = {}, edit: Boolean = false, /** Opens with all the comments. */ talking: Boolean = false) {
     // Keyed by the activity: beside the list (ActivitiesPanes) one screen shows one activity after another.
     val vm = koinViewModel<ActivityDetailViewModel>(key = "activity-$id") { parametersOf(id) }
     val s by vm.state.collectAsStateWithLifecycle()
@@ -168,6 +171,10 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
     val picked = rememberSaveable(id) { mutableStateOf<Int?>(null) }
     val cursor: () -> Int? = remember(picked, charts) { { picked.value?.takeIf { charts != null && it < charts.size } } }
     val onCursor: (Int?) -> Unit = remember(picked) { { picked.value = it } }
+
+    val friends = koinViewModel<FriendsViewModel>()
+    val f by friends.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { friends.refresh() }
 
     val zone = remember(s.timezone) {
         s.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
@@ -243,12 +250,17 @@ fun ActivityDetailScreen(id: String, onBack: () -> Unit, onOpenActivity: (String
                 }
                 else -> {
                     val detail = s.detail
+                    // The map comes first, unless someone comes for the words.
+                    val said = f.friends?.cheers?.firstOrNull { it.id == id }
+                    val friendsPart = { if (said != null) part(key = "said", top = 12.dp) { FitCard(Modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) { FriendsUnderRun(said, Talk(f, friends), talking) } } }
                     part(key = "size") { MainCards(summary, s.units) }
                     if (summary.note != null || summary.photos.isNotEmpty()) part(key = "story", top = 12.dp) { Story(summary) }
+                    if (talking) friendsPart()
                     if (summary.sport == Sport.STRENGTH) part(key = "gym", top = 18.dp) { GymLogPart(s.gym, s.units, onWriteGym) }
                     if (route != null) part(key = "map", top = 12.dp) { RunMap(
                             route, marks, onRoute, onReplay = if (film != null) ({ replaying = true }) else null,
                         ) { fullScreen = true } }
+                    if (!talking) friendsPart()
                     if (detail != null && summary.sport == Sport.RUNNING && (s.shoes.isNotEmpty() || detail.shoe != null)) {
                         part(key = "shoe", top = 18.dp) { ActivityShoe(detail.shoe, s.shoes, vm::setShoe) }
                     }

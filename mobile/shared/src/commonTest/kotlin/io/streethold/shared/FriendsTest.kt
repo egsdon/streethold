@@ -27,7 +27,10 @@ import io.streethold.shared.auth.WelcomeChoice
 import io.streethold.shared.friends.CommentDoing
 import io.streethold.shared.friends.FriendsViewModel
 import io.streethold.shared.friends.Said
+import io.streethold.shared.friends.Unsent
+import io.streethold.shared.friends.Writing
 import io.streethold.shared.friends.placeOf
+import io.streethold.shared.friends.typed
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -121,13 +124,13 @@ class FriendsTest {
     }
 
     @Test
-    fun wordsUnderARunStayInTheFieldUntilTheyAreThere() = runTest {
+    fun wordsUnderARunShowAtOnceAndComeBackWhenTheyFail() = runTest {
         val vm = FriendsViewModel(Fake())
-        var sent = 0
-        vm.say("run", "?") { sent++ }
-        assertEquals("Write a few words" to 0, vm.state.value.sayError to sent)
-        vm.say("run", " Nice one ") { sent++ }
-        assertEquals(null to 1, vm.state.value.sayError to sent)
+        assertFalse(vm.say("run", "  "))
+        assertTrue(vm.say("run", "?"))
+        assertEquals(Unsent(Writing("run", "?"), "Write a few words") to null, vm.state.value.unsent to vm.state.value.sending)
+        assertTrue(vm.say("run", " Nice one "))
+        assertEquals(null to null, vm.state.value.unsent to vm.state.value.sending)
         vm.race(FriendRunDto("run", "Ana", Instant.parse("2026-12-23T07:00:00Z")))
         assertFalse(vm.state.value.raceReady, "nothing to race without a connection")
     }
@@ -136,11 +139,10 @@ class FriendsTest {
     fun aCommentIsChangedInItsPlace() = runTest {
         val repo = Fake()
         val vm = FriendsViewModel(repo)
-        var sent = 0
-        vm.say("run", "?", comment = "c") { sent++ }
-        assertEquals("Write a few words" to 0, vm.state.value.sayError to sent)
-        vm.say("run", " Nice one ", comment = "c") { sent++ }
-        assertEquals(null to 1, vm.state.value.sayError to sent)
+        vm.say("run", "?", comment = "c")
+        assertEquals("c", vm.state.value.unsent?.what?.comment)
+        vm.say("run", " Nice one ", comment = "c")
+        assertNull(vm.state.value.unsent)
         assertEquals(listOf("c" to "?", "c" to "Nice one"), repo.changed)
     }
 
@@ -152,9 +154,20 @@ class FriendsTest {
         assertEquals(listOf(CommentDoing.REPORT), CommentDoing.of(hers, own = false))
         assertEquals(listOf(CommentDoing.DELETE, CommentDoing.REPORT), CommentDoing.of(hers, own = true))
 
-        val run = FriendRunDto("run", "Ana", Instant.parse("2026-12-23T07:00:00Z"), comments = listOf(mine))
-        assertEquals(Said(listOf(mine), own = false), Said.under("run", listOf(run), null))
-        assertEquals(Said(emptyList(), own = true), Said.under("other", listOf(run), null), "one of your own, with nothing under it yet")
+        val said = Said(listOf(hers, mine), own = false)
+        assertEquals(said.comments, said.with(null, you))
+        val new = said.with(Writing("run", "And again"), you)
+        assertEquals(listOf("2", "1", ""), new.map { it.id }, "what is on its way stands at the end")
+        assertEquals(listOf("Nice one", "Thank you"), said.with(Writing("run", "Thank you", comment = "1"), you).map { it.text })
+    }
+
+    @Test
+    fun theReturnKeySendsAndMakesNoEmptyLines() {
+        assertEquals("Nice" to false, typed("Nic", "Nice"))
+        assertEquals("Nice" to true, typed("Nice", "Nice\n"))
+        assertEquals("Nice" to true, typed("Nice", "Ni\nce"))
+        assertEquals("" to true, typed("", "\n"))
+        assertEquals("Nice one Ana" to false, typed("", "Nice one\n\n Ana\n"), "pasted")
     }
 
     @Test
