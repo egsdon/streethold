@@ -1,5 +1,6 @@
 package io.streethold.shared.profile
 
+import io.streethold.shared.home.HomeNews
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,7 +83,7 @@ data class AppVersion(val name: String)
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit, onOpenPrivacy: () -> Unit, onOpenNotifications: () -> Unit, onAddActivity: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit, onOpenPrivacy: () -> Unit, onOpenNotifications: () -> Unit, onOpenAdmin: () -> Unit, onAddActivity: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
     val garmin = koinViewModel<GarminViewModel>()
     val garminState by garmin.state.collectAsStateWithLifecycle()
@@ -94,6 +95,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
     val pickFile = rememberFilePicker(onPicked = imports::import, onError = imports::showError)
     val s by vm.state.collectAsStateWithLifecycle()
     val plus by koinInject<PlusBook>().state.collectAsStateWithLifecycle()
+    val reports by koinInject<HomeNews>().reports.collectAsStateWithLifecycle()
     val plans = koinViewModel<PlansViewModel>()
     val planned by plans.state.collectAsStateWithLifecycle()
     var pickZone by remember { mutableStateOf(false) }
@@ -154,6 +156,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                     if (planned.past.isEmpty()) null else {
                         { FitRow(stringResource(Res.string.plan_history), Modifier.testTag(TestTags.PLAN_HISTORY), onClick = onOpenPlanHistory, icon = FitIcons.Calendar) }
                     },
+                    // Known for admins only, and how many reports wait for them.
+                    reports?.let { n -> { FitRow("Admin", Modifier.testTag(TestTags.OPEN_ADMIN), value = n.takeIf { it > 0 }?.toString(), onClick = onOpenAdmin, icon = FitIcons.Eye) } },
                 ),
             )
         }
@@ -247,5 +251,5 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
 }
 
 @Composable
-private fun SignOut(vm: ProfileViewModel) =
+internal fun SignOut(vm: ProfileViewModel) =
     FitSecondaryButton(stringResource(Res.string.profile_sign_out), vm::signOut, Modifier.fillMaxWidth().testTag(TestTags.SIGN_OUT), icon = FitIcons.SignOut)

@@ -186,7 +186,14 @@ object ActivityFormat {
         return uiText(if (units == UnitSystem.IMPERIAL) Res.string.value_ft else Res.string.value_m, "$sign${kotlin.math.abs(rounded)}")
     }
 
-    /** "8.4 km", "35 km": to a tenth, for where a glance is enough. Null when it wasn't recorded or there was none. */
+    /** "6.02 km": what was really covered, never rounded further. Null when it wasn't recorded or there was none. */
+    fun ran(meters: Double?, units: UnitSystem): UiText? = meters?.takeIf { it > 0 }?.let { distance(it, units) }
+
+    /** "6.02": the same without its unit; "0" before the first step. */
+    fun ranNumber(meters: Double, units: UnitSystem): UiText =
+        UiText.Number(if (meters <= 0) "0" else fixed(if (units == UnitSystem.IMPERIAL) meters / Units.METERS_PER_MILE else meters / Units.METERS_PER_KM, 2))
+
+    /** "8.4 km", "35 km": to a tenth, for what is planned. Null when there is none. */
     fun distanceRound(meters: Double?, units: UnitSystem): UiText? {
         if (meters == null || meters <= 0) return null
         return distanceUnit(distanceNumber(meters, units), units)
@@ -198,7 +205,7 @@ object ActivityFormat {
 
     /** How much it was: its distance, or its time where there is no distance (a strength session). */
     fun size(a: ActivitySummary, units: UnitSystem): UiText? =
-        distanceRound(a.distanceM, units) ?: (a.movingS ?: a.elapsedS)?.let { TrainingFormat.hoursMinutes(it.roundToInt()) }
+        ran(a.distanceM, units) ?: (a.movingS ?: a.elapsedS)?.let { TrainingFormat.hoursMinutes(it.roundToInt()) }
 
     /** "5:12", without its unit. */
     fun paceNumber(speedMps: Double?, units: UnitSystem): String? {

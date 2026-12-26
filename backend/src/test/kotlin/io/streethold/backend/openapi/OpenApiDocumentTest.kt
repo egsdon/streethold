@@ -1,16 +1,17 @@
 package io.streethold.backend.openapi
 
-import io.streethold.backend.admin.AdminCrewRequest
-import io.streethold.backend.admin.AdminMessageRequest
-import io.streethold.backend.admin.AdminPaths
-import io.streethold.backend.admin.AdminPersonRequest
-import io.streethold.backend.admin.AdminReportDto
-import io.streethold.backend.admin.AdminReportRequest
-import io.streethold.backend.admin.AdminSwitchRequest
-import io.streethold.backend.admin.CrewAction
-import io.streethold.backend.admin.PersonAction
-import io.streethold.backend.admin.ReportAction
-import io.streethold.backend.admin.Switch
+import io.streethold.contracts.api.admin.AdminCommentDto
+import io.streethold.contracts.api.admin.AdminCrewRequest
+import io.streethold.contracts.api.admin.AdminMessageRequest
+import io.streethold.contracts.api.admin.AdminPaths
+import io.streethold.contracts.api.admin.AdminPersonRequest
+import io.streethold.contracts.api.admin.AdminReportDto
+import io.streethold.contracts.api.admin.AdminReportRequest
+import io.streethold.contracts.api.admin.AdminSwitchRequest
+import io.streethold.contracts.api.admin.CrewAction
+import io.streethold.contracts.api.admin.PersonAction
+import io.streethold.contracts.api.admin.ReportAction
+import io.streethold.contracts.api.admin.Switch
 import io.streethold.backend.putAction
 import io.streethold.backend.testJpeg
 import io.streethold.contracts.api.CrashReportRequest
@@ -512,6 +513,10 @@ class OpenApiDocumentTest : IntegrationTest() {
         val report = api.call("adminReports", 200, get(AdminPaths.REPORTS, token)).decode<List<AdminReportDto>>().first { it.person == runner.userId }
         api.call("adminSettle", 200, post("${AdminPaths.REPORTS}/${report.id}", AdminReportRequest(ReportAction.KEEP), token))
         api.call("adminSettle", 404, post("${AdminPaths.REPORTS}/${report.id}", AdminReportRequest(ReportAction.KEEP), token))
+        val written = api.call("adminComments", 200, get(AdminPaths.COMMENTS, token)).decode<List<AdminCommentDto>>()
+        api.call("adminRemoveComment", 404, delete(AdminPaths.comment("${UUID.randomUUID()}"), token))
+        written.firstOrNull()?.let { api.call("adminRemoveComment", 204, delete(AdminPaths.comment(it.id), token)) }
+        api.call("newsRead", 204, delete(ApiPaths.NEWS_WORD.replace("{id}", "${UUID.randomUUID()}"), token))
         api.call("adminOnline", 200, get(AdminPaths.ONLINE, token))
         api.call("adminTell", 200, put(AdminPaths.MESSAGE, AdminMessageRequest("Hello"), token))
         api.call("adminTell", 400, put(AdminPaths.MESSAGE, AdminMessageRequest(" "), token))

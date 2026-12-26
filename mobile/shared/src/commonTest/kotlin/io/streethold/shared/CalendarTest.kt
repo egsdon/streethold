@@ -210,7 +210,7 @@ class TrainingFormatTest {
         fun line(week: CalendarWeek?, monday: LocalDate) = weekLine(week, monday, today, UnitSystem.METRIC).english()
         val planned = week(thisWeek, workout("a", LocalDate(2026, 12, 9))).copy(planned = Volume(12_000, 38_000, true))
         assertEquals("0 of 38 km", line(planned, thisWeek))
-        assertEquals("23 of 38 km", line(planned.copy(actual = Volume(7_000, 22_900, true)), thisWeek))
+        assertEquals("22.90 of 38 km", line(planned.copy(actual = Volume(7_000, 22_900, true)), thisWeek))
         assertEquals("38 km planned", line(planned.copy(startsOn = nextWeek), nextWeek))
         // Without paces the plan's distance isn't known: its time is.
         val byTime = planned.copy(planned = Volume(12_000, 0, complete = false))
@@ -218,7 +218,7 @@ class TrainingFormatTest {
         assertEquals("3 h 20 min planned", line(byTime, nextWeek))
         assertEquals("Nothing planned", line(week(nextWeek), nextWeek))
         assertEquals("No running", line(week(LocalDate(2026, 11, 30)), LocalDate(2026, 11, 30)))
-        assertEquals("8.4 km", line(week(LocalDate(2026, 11, 30)).copy(actual = Volume(2_700, 8_400, true)), LocalDate(2026, 11, 30)))
+        assertEquals("8.40 km", line(week(LocalDate(2026, 11, 30)).copy(actual = Volume(2_700, 8_400, true)), LocalDate(2026, 11, 30)))
         assertEquals("Not saved here", line(null, nextWeek))
     }
 
@@ -238,7 +238,7 @@ class TrainingFormatTest {
         assertEquals("Easy, 5.4 km, about 30 min", workoutLine(named, UnitSystem.METRIC).english())
         val done = workout("a", LocalDate(2026, 12, 9), ScheduledWorkoutStatus.COMPLETED)
             .copy(compliance = ComplianceSummaryDto(StepAlignment.LAPS, 10, 9, 87, 2340.0, 7300.0))
-        assertEquals("7.3 km in 39:00", workoutLine(done, UnitSystem.METRIC).english())
+        assertEquals("7.30 km in 39:00", workoutLine(done, UnitSystem.METRIC).english())
     }
 }
 

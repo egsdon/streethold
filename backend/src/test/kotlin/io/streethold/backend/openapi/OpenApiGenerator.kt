@@ -320,6 +320,7 @@ class OpenApiGenerator(
             kclass == Boolean::class -> buildJsonObject { put("type", "boolean") }
             kclass == Double::class -> buildJsonObject { put("type", "number"); put("format", "double") }
             kclass == UUID::class -> buildJsonObject { put("type", "string"); put("format", "uuid") }
+            kclass == java.time.Instant::class -> buildJsonObject { put("type", "string"); put("format", "date-time") }
             kclass.java.isEnum -> {
                 val descriptor = serializer(type).descriptor
                 val names = kclass.java.enumConstants.map { (it as Enum<*>).name }

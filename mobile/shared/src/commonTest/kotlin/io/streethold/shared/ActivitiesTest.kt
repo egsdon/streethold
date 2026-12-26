@@ -50,6 +50,8 @@ class ActivityFormatTest {
     fun distanceInTheUsersUnits() {
         assertEquals("5.20 km", ActivityFormat.distance(5200.0, UnitSystem.METRIC)?.english())
         assertEquals("3.23 mi", ActivityFormat.distance(5200.0, UnitSystem.IMPERIAL)?.english())
+        assertEquals("6.02 km", ActivityFormat.ran(6_020.0, UnitSystem.METRIC)?.english(), "a run is as long as it was")
+        assertEquals(null, ActivityFormat.ran(0.0, UnitSystem.METRIC))
         assertEquals("0.00 km", ActivityFormat.distance(0.0, UnitSystem.METRIC)?.english())
         assertNull(ActivityFormat.distance(null, UnitSystem.METRIC))
     }

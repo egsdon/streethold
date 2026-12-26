@@ -1,7 +1,7 @@
 package io.streethold.backend.friends
 
 import io.streethold.backend.account.ProfilePhotos
-import io.streethold.backend.admin.Switch
+import io.streethold.contracts.api.admin.Switch
 import io.streethold.backend.admin.Switches
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.common.toOffsetDateTime

@@ -99,7 +99,7 @@ class RunNewsTest {
         val phone = Phone()
         runs.cache.value += run("c", "2026-12-16T06:00:00Z", 10.2, seconds = 3130.0)
         news(runs, saved, phone).tell()
-        assertEquals(listOf("Run c / 10.2 km · 52:10 · 5:07 /km"), phone.shown.map { "${it.title} / ${it.text}" })
+        assertEquals(listOf("Run c / 10.20 km · 52:10 · 5:07 /km"), phone.shown.map { "${it.title} / ${it.text}" })
         news(runs, saved, phone).tell()
         assertEquals(1, phone.shown.size, "told once")
 
@@ -129,7 +129,7 @@ class RunNewsTest {
         val phone = Phone()
         runs.cache.value += run("c", "2026-12-16T06:00:00Z", 10.2, seconds = 3130.0)
         news(runs, saved, phone).tell()
-        assertEquals(listOf("Trophy: 10K / 10.2 km · 52:10 · 5:07 /km"), phone.shown.map { "${it.title} / ${it.text}" })
+        assertEquals(listOf("Trophy: 10K / 10.20 km · 52:10 · 5:07 /km"), phone.shown.map { "${it.title} / ${it.text}" })
     }
 
     @Test
@@ -165,7 +165,7 @@ class RunNewsTest {
         val sunday = NewsWords.recap(weeks, Instant.parse("2026-12-20T18:00:00Z"), zone, UnitSystem.METRIC)!!
         assertEquals(LocalDate(2026, 12, 21), sunday.monday)
         assertEquals(Instant.parse("2026-12-21T08:00:00Z"), sunday.at, "09:00 in Rome")
-        assertEquals("Last week: 15.2 km", sunday.title.english())
+        assertEquals("Last week: 15.20 km", sunday.title.english())
         assertEquals("3 runs · 1 h 30 min · 3 weeks in a row", sunday.text.english())
 
         val mondayEarly = NewsWords.recap(weeks, Instant.parse("2026-12-21T07:00:00Z"), zone, UnitSystem.METRIC)!!
@@ -181,7 +181,7 @@ class RunNewsTest {
         val saved = Saved()
         val reminders = MorningReminders(FakeTraining(), saved, phone, activities = Runs(*weeks.toTypedArray()), clock = at("2026-12-20T18:00:00Z"), zone = { zone }, words = { it.english() })
         reminders.refresh()
-        assertEquals(listOf("2026-12-21T08:00:00Z Last week: 15.2 km"), phone.scheduled!!.map { "${it.at} ${it.title}" })
+        assertEquals(listOf("2026-12-21T08:00:00Z Last week: 15.20 km"), phone.scheduled!!.map { "${it.at} ${it.title}" })
         saved.news = saved.news.copy(weekly = false)
         reminders.refresh()
         assertEquals(emptyList(), phone.scheduled)

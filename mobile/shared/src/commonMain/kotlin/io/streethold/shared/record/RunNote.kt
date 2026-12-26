@@ -49,7 +49,7 @@ fun runNote(s: RecordState, units: UnitSystem): RunNoteWords {
     val from = s.runningSince?.let { it - s.timerMs }
     val time = ActivityFormat.duration((s.timerMs / 1000).toDouble()).orEmpty()
     if (s.indoor) return RunNoteWords(uiText(Res.string.treadmill), null, null, paused, fromMs = from, time = time)
-    val distance = ActivityFormat.distanceShort(s.distanceM, units)
+    val distance = ActivityFormat.distance(s.distanceM, units)!!
     val pace = if (paused) null else ActivityFormat.paceOrSpeed(s.sport, s.speedMps, units)
     val way = s.way
     val text = when {

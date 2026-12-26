@@ -1,5 +1,40 @@
 package io.streethold.backend.admin
 
+import io.streethold.backend.news.AdminWords
+import io.streethold.contracts.api.admin.AdminCommentDto
+import kotlin.time.Instant
+import io.streethold.backend.identity.Bans
+import io.streethold.backend.identity.UserRepository
+import io.streethold.backend.account.ProfilePhotos
+import io.streethold.backend.safety.Decent
+import io.streethold.contracts.validation.Validation
+import org.springframework.web.bind.annotation.ResponseStatus
+import io.streethold.contracts.api.admin.AdminPaths
+import io.streethold.contracts.api.admin.AdminOverviewDto
+import io.streethold.contracts.api.admin.AdminMessageDto
+import io.streethold.contracts.api.admin.AdminMessageRequest
+import io.streethold.contracts.api.admin.Switch
+import io.streethold.contracts.api.admin.AdminOnlineDto
+import io.streethold.contracts.api.admin.AdminSwitchDto
+import io.streethold.contracts.api.admin.AdminSwitchRequest
+import io.streethold.contracts.api.admin.AdminLogDto
+import io.streethold.contracts.api.admin.AdminPersonDto
+import io.streethold.contracts.api.admin.PersonAction
+import io.streethold.contracts.api.admin.AdminPersonRequest
+import io.streethold.contracts.api.admin.AdminReportDto
+import io.streethold.contracts.api.admin.ReportAction
+import io.streethold.contracts.api.admin.AdminReportRequest
+import io.streethold.contracts.api.admin.PeopleShown
+import io.streethold.contracts.api.admin.PeopleSort
+import io.streethold.contracts.api.admin.AdminPeopleDto
+import io.streethold.contracts.api.admin.AdminPersonPageDto
+import io.streethold.contracts.api.admin.AdminNameDto
+import io.streethold.contracts.api.admin.AdminNumbersDto
+import io.streethold.contracts.api.admin.AdminServerDto
+import io.streethold.contracts.api.admin.AdminCrashDto
+import io.streethold.contracts.api.admin.AdminCrewDto
+import io.streethold.contracts.api.admin.CrewAction
+import io.streethold.contracts.api.admin.AdminCrewRequest
 import io.streethold.backend.account.AccountService
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.common.instant
@@ -44,6 +79,10 @@ class AdminService(
     private val jdbc: JdbcClient,
     private val admins: Admins,
     private val shutOut: ShutOut,
+    private val bans: Bans,
+    private val users: UserRepository,
+    private val photos: ProfilePhotos,
+    private val words: AdminWords,
     private val auth: AuthService,
     private val accounts: AccountService,
     private val signUp: SignUpRule,
@@ -79,7 +118,9 @@ class AdminService(
                 AdminSwitchDto(Switch.OPEN_SIGN_UP, signUp.open, works = signUp.canChange),
                 AdminSwitchDto(Switch.ALL_INVITE, signUp.open || switches.of(Switch.ALL_INVITE) == true, works = !signUp.open),
                 AdminSwitchDto(Switch.COMMENTS, switches.of(Switch.COMMENTS) != false),
+                AdminSwitchDto(Switch.PICTURES, switches.of(Switch.PICTURES) != false),
                 AdminSwitchDto(Switch.PLUS_REQUIRED, plus.required),
+                AdminSwitchDto(Switch.PAUSED, switches.of(Switch.PAUSED) == true),
             ),
             message = announcements.current()?.let { AdminMessageDto(it.text, it.until) },
             log = log(),
@@ -134,7 +175,7 @@ class AdminService(
         }
         fun ask(what: String) = jdbc.sql("select $what").param("q", search.trim().lowercase()).param("week", (now() - 7.days).toOffsetDateTime())
             .param("month", (now() - 30.days).toOffsetDateTime()).param("now", now().toOffsetDateTime()).param("owners", admins.owners + "").param("online", online.ids() + NOBODY)
-        val where = "from ($PEOPLE) x where (strpos(lower(email), :q) > 0 or strpos(lower(display_name), :q) > 0) and $which"
+        val where = "from ($PEOPLE) x where (strpos(lower(email), :q) > 0 or strpos(coalesce(username, ''), :q) > 0 or strpos(lower(display_name), :q) > 0) and $which"
         return AdminPeopleDto(
             ask("count(*) $where").query(Int::class.java).single(),
             ask("* $where order by $order, id limit $PAGE offset :from").param("from", from.coerceAtLeast(0)).query(::person).list(),
@@ -156,7 +197,8 @@ class AdminService(
             shutOut = rs.getString("status") != "ACTIVE", admin = owner || rs.getString("role") == "ADMIN", owner = owner,
             plusGiftUntil = rs.instantOrNull("plus_gift_until")?.takeIf { it > now() },
             plusPaidUntil = rs.instantOrNull("paid")?.takeIf { it > now() },
-            online = rs.uuid("id") in here,
+            online = rs.uuid("id") in here, username = rs.getString("username"), bannedUntil = rs.instantOrNull("banned_until"), banReason = rs.getString("ban_reason"),
+            picture = rs.getString("photo_key") != null,
         )
     }
 
@@ -221,20 +263,35 @@ class AdminService(
         val rank = request.action == PersonAction.MAKE_ADMIN || request.action == PersonAction.TAKE_ADMIN
         if ((rank || admins.has(person)) && !admins.lists(by.email)) throw refused("Only the owner can change admins")
         when (request.action) {
-            PersonAction.SHUT_OUT -> close(person)
-            PersonAction.LET_IN -> {
-                jdbc.sql("update user_account set status = 'ACTIVE' where id = :u").param("u", person).update()
-                shutOut.set(person, false)
-            }
+            PersonAction.BAN -> ban(person, request.days, request.text)
+            PersonAction.BAN_FOREVER -> ban(person, null, request.text)
+            PersonAction.LET_IN -> bans.lift(person)
             PersonAction.SIGN_OUT -> auth.signOutEverywhere(person)
             PersonAction.GIVE_PLUS -> if (request.days !in 1..MOST_GIVEN) throw ApiException.validation(listOf(FieldError("days", "RANGE", "1 to $MOST_GIVEN days"))) else jdbc.sql("update user_account set plus_gift_until = :t where id = :u").param("t", (now() + request.days.days).toOffsetDateTime()).param("u", person).update()
             PersonAction.TAKE_PLUS -> jdbc.sql("update user_account set plus_gift_until = null where id = :u").param("u", person).update()
             PersonAction.CLEAR_NAME -> clearName(person)
+            PersonAction.CLEAR_PICTURE -> photos.remove(person)
+            PersonAction.CLEAR_COMMENTS -> jdbc.sql("delete from run_comment where user_id = :u").param("u", person).update()
+            PersonAction.RENAME -> {
+                val name = request.text.orEmpty().trim()
+                Validation.displayName(name).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
+                Decent.check(name, "displayName")
+                name(person, name)
+            }
+            PersonAction.SET_USERNAME -> {
+                val username = Validation.normalizeUsername(request.text.orEmpty())
+                Validation.username(username).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
+                Decent.check(username, "username")
+                if (users.usernameTaken(username, person)) throw UserRepository.usernameTaken()
+                jdbc.sql("update user_account set username = :n, updated_at = :now where id = :u").param("n", username).param("now", now().toOffsetDateTime()).param("u", person).update()
+            }
+            PersonAction.TELL -> words.tell(person, said(request.text, AdminPersonRequest.MOST_WORDS) ?: throw ApiException.validation(listOf(FieldError("text", "REQUIRED", "Write a few words"))))
             PersonAction.MAKE_ADMIN -> role(person, "ADMIN")
             PersonAction.TAKE_ADMIN -> role(person, "USER")
             PersonAction.DELETE -> {
                 if (request.confirm?.trim()?.lowercase() != who.email) throw ApiException.validation(listOf(FieldError("confirm", "MISMATCH", "Type their email address")))
                 accounts.remove(person)
+                bans.forget(person)
                 shutOut.set(person, true) // an access token still out there counts for nothing
             }
         }
@@ -260,14 +317,15 @@ class AdminService(
     }.list()
 
     @Transactional
-    fun settle(admin: UUID, report: UUID, action: ReportAction) {
+    fun settle(admin: UUID, report: UUID, request: AdminReportRequest) {
+        val action = request.action
         val by = account(admin)
-        val (person, comment) = jdbc.sql("select reported_id, comment_id from report where id = :r and done_at is null for update").param("r", report)
+        val (person, comment) = jdbc.sql("select reported_id, comment_id, reason from report where id = :r and done_at is null for update").param("r", report)
             .query { rs, _ -> rs.uuid("reported_id") to rs.getObject("comment_id") as UUID? }.optional().orElseThrow { missing("Report") }
         val who = account(person)
-        if (action == ReportAction.REMOVE_AND_SHUT_OUT) {
-            if (person == admin || admins.has(person)) throw refused("An admin's account can't be closed from a report")
-            close(person)
+        if (action == ReportAction.REMOVE_AND_BAN) {
+            if (person == admin || admins.has(person)) throw refused("An admin can't be banned from a report")
+            ban(person, request.days, null)
         }
         if (action != ReportAction.KEEP) {
             if (comment != null) jdbc.sql("delete from run_comment where id = :c").param("c", comment).update() else clearName(person)
@@ -289,15 +347,39 @@ class AdminService(
         note(account(admin), if (request.on) "TURNED_ON" else "TURNED_OFF", request.name.name)
     }
 
-    private fun close(person: UUID) {
-        jdbc.sql("update user_account set status = 'DISABLED' where id = :u").param("u", person).update()
-        auth.signOutEverywhere(person)
-        shutOut.set(person, true)
+    /** For good without [days]. */
+    private fun ban(person: UUID, days: Int?, reason: String?) {
+        if (days != null && days !in 1..MOST_BANNED) throw ApiException.validation(listOf(FieldError("days", "RANGE", "1 to $MOST_BANNED days")))
+        bans.set(person, days?.let { now() + it.days }, said(reason, AdminPersonRequest.MOST_REASON))
     }
 
-    private fun clearName(person: UUID) {
-        jdbc.sql("update user_profile set display_name = 'Runner', version = version + 1, updated_at = :now where user_id = :u")
-            .param("now", now().toOffsetDateTime()).param("u", person).update()
+    /** In one line; null when it says nothing. */
+    private fun said(text: String?, most: Int): String? {
+        val plain = text.orEmpty().replace(Regex("[\\s\\p{Cntrl}]+"), " ").trim()
+        if (plain.length > most) throw ApiException.validation(listOf(FieldError("text", "TOO_LONG", "Use at most $most characters")))
+        return plain.ifEmpty { null }
+    }
+
+    /** The newest first, a page at a time: those before [before]; only [person]'s when given. */
+    fun comments(person: UUID?, before: Instant?): List<AdminCommentDto> = jdbc.sql(
+        """
+        select c.id, c.at, c.user_id, c.text, p.display_name from run_comment c join user_profile p on p.user_id = c.user_id
+        where (cast(:p as uuid) is null or c.user_id = :p) and (cast(:t as timestamptz) is null or c.at < :t) order by c.at desc, c.id limit $PAGE
+        """,
+    ).param("p", person, java.sql.Types.OTHER).param("t", before?.toOffsetDateTime(), java.sql.Types.TIMESTAMP_WITH_TIMEZONE)
+        .query { rs, _ -> AdminCommentDto(rs.uuid("id").toString(), rs.instant("at"), AdminNameDto(rs.uuid("user_id").toString(), rs.getString("display_name")), rs.getString("text")) }.list()
+
+    @Transactional
+    fun removeComment(admin: UUID, comment: UUID) {
+        val writer = jdbc.sql("delete from run_comment where id = :c returning user_id").param("c", comment).query { rs, _ -> rs.uuid("user_id") }.optional().orElseThrow { missing("Comment") }
+        note(account(admin), "COMMENT_REMOVED", account(writer).email)
+    }
+
+    private fun clearName(person: UUID) = name(person, "Runner")
+
+    private fun name(person: UUID, name: String) {
+        jdbc.sql("update user_profile set display_name = :n, version = version + 1, updated_at = :now where user_id = :u")
+            .param("n", name).param("now", now().toOffsetDateTime()).param("u", person).update()
     }
 
     private fun role(person: UUID, role: String) {
@@ -319,12 +401,13 @@ class AdminService(
         const val MOST = 100
         const val PAGE = 50
         const val MOST_GIVEN = 3650
+        const val MOST_BANNED = 365
 
         /** So that a list of ids is never empty. */
         val NOBODY = UUID(0, 0)
 
         const val PEOPLE = """
-            select u.id, p.display_name, u.email, u.created_at, u.status, u.role, u.plus_gift_until,
+            select u.id, p.display_name, u.email, u.username, u.photo_key, u.created_at, u.status, u.banned_until, u.ban_reason, u.role, u.plus_gift_until,
                    (select s.until from plus s where s.user_id = u.id) as paid,
                    (select max(r.created_at) from refresh_token r where r.user_id = u.id) as seen,
                    (select count(*) from activity a where a.user_id = u.id and a.deleted_at is null) as activities
@@ -385,9 +468,17 @@ class AdminController(private val admin: AdminService, private val numbers: Admi
 
     @PostMapping(AdminPaths.REPORT)
     fun settle(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: AdminReportRequest): List<AdminReportDto> {
-        admin.settle(jwt.userId(), id, request.action)
+        admin.settle(jwt.userId(), id, request)
         return admin.reports(settled = false)
     }
+
+    @GetMapping(AdminPaths.COMMENTS)
+    fun comments(@RequestParam(required = false) person: UUID?, @RequestParam(required = false) before: java.time.Instant?): List<AdminCommentDto> =
+        admin.comments(person, before?.toKotlinInstant())
+
+    @DeleteMapping(AdminPaths.COMMENT)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun removeComment(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID) = admin.removeComment(jwt.userId(), id)
 
     @GetMapping(AdminPaths.ONLINE)
     fun online(): AdminOnlineDto = admin.online()

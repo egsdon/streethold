@@ -1,5 +1,8 @@
 package io.streethold.data.di
 
+import io.streethold.data.repository.AdminRepositoryImpl
+import io.streethold.domain.AdminRepository
+import io.streethold.domain.AppGate
 import io.streethold.data.repository.CrashRepositoryImpl
 import io.streethold.data.repository.FriendGamesRepositoryImpl
 import io.streethold.data.repository.FriendsRepositoryImpl
@@ -89,7 +92,8 @@ expect fun platformDataModule(): Module
 fun dataModule(config: ApiConfig): Module = module {
     single { config }
     single { SessionManager(get<TokenStore>(), get()) }
-    single { FitApi(get<HttpClientEngine>(), get(), get()) }
+    single { AppGate().also { get<SessionManager>().onSignOut(it::open) } }
+    single { FitApi(get<HttpClientEngine>(), get(), get(), get()) }
     single { FitDatabase(get<SqlDriver>()) }
     // Created at start: see SignOutCleanup.
     single(createdAtStart = true) { SignOutCleanup(get(), get()) }
@@ -120,6 +124,7 @@ fun dataModule(config: ApiConfig): Module = module {
     single<CrashRepository> { CrashRepositoryImpl(get()) }
     single<FriendGamesRepository> { FriendGamesRepositoryImpl(get()) }
     single<PlusRepository> { PlusRepositoryImpl(get()) }
+    single<AdminRepository> { AdminRepositoryImpl(get(), Dispatchers.IO) }
     single<NewsRepository> { NewsRepositoryImpl(get()) }
     single<GymRepository> { GymRepositoryImpl(get(), get(), get(), Dispatchers.IO) }
     single<HealthRepository> { HealthRepositoryImpl(get()) }

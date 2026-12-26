@@ -1,4 +1,4 @@
-package io.streethold.backend.admin
+package io.streethold.contracts.api.admin
 
 import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.IsoInstantSerializer
@@ -6,7 +6,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
-/** The admin panel is a page of the server itself, so these stay out of what the apps share. */
+/** For admins only: the page on the server, and the same in the app. Anyone else gets `403`. */
 object AdminPaths {
     /** The page. */
     const val PAGE = "/admin"
@@ -26,6 +26,15 @@ object AdminPaths {
     const val ONLINE = "$BASE/online"
     const val MESSAGE = "$BASE/message"
     const val CRASHES = "$BASE/crashes"
+
+    /** The newest comments; `?person=` for someone's only. */
+    const val COMMENTS = "$BASE/comments"
+    const val COMMENT = "$COMMENTS/{id}"
+
+    fun person(id: String) = "$PEOPLE/$id"
+    fun crew(id: String) = "$CREWS/$id"
+    fun report(id: String) = "$REPORTS/$id"
+    fun comment(id: String) = "$COMMENTS/$id"
 }
 
 /** Counts only: nobody's routes or health data. */
@@ -62,6 +71,24 @@ data class AdminMessageRequest(val text: String, val days: Int = 7) {
     }
 }
 
+/** What an admin can turn on and off while the server runs. */
+enum class Switch {
+    OPEN_SIGN_UP,
+    PLUS_REQUIRED,
+
+    /** Everyone's codes let someone new in, not only the owner's. */
+    ALL_INVITE,
+
+    /** Writing under runs. On unless turned off. */
+    COMMENTS,
+
+    /** New pictures, of people and on runs. On unless turned off. */
+    PICTURES,
+
+    /** Only admins get in; everyone else reads that it is back soon. */
+    PAUSED,
+}
+
 /** Who has the app in front of them now, and how many friends can watch running. */
 @Serializable
 data class AdminOnlineDto(val people: List<AdminNameDto>, val outNow: Int)
@@ -84,6 +111,7 @@ data class AdminPersonDto(
     @Serializable(with = IsoInstantSerializer::class) val joinedAt: Instant,
     @Serializable(with = IsoInstantSerializer::class) val lastSeenAt: Instant? = null,
     val activities: Int,
+    /** Banned: until [bannedUntil], or for good without it. */
     val shutOut: Boolean,
     val admin: Boolean,
     /** In the server's own settings: nobody can change them here. */
@@ -93,10 +121,19 @@ data class AdminPersonDto(
     @Serializable(with = IsoInstantSerializer::class) val plusPaidUntil: Instant? = null,
     /** Has the app in front of them now. */
     val online: Boolean = false,
+    val username: String? = null,
+    @Serializable(with = IsoInstantSerializer::class) val bannedUntil: Instant? = null,
+    val banReason: String? = null,
+    /** Has a profile picture. */
+    val picture: Boolean = false,
 )
 
 enum class PersonAction {
-    SHUT_OUT,
+    /** For [AdminPersonRequest.days], with [AdminPersonRequest.text] as the reason they read. */
+    BAN,
+
+    /** For good. */
+    BAN_FOREVER,
     LET_IN,
     SIGN_OUT,
 
@@ -106,6 +143,17 @@ enum class PersonAction {
 
     /** For a name that breaks the rules. */
     CLEAR_NAME,
+    CLEAR_PICTURE,
+
+    /** Every comment they wrote, with the answers to them. */
+    CLEAR_COMMENTS,
+
+    /** To [AdminPersonRequest.text]. */
+    RENAME,
+    SET_USERNAME,
+
+    /** Shows them [AdminPersonRequest.text] on their Home. */
+    TELL,
 
     /** Only the owner can. */
     MAKE_ADMIN,
@@ -116,7 +164,21 @@ enum class PersonAction {
 }
 
 @Serializable
-data class AdminPersonRequest(val action: PersonAction, val confirm: String? = null, val days: Int = 365)
+data class AdminPersonRequest(val action: PersonAction, val confirm: String? = null, val days: Int = 365, val text: String? = null) {
+    companion object {
+        const val MOST_REASON = 200
+        const val MOST_WORDS = 300
+    }
+}
+
+/** What someone wrote under a run. */
+@Serializable
+data class AdminCommentDto(
+    val id: String,
+    @Serializable(with = IsoInstantSerializer::class) val at: Instant,
+    val person: AdminNameDto,
+    val text: String,
+)
 
 @Serializable
 data class AdminReportDto(
@@ -144,12 +206,12 @@ enum class ReportAction {
     /** Takes the comment away, or the name. */
     REMOVE,
 
-    /** That, and their account is closed. */
-    REMOVE_AND_SHUT_OUT,
+    /** That, and they are banned: for [AdminReportRequest.days], or for good without. */
+    REMOVE_AND_BAN,
 }
 
 @Serializable
-data class AdminReportRequest(val action: ReportAction)
+data class AdminReportRequest(val action: ReportAction, val days: Int? = null)
 
 /** Whom the list of people shows. */
 enum class PeopleShown {

@@ -1,5 +1,32 @@
 package io.streethold.backend.admin
 
+import io.streethold.contracts.api.error.ErrorCodes
+import io.streethold.contracts.api.admin.AdminCommentDto
+import io.streethold.contracts.api.admin.AdminPaths
+import io.streethold.contracts.api.admin.AdminOverviewDto
+import io.streethold.contracts.api.admin.AdminMessageRequest
+import io.streethold.contracts.api.admin.Switch
+import io.streethold.contracts.api.admin.AdminOnlineDto
+import io.streethold.contracts.api.admin.AdminSwitchRequest
+import io.streethold.contracts.api.admin.AdminLogDto
+import io.streethold.contracts.api.admin.AdminPersonDto
+import io.streethold.contracts.api.admin.PersonAction
+import io.streethold.contracts.api.admin.AdminPersonRequest
+import io.streethold.contracts.api.admin.AdminReportDto
+import io.streethold.contracts.api.admin.ReportAction
+import io.streethold.contracts.api.admin.AdminReportRequest
+import io.streethold.contracts.api.admin.PeopleShown
+import io.streethold.contracts.api.admin.PeopleSort
+import io.streethold.contracts.api.admin.AdminPeopleDto
+import io.streethold.contracts.api.admin.AdminPersonPageDto
+import io.streethold.contracts.api.admin.AdminNameDto
+import io.streethold.contracts.api.admin.Used
+import io.streethold.contracts.api.admin.AdminNumbersDto
+import io.streethold.contracts.api.admin.AdminServerDto
+import io.streethold.contracts.api.admin.ServerPart
+import io.streethold.contracts.api.admin.AdminCrewDto
+import io.streethold.contracts.api.admin.CrewAction
+import io.streethold.contracts.api.admin.AdminCrewRequest
 import io.streethold.backend.IntegrationTest
 import io.streethold.backend.decode
 import io.streethold.backend.delete
@@ -33,6 +60,8 @@ import org.springframework.test.context.DynamicPropertySource
 class AdminTest : IntegrationTest() {
     @Autowired private lateinit var jdbc: JdbcClient
 
+    @Autowired private lateinit var bans: io.streethold.backend.identity.Bans
+
     private val password = "correct horse battery"
 
     private fun owner(): TokenResponse {
@@ -40,15 +69,15 @@ class AdminTest : IntegrationTest() {
         return if (res.response.status == 200) res.decode() else register(OWNER)
     }
 
-    private fun act(admin: TokenResponse, on: TokenResponse, action: PersonAction, confirm: String? = null) =
-        perform(post("${AdminPaths.PEOPLE}/${on.userId}", AdminPersonRequest(action, confirm), admin.accessToken))
+    private fun act(admin: TokenResponse, on: TokenResponse, action: PersonAction, confirm: String? = null, text: String? = null, days: Int = 365) =
+        perform(post("${AdminPaths.PEOPLE}/${on.userId}", AdminPersonRequest(action, confirm, days, text), admin.accessToken))
 
     private fun find(admin: TokenResponse, email: String) = perform(get(AdminPaths.PEOPLE, admin.accessToken).param("q", email)).decode<AdminPeopleDto>().people.singleOrNull()
 
     @Test
     fun `nobody else gets in, on any address of it`() {
         val someone = register()
-        for (path in listOf(AdminPaths.OVERVIEW, AdminPaths.PEOPLE, "${AdminPaths.PEOPLE}/${someone.userId}", AdminPaths.NUMBERS, AdminPaths.SERVER, AdminPaths.LOG, AdminPaths.CREWS, AdminPaths.REPORTS, AdminPaths.ONLINE, "${AdminPaths.BASE}/anything")) {
+        for (path in listOf(AdminPaths.OVERVIEW, AdminPaths.PEOPLE, "${AdminPaths.PEOPLE}/${someone.userId}", AdminPaths.NUMBERS, AdminPaths.SERVER, AdminPaths.LOG, AdminPaths.CREWS, AdminPaths.REPORTS, AdminPaths.COMMENTS, AdminPaths.ONLINE, "${AdminPaths.BASE}/anything")) {
             perform(get(path)).problem(401)
             perform(get(path, someone.accessToken)).problem(403)
         }
@@ -57,17 +86,110 @@ class AdminTest : IntegrationTest() {
     }
 
     @Test
-    fun `a closed account is out at once, everywhere, until it is opened`() {
+    fun `a banned person reads why and for how long, and is back when it ends`() {
         val owner = owner()
         val email = uniqueEmail()
         val who = register(email)
-        assertEquals(200, act(owner, who, PersonAction.SHUT_OUT).response.status)
-        perform(get(ApiPaths.ME_PROFILE, who.accessToken)).problem(401)
-        perform(post(ApiPaths.AUTH_REFRESH, RefreshRequest(who.refreshToken))).problem(401)
-        perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password))).problem(401)
-        assertTrue(find(owner, email)!!.shutOut)
+        act(owner, who, PersonAction.BAN, days = 0).problem(400)
+        act(owner, who, PersonAction.BAN, days = 5, text = "x".repeat(201)).problem(400)
+        assertEquals(200, act(owner, who, PersonAction.BAN, days = 5, text = " Rude\ncomments ").response.status)
+        fun told(token: String = who.accessToken) = perform(get(ApiPaths.ME_PROFILE, token)).problem(403).also { assertEquals(ErrorCodes.ACCOUNT_BANNED, it.code) }
+        assertEquals("Rude comments", told().detail)
+        assertEquals(5.0, (told().until!! - kotlin.time.Clock.System.now()).inWholeMinutes / 1440.0, 0.01)
+        // Signing in and staying so works, or nobody could tell them.
+        told(perform(post(ApiPaths.AUTH_REFRESH, RefreshRequest(who.refreshToken))).decode<TokenResponse>().accessToken)
+        told(perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password))).decode<TokenResponse>().accessToken)
+        perform(put(ApiPaths.ME_PROFILE, "x", who.accessToken)).problem(403)
+        assertEquals(200, perform(get(ApiPaths.ME_EXPORT, who.accessToken)).response.status, "their data is theirs")
+        find(owner, email)!!.let { assertTrue(it.shutOut && it.bannedUntil != null && it.banReason == "Rude comments") }
+        // Over by itself.
+        jdbc.sql("update user_account set banned_until = now() - interval '1 second' where id = :u").param("u", UUID.fromString(who.userId)).update()
+        bans.load()
+        assertEquals(200, perform(get(ApiPaths.ME_PROFILE, who.accessToken)).response.status)
+        bans.liftDue()
+        assertFalse(find(owner, email)!!.shutOut)
+
+        act(owner, who, PersonAction.BAN_FOREVER)
+        assertEquals(null to null, told().let { it.until to it.detail })
         act(owner, who, PersonAction.LET_IN)
-        assertEquals(200, perform(post(ApiPaths.AUTH_LOGIN, LoginRequest(email, password))).response.status)
+        assertEquals(200, perform(get(ApiPaths.ME_PROFILE, who.accessToken)).response.status)
+    }
+
+    @Test
+    fun `a banned person can still delete their account`() {
+        val who = register()
+        act(owner(), who, PersonAction.BAN_FOREVER)
+        assertEquals(204, perform(post(ApiPaths.ME_DELETE, io.streethold.contracts.api.account.DeleteAccountRequest(password), who.accessToken)).response.status)
+    }
+
+    @Test
+    fun `an admin changes a name, a username, a picture and comments, and tells someone something`() {
+        val owner = owner()
+        val email = uniqueEmail()
+        val who = register(email, displayName = "Ana")
+        fun mine() = find(owner, email)!!
+        act(owner, who, PersonAction.RENAME, text = " ").problem(400)
+        act(owner, who, PersonAction.RENAME, text = "Ana B")
+        val username = "ana_" + UUID.randomUUID().toString().take(8)
+        act(owner, who, PersonAction.SET_USERNAME, text = "a b").problem(400)
+        act(owner, who, PersonAction.SET_USERNAME, text = username.uppercase())
+        assertEquals("Ana B" to username, mine().let { it.name to it.username })
+        act(owner, register(), PersonAction.SET_USERNAME, text = username).problem(409)
+        assertEquals(mine().id, find(owner, username)!!.id)
+
+        fun picture() = perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(ApiPaths.ME_PHOTO)
+                .file(org.springframework.mock.web.MockMultipartFile(ApiPaths.IMPORT_FILE_PART, "p.jpg", "image/jpeg", io.streethold.backend.testJpeg())).header("Authorization", "Bearer ${who.accessToken}"),
+        )
+        assertEquals(204, picture().response.status)
+        assertTrue(mine().picture)
+        act(owner, who, PersonAction.CLEAR_PICTURE)
+        assertFalse(mine().picture)
+        try {
+            perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.PICTURES, false), owner.accessToken))
+            picture().problem(409)
+        } finally {
+            perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.PICTURES, true), owner.accessToken))
+        }
+
+        val run = importFit(who.accessToken, io.streethold.backend.activity.FitFixtures.activity())
+        repeat(3) { perform(post(ApiPaths.FRIENDS_RUN_COMMENTS.replace("{id}", run), CommentRequest("Word $it"), who.accessToken)) }
+        fun said() = perform(get(AdminPaths.COMMENTS, owner.accessToken).param("person", who.userId)).decode<List<AdminCommentDto>>()
+        assertEquals(listOf("Word 2", "Word 1", "Word 0"), said().map { it.text })
+        assertEquals(listOf("Word 0"), perform(get(AdminPaths.COMMENTS, owner.accessToken).param("person", who.userId).param("before", "${said()[1].at}")).decode<List<AdminCommentDto>>().map { it.text })
+        assertEquals(204, perform(delete(AdminPaths.comment(said().first().id), owner.accessToken)).response.status)
+        perform(delete(AdminPaths.comment("${UUID.randomUUID()}"), owner.accessToken)).problem(404)
+        assertEquals(2, said().size)
+        act(owner, who, PersonAction.CLEAR_COMMENTS)
+        assertTrue(said().isEmpty())
+
+        fun news(token: String = who.accessToken) = perform(get(ApiPaths.NEWS, token)).decode<NewsDto>()
+        assertNull(news().word)
+        act(owner, who, PersonAction.TELL, text = "").problem(400)
+        act(owner, who, PersonAction.TELL, text = "Please keep it friendly")
+        val word = news().word!!
+        assertEquals("Please keep it friendly", word.text)
+        assertNull(news(owner.accessToken).word)
+        perform(delete(ApiPaths.NEWS_WORD.replace("{id}", word.id), owner.accessToken))
+        assertEquals(word, news().word, "only they can close it")
+        perform(delete(ApiPaths.NEWS_WORD.replace("{id}", word.id), who.accessToken))
+        assertNull(news().word)
+        assertNull(news().reports)
+        assertNotNull(news(owner.accessToken).reports)
+    }
+
+    @Test
+    fun `a paused app is for admins only`() {
+        val owner = owner()
+        val who = register()
+        try {
+            perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.PAUSED, true), owner.accessToken))
+            assertEquals(ErrorCodes.APP_PAUSED, perform(get(ApiPaths.ME_PROFILE, who.accessToken)).problem(503).code)
+            assertEquals(200, perform(get(ApiPaths.ME_PROFILE, owner.accessToken)).response.status)
+        } finally {
+            perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.PAUSED, false), owner.accessToken))
+        }
+        assertEquals(200, perform(get(ApiPaths.ME_PROFILE, who.accessToken)).response.status)
     }
 
     @Test
@@ -78,7 +200,7 @@ class AdminTest : IntegrationTest() {
         act(owner, a, PersonAction.MAKE_ADMIN)
         act(owner, b, PersonAction.MAKE_ADMIN)
         assertEquals(200, perform(get(AdminPaths.OVERVIEW, a.accessToken)).response.status)
-        act(a, b, PersonAction.SHUT_OUT).problem(409)
+        act(a, b, PersonAction.BAN).problem(409)
         act(a, b, PersonAction.TAKE_ADMIN).problem(409)
         act(a, owner, PersonAction.DELETE, OWNER).problem(409)
         act(a, a, PersonAction.SIGN_OUT).problem(409)
@@ -148,6 +270,9 @@ class AdminTest : IntegrationTest() {
         perform(post(ApiPaths.SAFETY_REPORTS, ReportRequest(writer.userId, reason = ReportReason.FAKE), register().accessToken))
         perform(post("${AdminPaths.REPORTS}/${open().single().id}", AdminReportRequest(ReportAction.REMOVE), owner.accessToken))
         assertEquals("Runner", perform(get(ApiPaths.ME_PROFILE, writer.accessToken)).decode<ProfileDto>().displayName)
+        perform(post(ApiPaths.SAFETY_REPORTS, ReportRequest(writer.userId, reason = ReportReason.FAKE), register().accessToken))
+        perform(post(AdminPaths.report(open().single().id), AdminReportRequest(ReportAction.REMOVE_AND_BAN, days = 7), owner.accessToken))
+        assertNotNull(perform(get(ApiPaths.ME_PROFILE, writer.accessToken)).problem(403).until)
     }
 
     @Test
@@ -198,7 +323,7 @@ class AdminTest : IntegrationTest() {
         assertEquals(listOf(runner.userId), ids(PeopleShown.ACTIVE))
         assertEquals(listOf(quiet.userId), ids(PeopleShown.QUIET))
         assertEquals(emptyList(), ids(PeopleShown.CLOSED))
-        act(owner, quiet, PersonAction.SHUT_OUT)
+        act(owner, quiet, PersonAction.BAN_FOREVER)
         assertEquals(listOf(quiet.userId), ids(PeopleShown.CLOSED))
         act(owner, runner, PersonAction.GIVE_PLUS)
         assertEquals(listOf(runner.userId), ids(PeopleShown.PLUS))

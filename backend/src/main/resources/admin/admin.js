@@ -42,7 +42,7 @@ function signOut() {
   tokens = null;
   $('panel').hidden = true;
   $('signin').hidden = false;
-  for (const id of ['online', 'message', 'counts', 'charts', 'used', 'sources', 'switches', 'people-list', 'person', 'crews-list', 'reports-list', 'server', 'log-list']) $(id).replaceChildren();
+  for (const id of ['online', 'message', 'counts', 'charts', 'used', 'sources', 'switches', 'people-list', 'person', 'crews-list', 'reports-list', 'comments-list', 'server', 'log-list']) $(id).replaceChildren();
 }
 
 async function run(work) {
@@ -50,18 +50,22 @@ async function run(work) {
   try { await work(); } catch (e) { $('error').textContent = e.message; }
 }
 
-// {email: true} asks to type it, {days: true} for how long, {danger: true} for what can't be undone.
-function ask(title, text, yes, { email = false, days = false, danger = false } = {}) {
+// {email: true} asks to type it, {days: true} and {ban: true} for how long, {words: 'Reason'} for a text, {danger: true} for what can't be undone.
+function ask(title, text, yes, { email = false, days = false, ban = false, words = null, danger = false } = {}) {
   $('ask-title').textContent = title;
   $('ask-text').textContent = text;
   $('ask-yes').textContent = yes;
   $('ask-yes').className = danger ? 'danger' : 'main';
   $('ask-label').hidden = !email;
   $('ask-days').hidden = !days;
+  $('ask-ban').hidden = !ban;
+  $('ask-words').hidden = !words;
+  $('ask-words-label').textContent = words || '';
+  $('ask-text-input').value = '';
   $('ask-input').value = '';
   $('ask').returnValue = 'no';
   $('ask').showModal();
-  const answer = () => ({ ...(email && { confirm: $('ask-input').value }), ...(days && { days: Number($('ask-length').value) }) });
+  const answer = () => ({ ...(email && { confirm: $('ask-input').value }), ...(days && { days: Number($('ask-length').value) }), ...(ban && { days: Number($('ask-ban-length').value) }), ...(words && { text: $('ask-text-input').value }) });
   return new Promise(done => $('ask').addEventListener('close', () => done($('ask').returnValue === 'yes' ? answer() : null), { once: true }));
 }
 
@@ -87,6 +91,8 @@ const SWITCHES = {
   OPEN_SIGN_UP: ['Open sign-up', 'Anyone can make an account'],
   ALL_INVITE: ['Everyone can invite', 'Off: only the owner\'s codes let someone new in'],
   COMMENTS: ['Comments', 'Friends can write under runs'],
+  PICTURES: ['Pictures', 'People can add new ones'],
+  PAUSED: ['Pause the app', 'On: only admins get in, everyone else reads that it is back soon'],
   PLUS_REQUIRED: ['Plus costs money', 'Off: everyone has every feature'],
 };
 const CANT = {
@@ -98,6 +104,8 @@ const DID = {
   CLEAR_NAME: 'Cleared the name of', MAKE_ADMIN: 'Made admin', TAKE_ADMIN: 'No longer admin', DELETE: 'Deleted an account',
   REPORT_KEEP: 'Report: nothing wrong with', REPORT_REMOVE: 'Report: removed what was reported of', REPORT_REMOVE_AND_SHUT_OUT: 'Report: removed it and closed the account of',
   TURNED_ON: 'Turned on', TURNED_OFF: 'Turned off', EXPORTED: 'Saved the list of people as a file',
+  BAN: 'Banned', BAN_FOREVER: 'Banned for good', CLEAR_PICTURE: 'Removed the picture of', CLEAR_COMMENTS: 'Removed all comments of', RENAME: 'Renamed', SET_USERNAME: 'Changed the username of', TELL: 'Wrote to',
+  REPORT_REMOVE_AND_BAN: 'Report: removed it and banned', COMMENT_REMOVED: 'Removed a comment of',
   CREW_CLEAR_NAME: 'Cleared the crew name', CREW_CLOSE: 'Closed the crew',
   MESSAGE: 'Told everyone', MESSAGE_END: 'Took the message down',
 };
@@ -114,7 +122,7 @@ let days = 30;
 function showOverview(o) {
   $('counts').replaceChildren(...tiles([
     [o.accounts, 'accounts'], [o.newThisWeek, 'new this week'], [o.today, 'here today'], [o.activeThisWeek, 'here this week'],
-    [o.activities, 'activities'], [o.plusPaid, 'have Plus from a store'], [o.plusGiven, 'have Plus as a gift'], [o.shutOut, 'closed accounts'],
+    [o.activities, 'activities'], [o.plusPaid, 'have Plus from a store'], [o.plusGiven, 'have Plus as a gift'], [o.shutOut, 'banned'],
   ]));
   $('switches').replaceChildren(...o.switches.map(s => {
     const [title, text] = SWITCHES[s.name];
@@ -227,12 +235,12 @@ const state = p => [p.owner ? 'Owner' : p.admin ? 'Admin' : null, p.plusPaidUnti
 function personRow(p) {
   return el('button', { className: 'row person', onclick: () => run(() => openPerson(p.id)) },
     el('div', {}, el('div', { textContent: p.name }), muted(p.email)),
-    el('div', { className: 'end' }, el('div', {}, p.shutOut ? el('span', { className: 'bad', textContent: 'Closed ' }) : null, el('span', { className: 'tag', textContent: [p.online ? 'Online' : null, state(p)].filter(Boolean).join(', ') })),
+    el('div', { className: 'end' }, el('div', {}, p.shutOut ? el('span', { className: 'bad', textContent: 'Banned ' }) : null, el('span', { className: 'tag', textContent: [p.online ? 'Online' : null, state(p)].filter(Boolean).join(', ') })),
       muted(`${some(p.activities, 'activity', 'activities')}${p.lastSeenAt ? `, seen ${day(p.lastSeenAt)}` : ''}`)));
 }
 
 async function loadPeople(more = false) {
-  chips('shown', [['ALL', 'Everyone'], ['ACTIVE', 'Here this week'], ['QUIET', 'Quiet for a month'], ['ONLINE', 'Online now'], ['PLUS', 'Plus'], ['ADMINS', 'Admins'], ['CLOSED', 'Closed']], shown, v => { shown = v; return loadPeople(); });
+  chips('shown', [['ALL', 'Everyone'], ['ACTIVE', 'Here this week'], ['QUIET', 'Quiet for a month'], ['ONLINE', 'Online now'], ['PLUS', 'Plus'], ['ADMINS', 'Admins'], ['CLOSED', 'Banned']], shown, v => { shown = v; return loadPeople(); });
   const asked = new URLSearchParams({ q: $('search').value, show: shown, sort: $('sort').value, from: more ? listed.length : 0 });
   const page = await call('GET', `/admin/people?${asked}`);
   listed = more ? [...listed, ...page.people] : page.people;
@@ -258,7 +266,9 @@ function actions(p) {
   const act = (action, label, question, extra = {}) => el('button', { textContent: label, className: extra.danger ? 'danger' : '', onclick: () => run(async () => {
     const answer = question ? await ask(label, question, label, extra) : {};
     if (!answer) return;
-    showOverview(await call('POST', `/admin/people/${p.id}`, { action, ...answer }));
+    // For good is an action of its own.
+    const body = answer.days === 0 ? { ...answer, action: 'BAN_FOREVER', days: 365 } : { action, ...answer };
+    showOverview(await call('POST', `/admin/people/${p.id}`, body));
     if (action === 'DELETE') await open('people'); else await openPerson(p.id);
   }) });
   if (p.owner) return muted('The owner\'s account can\'t be changed here.');
@@ -266,9 +276,14 @@ function actions(p) {
     act('SIGN_OUT', 'Sign out', 'On all their devices.'),
     act('GIVE_PLUS', p.plusGiftUntil ? 'Change Plus gift' : 'Give Plus', 'It costs them nothing.', { days: true }),
     p.plusGiftUntil ? act('TAKE_PLUS', 'Take Plus back', 'Their gift ends now.') : null,
+    act('TELL', 'Write to them', 'It shows on their Home until they close it.', { words: 'Message' }),
+    act('RENAME', 'Rename', `Now ${p.name}.`, { words: 'New name' }),
+    act('SET_USERNAME', 'Change username', p.username ? `Now ${p.username}.` : 'They have none yet.', { words: 'New username' }),
     act('CLEAR_NAME', 'Clear name', 'Their name becomes "Runner".'),
+    p.picture ? act('CLEAR_PICTURE', 'Remove picture', 'Their profile picture goes.') : null,
+    act('CLEAR_COMMENTS', 'Remove all comments', 'Everything they wrote, with the answers to it.', { danger: true }),
     p.admin ? act('TAKE_ADMIN', 'Remove admin', 'They can no longer open this panel.') : act('MAKE_ADMIN', 'Make admin', `${p.name} can then use this panel.`),
-    p.shutOut ? act('LET_IN', 'Open account') : act('SHUT_OUT', 'Close account', `${p.name} is signed out at once and can't sign in.`, { danger: true }),
+    p.shutOut ? act('LET_IN', 'Lift ban') : act('BAN', 'Ban', `${p.name} can't use the app, and reads why and for how long.`, { ban: true, words: 'Reason, shown to them', danger: true }),
     act('DELETE', 'Delete account', 'Everything of theirs goes, for good.', { email: true, danger: true }));
 }
 
@@ -282,12 +297,13 @@ async function openPerson(id) {
   show('person', 'people');
   $('person').replaceChildren(
     el('div', {}, el('button', { textContent: 'Back to people', onclick: () => run(() => open('people')) })),
-    row(el('div', {}, el('h1', { textContent: p.name }), muted(p.email)), el('div', { className: 'end' }, p.shutOut ? el('div', { className: 'bad', textContent: 'Closed' }) : null, el('div', { className: 'tag', textContent: state(p) }))),
+    row(el('div', {}, el('h1', { textContent: p.name }), muted(p.email)), el('div', { className: 'end' }, p.shutOut ? el('div', { className: 'bad', textContent: p.bannedUntil ? `Banned until ${time(p.bannedUntil)}` : 'Banned for good' }) : null, el('div', { className: 'tag', textContent: state(p) }))),
     el('div', { className: 'counts' }, ...tiles([[p.activities, 'activities'], [d.activitiesLately, 'in the last 30 days'], [d.friends.length, 'friends'], [d.invited, 'invited'], [d.comments, 'comments']])),
     actions(p),
     el('div', { className: 'columns' },
       el('div', {}, el('h2', { textContent: 'Account' }), el('div', { className: 'card' },
         row('Joined', day(p.joinedAt)), row('Last seen', p.lastSeenAt ? time(p.lastSeenAt) : 'Never'), row('Signed in on', some(d.signIns, 'device', 'devices')),
+        p.username ? row('Username', p.username) : null, p.banReason ? row('Banned for', p.banReason) : null,
         row('Agreed to the terms', d.agreedAt ? day(d.agreedAt) : 'Not yet'),
         p.plusPaidUntil ? row('Plus from a store until', day(p.plusPaidUntil)) : null, p.plusGiftUntil ? row('Plus gift until', day(p.plusGiftUntil)) : null,
         d.invitedBy ? row('Invited by', link(d.invitedBy)) : null)),
@@ -317,13 +333,14 @@ async function loadCrews(list) {
 // Reports
 
 const REASONS = { RUDE: 'Rude or hateful', SPAM: 'Spam', FAKE: 'Fake runs or person', OTHER: 'Something else' };
-const OUTCOMES = { KEEP: 'Nothing wrong', REMOVE: 'Removed', REMOVE_AND_SHUT_OUT: 'Removed, account closed' };
+const OUTCOMES = { KEEP: 'Nothing wrong', REMOVE: 'Removed', REMOVE_AND_SHUT_OUT: 'Removed, account closed', REMOVE_AND_BAN: 'Removed and banned' };
 let settled = false;
 
 function reportCard(r, after) {
-  const act = (action, label, question) => el('button', { textContent: label, className: question ? 'danger' : '', onclick: () => run(async () => {
-    if (question && !await ask(label, question, label, { danger: true })) return;
-    await call('POST', `/admin/reports/${r.id}`, { action });
+  const act = (action, label, question, extra = {}) => el('button', { textContent: label, className: question ? 'danger' : '', onclick: () => run(async () => {
+    const answer = question ? await ask(label, question, label, { danger: true, ...extra }) : {};
+    if (!answer) return;
+    await call('POST', `/admin/reports/${r.id}`, { action, ...(answer.days && { days: answer.days }) });
     showOverview(await call('GET', '/admin/overview'));
     await after();
   }) });
@@ -333,13 +350,28 @@ function reportCard(r, after) {
     muted(`${time(r.at)}${r.by ? `, reported by ${r.by}` : ''}`),
     r.doneAt ? muted(`${OUTCOMES[r.outcome] || r.outcome}: ${time(r.doneAt)}${r.doneBy ? `, ${r.doneBy}` : ''}`)
       : el('div', { className: 'actions' }, act('KEEP', 'Nothing wrong'), act('REMOVE', r.words ? 'Remove comment' : 'Clear name', r.words ? 'It is gone for everyone.' : 'Their name becomes "Runner".'),
-        act('REMOVE_AND_SHUT_OUT', 'Remove and close account', `${r.name} is signed out at once and can't sign in.`)));
+        act('REMOVE_AND_BAN', 'Remove and ban', `${r.name} can't use the app, and reads for how long.`, { ban: true })));
 }
 
 async function loadReports() {
   chips('reports-shown', [[false, 'Open'], [true, 'Settled']], settled, v => { settled = v; return loadReports(); });
   const reports = await call('GET', `/admin/reports?settled=${settled}`);
   $('reports-list').replaceChildren(...empty(reports.map(r => reportCard(r, loadReports)), settled ? 'None settled yet' : 'No open reports'));
+}
+
+// Comments
+
+let said = [];
+async function loadComments(more = false) {
+  const page = await call('GET', `/admin/comments${more ? `?before=${encodeURIComponent(said.at(-1).at)}` : ''}`);
+  said = more ? [...said, ...page] : page;
+  $('comments-list').replaceChildren(...empty(said.map(c => el('div', { className: 'card' }, row(link(c.person), time(c.at)), el('blockquote', { textContent: c.text }),
+    el('div', { className: 'actions' }, el('button', { textContent: 'Remove', className: 'danger', onclick: () => run(async () => {
+      if (!await ask('Remove comment', 'With the answers to it.', 'Remove', { danger: true })) return;
+      await call('DELETE', `/admin/comments/${c.id}`);
+      await loadComments();
+    }) })))), 'No comments yet'));
+  $('comments-more').hidden = page.length < 50;
 }
 
 // Crashes
@@ -389,7 +421,7 @@ async function loadLog(more = false) {
   $('log-more').hidden = page.length < 50;
 }
 
-const TABS = { overview: loadOverview, people: () => loadPeople(), crews: () => loadCrews(), reports: loadReports, crashes: loadCrashes, server: loadServer, log: () => loadLog() };
+const TABS = { overview: loadOverview, people: () => loadPeople(), crews: () => loadCrews(), reports: loadReports, comments: () => loadComments(), crashes: loadCrashes, server: loadServer, log: () => loadLog() };
 
 function show(section, tab = section) {
   for (const b of document.querySelectorAll('nav button')) b.toggleAttribute('aria-current', b.dataset.tab === tab);
@@ -420,6 +452,7 @@ $('signin-form').addEventListener('submit', async event => {
 $('signout').addEventListener('click', signOut);
 for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => run(() => open(b.dataset.tab)));
 $('people-more').addEventListener('click', () => run(() => loadPeople(true)));
+$('comments-more').addEventListener('click', () => run(() => loadComments(true)));
 $('log-more').addEventListener('click', () => run(() => loadLog(true)));
 $('sort').addEventListener('change', () => run(loadPeople.bind(null, false)));
 $('export').addEventListener('click', () => run(save));

@@ -1,8 +1,11 @@
 package io.streethold.backend.config
 
+import io.streethold.backend.admin.Switches
+import io.streethold.backend.identity.Bans
+import io.streethold.backend.identity.GateFilter
 import com.nimbusds.jose.jwk.source.ImmutableSecret
 import com.nimbusds.jose.proc.SecurityContext
-import io.streethold.backend.admin.AdminPaths
+import io.streethold.contracts.api.admin.AdminPaths
 import io.streethold.backend.common.userId
 import io.streethold.backend.common.writeProblem
 import io.streethold.backend.idempotency.IdempotencyFilter
@@ -92,7 +95,7 @@ class SecurityConfig(private val props: SecurityProperties) {
     fun passwordEncoder(): PasswordEncoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity, idempotency: IdempotencyRepository, clock: Clock, admins: Admins): SecurityFilterChain {
+    fun securityFilterChain(http: HttpSecurity, idempotency: IdempotencyRepository, clock: Clock, admins: Admins, bans: Bans, switches: Switches): SecurityFilterChain {
         val unauthenticated = AuthenticationEntryPoint { _, response, _ ->
             response.writeProblem(
                 ApiProblem(title = "Authentication required", status = 401, code = ErrorCodes.UNAUTHENTICATED),
@@ -129,6 +132,7 @@ class SecurityConfig(private val props: SecurityProperties) {
             }
             .addFilterBefore(AuthLimitFilter(clock), BearerTokenAuthenticationFilter::class.java)
             .addFilterAfter(AccountLimitFilter(clock), BearerTokenAuthenticationFilter::class.java)
+            .addFilterAfter(GateFilter(bans, switches, admins), BearerTokenAuthenticationFilter::class.java)
             .addFilterAfter(IdempotencyFilter(idempotency, clock), BearerTokenAuthenticationFilter::class.java)
         return http.build()
     }

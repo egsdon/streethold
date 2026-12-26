@@ -69,7 +69,7 @@ internal fun LiveCard(run: LiveRunDto, units: UnitSystem, busy: Boolean, onShout
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.live_out, run.name), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (run.cheersLeft > 0) stringResource(Res.string.live_so_far, ActivityFormat.distanceShort(run.distanceM, units).resolve()) else stringResource(Res.string.live_none_left),
+                    if (run.cheersLeft > 0) stringResource(Res.string.live_so_far, ActivityFormat.distance(run.distanceM, units)!!.resolve()) else stringResource(Res.string.live_none_left),
                     style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted,
                 )
             }

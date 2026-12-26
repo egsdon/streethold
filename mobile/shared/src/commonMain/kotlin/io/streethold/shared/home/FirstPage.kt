@@ -1,5 +1,7 @@
 package io.streethold.shared.home
 
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
@@ -63,12 +65,15 @@ import org.koin.compose.koinInject
 internal fun firstWords(s: HomeState, onOpenSettings: () -> Unit): LazyListScope.() -> Unit {
     val news = koinInject<HomeNews>()
     val message by news.message.collectAsStateWithLifecycle()
+    val word by news.word.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val plusBook = koinInject<PlusBook>()
     val plus by plusBook.state.collectAsStateWithLifecycle()
     val gift by plusBook.gift.collectAsStateWithLifecycle()
     val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val zone = remember { TimeZone.currentSystemDefault() }
     return {
+        word?.let { messagePart(UiText.Plain(it.text), false, { scope.launch { news.closeWord() } }, key = "word") }
         message?.let { messagePart(UiText.Plain(it.text), false, news::close, key = "news") }
         gift?.let { messagePart(uiText(Res.string.plus_gift_home, it), false, plusBook::giftSeen, key = "gift") }
         plus?.trialLastDay(ServerClock.now(), zone)?.let { day ->

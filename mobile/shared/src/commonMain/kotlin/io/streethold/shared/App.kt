@@ -1,5 +1,8 @@
 package io.streethold.shared
 
+import io.streethold.shared.admin.AdminPage
+import io.streethold.shared.admin.AdminScreen
+import io.streethold.domain.AppGate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -225,6 +228,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data object AddActivityRoute
 @Serializable data object SettingsRoute
 @Serializable data object PlusRoute
+/** One page of the admin panel: an [AdminPage], and whom it is about. */
+@Serializable data class AdminRoute(val page: String, val about: String? = null)
 @Serializable data object WatchSetupRoute
 
 @Serializable data object LegalRoute
@@ -267,7 +272,12 @@ fun App() {
                     val agree by terms.due.collectAsStateWithLifecycle()
                     LaunchedEffect(terms, due) { terms.check(new = due) }
                     val toAllow by koinInject<AllowBook>().due.collectAsStateWithLifecycle()
+                    val closed by koinInject<AppGate>().closed.collectAsStateWithLifecycle()
+                    val recording by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
+                    val shut = closed
                     when {
+                        // A run going on is finished first.
+                        shut != null && !recording.active -> GateScreen(shut)
                         agree -> AgreeScreen()
                         due -> WelcomeScreen(scope)
                         toAllow -> AllowScreen()
@@ -644,6 +654,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                     onOpenPlus = { nav.navigate(PlusRoute) { launchSingleTop = true } },
                     onOpenPrivacy = openPrivacy,
                     onOpenNotifications = { nav.navigate(NotificationsRoute) { launchSingleTop = true } },
+                    onOpenAdmin = { nav.navigate(AdminRoute(AdminPage.OVERVIEW.name)) { launchSingleTop = true } },
                     onAddActivity = addActivity,
                     onSetUpWatch = setUpWatch,
                 )
@@ -659,6 +670,10 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                     onOpenPeople = { id, followers -> nav.navigate(PeopleListRoute(id, followers)) },
                     onOpenFriends = { nav.showPeople() },
                 )
+            }
+            composable<AdminRoute> { entry ->
+                val at = entry.toRoute<AdminRoute>()
+                AdminScreen(AdminPage.valueOf(at.page), at.about, onBack = { nav.popIfOn(AdminRoute::class) }, onOpen = { page, about -> nav.navigate(AdminRoute(page.name, about)) })
             }
             composable<PlusRoute> { PlusScreen(onBack = { nav.popIfOn(PlusRoute::class) }) }
             composable<RankRoute> { RankScreen(onBack = { nav.popIfOn(RankRoute::class) }, onOpenBoard = openBoard) }

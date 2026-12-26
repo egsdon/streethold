@@ -1,6 +1,6 @@
 # Store listings (draft)
 
-Text for Google Play and the App Store, and the answers to their questions. Like the [privacy policy](../legal/privacy-policy.md), the answers describe what the code does as of 24 Dec 2026, and change when it does.
+Text for Google Play and the App Store, and the answers to their questions. Like the [privacy policy](../legal/privacy-policy.md), the answers describe what the code does as of 27 Dec 2026, and change when it does.
 
 ## Names and short texts
 
@@ -8,20 +8,20 @@ Text for Google Play and the App Store, and the answers to their questions. Like
 |---|---|---|
 | App name | Play 30, App Store 30 | Streethold |
 | App Store subtitle | 30 | Running plans that fit you |
-| Play short description | 80 | Record your runs, train with a plan made for you, and hold your streets. |
+| Play short description | 80 | Record your runs, train with a plan made for you, and run with your friends. |
 | Category | | Health & Fitness (both stores) |
-| App Store keywords | 100, comma-separated | run,tracker,training,5k,10k,half,marathon,vo2max,couch,pace,treadmill,gps,coach,workout,territory |
+| App Store keywords | 100, comma-separated | tracker,training,5k,10k,half,marathon,vo2max,couch,pace,treadmill,gps,coach,workout,friends,feed |
 
 ## Full description (Play: 4000 characters; App Store: 4000)
 
-> Record your runs, follow a plan made for you, and make your town's streets your own.
+> Record your runs, follow a plan made for you, and cheer your friends on.
 >
 > **Run**
 > - Distance, time and pace on a road that moves as fast as you do, or on the map.
 > - Workouts told step by step, and the way along a route.
 > - On your lock screen while the phone stays in your pocket.
 > - On a treadmill too, and with a Bluetooth heart rate strap.
-> - No watch needed. Runs from Apple Health, Health Connect and FIT or GPX files come in too.
+> - No watch needed. Runs from Apple Health, Health Connect and FIT or GPX files come in too, and one recorded twice becomes one.
 >
 > **A plan that fits you**
 > - For your first 5K, a 5K, 10K, half marathon or marathon. Or without a race: raise your VO2max, get faster, run longer, get fitter, stay fit, or come back after a break.
@@ -30,12 +30,14 @@ Text for Google Play and the App Store, and the answers to their questions. Like
 > - Move, skip or change any day. Say how a run felt, and the plan listens.
 >
 > **See how it goes**
+> - Today's weather, workout and last run on one page.
 > - Every run with its map, splits, pace, heart rate and climb.
 > - Your records, your weeks, and your year as a sky full of runs.
 > - Share a run as a picture or a video, with the start and end cut off.
 >
 > **With friends**
-> - A feed with cheers and comments. Your friends see how far you ran, not where.
+> - A feed with likes, comments and answers.
+> - You choose who sees your runs: everyone, those you let in, or no one. The map leaves out where you start and end.
 > - The week's points side by side, and a crew with one goal.
 >
 > **Streethold Plus**

@@ -207,7 +207,7 @@ private fun LazyListScope.bodyParts(p: ProgressDto, s: ProgressState, vm: Progre
 @Composable
 private fun Total(p: ProgressDto, measure: VolumeMeasure, units: UnitSystem) {
     val total = when (measure) {
-        VolumeMeasure.DISTANCE -> ActivityFormat.distanceRound(p.weeks.sumOf { it.meters }, units)
+        VolumeMeasure.DISTANCE -> ActivityFormat.ran(p.weeks.sumOf { it.meters }, units)
         VolumeMeasure.TIME -> TrainingFormat.hoursMinutes(p.weeks.sumOf { it.seconds }.roundToInt())
     }?.resolve().orEmpty()
     val runs = p.weeks.sumOf { it.runs }

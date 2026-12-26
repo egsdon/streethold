@@ -1,5 +1,8 @@
 package io.streethold.data.api
 
+import io.streethold.contracts.api.error.ErrorCodes
+import io.streethold.domain.AppGate
+import io.streethold.domain.Closed
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
@@ -184,7 +187,7 @@ private val ServerTime = createClientPlugin("ServerTime") {
 }
 
 /** Typed client for the backend's /api/v1. All credentials stay in [SessionManager]. */
-class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: SessionManager) {
+class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: SessionManager, private val gate: AppGate = AppGate()) {
 
     val client: HttpClient = HttpClient(engine) { configure(config) }
 
@@ -432,7 +435,13 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun shout(liveId: String, cheer: LiveCheer): FriendsDto = client.post(ApiPaths.friendsLiveCheers(liveId)) { setBody(LiveCheerRequest(cheer)) }.bodyOrThrow()
 
-    suspend fun news(): NewsDto = client.get(ApiPaths.NEWS).bodyOrThrow()
+    /** Asked again and again: an answer says that this account is let in. */
+    suspend fun news(): NewsDto = client.get(ApiPaths.NEWS).bodyOrThrow<NewsDto>().also { gate.open() }
+
+    suspend fun wordRead(id: String) = client.delete(ApiPaths.NEWS_WORD.replace("{id}", id)).ensureSuccess()
+
+    /** [response], unless it is a refusal. */
+    suspend fun checked(response: HttpResponse): HttpResponse = response.also { it.ensureSuccess() }
 
     suspend fun notices(): NoticesDto = client.get(ApiPaths.NOTICES).bodyOrThrow()
 
@@ -711,6 +720,10 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
         val problem = runCatching {
             ContractsJson.decodeFromString(ApiProblem.serializer(), bodyAsText())
         }.getOrNull()
+        when (problem?.code) {
+            ErrorCodes.ACCOUNT_BANNED -> gate.shut(Closed.Banned(problem.until, problem.detail))
+            ErrorCodes.APP_PAUSED -> gate.shut(Closed.Paused)
+        }
         throw ApiCallException(status.value, problem)
     }
 }

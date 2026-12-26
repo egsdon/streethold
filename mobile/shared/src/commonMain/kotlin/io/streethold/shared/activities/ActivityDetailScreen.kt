@@ -485,7 +485,7 @@ private fun LazyListScope.through(
 /** "5.5 km, 28:30": how far along, and when. */
 private fun moment(charts: ChartData, i: Int, units: UnitSystem): UiText {
     val time = charts.time[i]?.let { ActivityFormat.duration(it) }?.let { UiText.Plain(it) }
-    val distance = charts.distance?.get(i)?.let { ActivityFormat.distanceShort(it, units) }
+    val distance = charts.distance?.get(i)?.let { ActivityFormat.distance(it, units) }
     return listOfNotNull(distance, time).joinedBy(", ")
 }
 

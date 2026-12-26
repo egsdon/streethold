@@ -87,10 +87,10 @@ private fun ShoeRow(shoe: ShoeDto, units: UnitSystem, onClick: () -> Unit) = Fit
     onClick = onClick,
 )
 
-/** "412 km", or "0 km" for a new pair. */
+/** "412.35 km", or "0 km" for a new pair. */
 @Composable
 private fun distance(meters: Double, units: UnitSystem): String =
-    (ActivityFormat.distanceRound(meters, units) ?: ActivityFormat.distanceUnit(0, units)).resolve()
+    (ActivityFormat.ran(meters, units) ?: ActivityFormat.distanceUnit(0, units)).resolve()
 
 /** A name, typed; what it has already run, picked. */
 @Composable

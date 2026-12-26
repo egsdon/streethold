@@ -1,5 +1,6 @@
 package io.streethold.shared.calendar
 
+import io.streethold.shared.activities.ActivityFormat
 import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.contracts.units.Units
@@ -70,7 +71,7 @@ private fun plot(day: CalendarDay, today: LocalDate, plan: PlanSummary?): Plot {
     }
 }
 
-/** "6", "6.2": a day's distance without its unit. */
+/** "6", "6.2": a day's planned distance without its unit. */
 internal fun dayNumber(meters: Double, units: UnitSystem): String {
     val tenths = (meters / (if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM) * 10).roundToInt()
     return if (tenths % 10 == 0 || tenths >= 100) "${(tenths / 10.0).roundToInt()}" else "${tenths / 10}.${tenths % 10}"
@@ -82,9 +83,9 @@ internal fun weekLine(week: CalendarWeek, today: LocalDate, units: UnitSystem): 
     val all = if (planned.seconds > 0 || planned.meters > 0) volumeWords(planned, units) else null
     if (week.startsOn > today) return all?.let { uiText(Res.string.plan_week_planned, it) }
     val now = week.startsOn.daysUntil(today) < 7
-    if (all == null) return if (actual.seconds > 0 || actual.meters > 0) volumeWords(actual, units)?.let { if (now) uiText(Res.string.plan_week_run, it) else it } else null
+    if (all == null) return if (actual.seconds > 0 || actual.meters > 0) ranWords(actual, units)?.let { if (now) uiText(Res.string.plan_week_run, it) else it } else null
     // Kilometres of kilometres, hours of hours.
-    val run = if (planned.meters > 0) UiText.Plain(dayNumber(actual.meters.toDouble(), units)) else TrainingFormat.hoursMinutes(actual.seconds)
+    val run = if (planned.meters > 0) ActivityFormat.ranNumber(actual.meters.toDouble(), units) else TrainingFormat.hoursMinutes(actual.seconds)
     return uiText(if (now) Res.string.plan_week_run_of else Res.string.plan_run_of, run, all)
 }
 

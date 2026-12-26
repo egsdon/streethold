@@ -176,7 +176,7 @@ internal fun PosterDialog(poster: YearPoster, r: YearRunning, units: UnitSystem,
         distance = YearFormat.distance(r.meters, units).resolve(),
         runs = pluralStringResource(Res.plurals.runs_count, r.runs, r.runs),
         time = YearFormat.hours(r.seconds).resolve(),
-        longest = stringResource(Res.string.poster_longest, ActivityFormat.distanceShort(poster.longestM, units).resolve()),
+        longest = stringResource(Res.string.poster_longest, ActivityFormat.distance(poster.longestM, units)!!.resolve()),
     )
     val picture = remember(poster, words.distance) { PosterPicture(poster, words, PosterPicture.Styles(type.displayMedium, type.titleMedium, type.bodyMedium), measurer) }
     val scope = rememberCoroutineScope()

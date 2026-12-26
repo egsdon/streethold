@@ -1,5 +1,6 @@
 package io.streethold.backend.admin
 
+import io.streethold.contracts.api.admin.AdminCrashDto
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.common.instant
 import io.streethold.backend.common.toOffsetDateTime

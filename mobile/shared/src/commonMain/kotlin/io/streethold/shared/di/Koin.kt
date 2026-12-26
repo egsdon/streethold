@@ -1,5 +1,7 @@
 package io.streethold.shared.di
 
+import io.streethold.shared.record.Gps
+import io.streethold.shared.admin.AdminViewModel
 import io.streethold.contracts.api.activity.Sport
 import io.streethold.data.api.ApiConfig
 import io.streethold.data.auth.SessionManager
@@ -114,6 +116,7 @@ val sharedModule = module {
     single { TermsBook(get(), get()) }
     viewModelOf(::AgreeViewModel)
     viewModelOf(::SafetyViewModel)
+    viewModelOf(::AdminViewModel)
     viewModelOf(::WelcomeViewModel)
     viewModel { FriendsViewModel(get(), get(), get(), get(), ranks = get()) }
     single { PlusBook(get(), getOrNull(), get(), onTrial = { get<MorningReminders>().refreshQuietly() }) }
@@ -181,7 +184,7 @@ val sharedModule = module {
         val session = get<SessionManager>()
         BackgroundCheck({ session.state.value is SessionState.SignedIn }, get(), get(), get(), get(), streets = get(), notices = get(), widgets = getOrNull(), forecast = { get<SkyModel>().updateForecast() }, recordings = { get<RunRecorder>().catchUp() })
     }
-    single { SkyModel(get(), get(), get(), onForecast = { get<MorningReminders>().refreshQuietly() }) }
+    single { SkyModel(get(), get(), get(), onForecast = { get<MorningReminders>().refreshQuietly() }, rough = { getOrNull<Gps>()?.rough(it) }) }
     single { RunPhotos(get()) }
     single { TodayWidget(get(), get(), get()) }
     viewModelOf(::ReminderViewModel)

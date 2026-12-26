@@ -1,5 +1,10 @@
 package io.streethold.backend.news
 
+import io.streethold.backend.identity.Admins
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.ResponseStatus
 import io.streethold.backend.common.instant
 import io.streethold.backend.common.toOffsetDateTime
 import io.streethold.backend.common.userId
@@ -63,11 +68,44 @@ class Announcements(private val jdbc: JdbcClient, private val clock: Clock) {
     fun end(): Boolean = jdbc.sql("update announcement set until = :now where until > :now").param("now", now().toOffsetDateTime()).update() > 0
 }
 
+/** What an admin tells one person. */
+@Component
+class AdminWords(private val jdbc: JdbcClient, private val clock: Clock) {
+    private fun now() = clock.instant().toKotlinInstant()
+
+    fun tell(userId: UUID, text: String) {
+        jdbc.sql("insert into admin_word (id, user_id, text, at) values (:id, :u, :t, :now)").param("id", UUID.randomUUID()).param("u", userId).param("t", text).param("now", now().toOffsetDateTime()).update()
+    }
+
+    /** The oldest not read yet. */
+    fun next(userId: UUID): MessageDto? = jdbc.sql("select id, text from admin_word where user_id = :u and read_at is null order by at limit 1").param("u", userId)
+        .query { rs, _ -> MessageDto(rs.uuid("id").toString(), rs.getString("text")) }.optional().orElse(null)
+
+    fun read(userId: UUID, id: UUID) {
+        jdbc.sql("update admin_word set read_at = :now where id = :id and user_id = :u and read_at is null").param("now", now().toOffsetDateTime()).param("id", id).param("u", userId).update()
+    }
+}
+
 @RestController
-class NewsController(private val announcements: Announcements, private val online: Online, private val notices: Notices) {
+class NewsController(
+    private val announcements: Announcements,
+    private val online: Online,
+    private val notices: Notices,
+    private val words: AdminWords,
+    private val admins: Admins,
+    private val jdbc: JdbcClient,
+) {
     @GetMapping(ApiPaths.NEWS)
     fun news(@AuthenticationPrincipal jwt: Jwt): NewsDto {
         online.here(jwt.userId())
-        return NewsDto(announcements.current()?.let { MessageDto(it.id.toString(), it.text) }, notices.unread(jwt.userId()))
+        val who = jwt.userId()
+        return NewsDto(
+            announcements.current()?.let { MessageDto(it.id.toString(), it.text) }, notices.unread(who), words.next(who),
+            reports = if (admins.has(who)) jdbc.sql("select count(*) from report where done_at is null").query(Int::class.java).single() else null,
+        )
     }
+
+    @DeleteMapping(ApiPaths.NEWS_WORD)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun read(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID) = words.read(jwt.userId(), id)
 }

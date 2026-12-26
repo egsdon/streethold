@@ -316,7 +316,7 @@ fun FriendsScreen(onBack: () -> Unit, onFindPeople: () -> Unit, onOpenPerson: (S
         s.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, s.units, s.busy, vm::shout, Modifier.padding(bottom = 14.dp)) } }
         if (!alone) part(key = "together", top = 8.dp) {
             FitSecondaryButton(
-                s.friends?.crew?.let { stringResource(Res.string.people_crew, dayNumber(it.doneM, s.units), ActivityFormat.distanceRound(it.goalM, s.units)?.resolve().orEmpty()) } ?: stringResource(Res.string.crew_title),
+                s.friends?.crew?.let { stringResource(Res.string.people_crew, ActivityFormat.ranNumber(it.doneM, s.units).resolve(), ActivityFormat.distanceRound(it.goalM, s.units)?.resolve().orEmpty()) } ?: stringResource(Res.string.crew_title),
                 onOpenCrew, Modifier.fillMaxWidth().testTag(TestTags.OPEN_CREW),
             )
         }

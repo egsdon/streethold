@@ -1,5 +1,7 @@
 package io.streethold.contracts.api.error
 
+import io.streethold.contracts.api.IsoInstantSerializer
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,6 +18,8 @@ data class ApiProblem(
     val detail: String? = null,
     val instance: String? = null,
     val fieldErrors: List<FieldError> = emptyList(),
+    /** When a ban ends ([ErrorCodes.ACCOUNT_BANNED]); null for good. */
+    @Serializable(with = IsoInstantSerializer::class) val until: Instant? = null,
 )
 
 @Serializable
@@ -98,5 +102,10 @@ object ErrorCodes {
 
     /** The store couldn't be asked, or isn't set up here. */
     const val STORE_UNAVAILABLE = "STORE_UNAVAILABLE"
+    /** Banned by an admin: `until` says how long, `detail` why. */
+    const val ACCOUNT_BANNED = "ACCOUNT_BANNED"
+
+    /** An admin paused the app for everyone. */
+    const val APP_PAUSED = "APP_PAUSED"
     const val INTERNAL_ERROR = "INTERNAL_ERROR"
 }

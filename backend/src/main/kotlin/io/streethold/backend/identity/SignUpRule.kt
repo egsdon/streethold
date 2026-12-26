@@ -1,6 +1,6 @@
 package io.streethold.backend.identity
 
-import io.streethold.backend.admin.Switch
+import io.streethold.contracts.api.admin.Switch
 import io.streethold.backend.admin.Switches
 import io.streethold.backend.config.SecurityProperties
 import io.streethold.backend.mail.Mailer

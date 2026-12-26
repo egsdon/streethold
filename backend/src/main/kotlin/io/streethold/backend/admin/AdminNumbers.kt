@@ -1,5 +1,13 @@
 package io.streethold.backend.admin
 
+import io.streethold.contracts.api.admin.AdminDayDto
+import io.streethold.contracts.api.admin.Used
+import io.streethold.contracts.api.admin.AdminUsedDto
+import io.streethold.contracts.api.admin.AdminNumbersDto
+import io.streethold.contracts.api.admin.AdminServerDto
+import io.streethold.contracts.api.admin.AdminAddressDto
+import io.streethold.contracts.api.admin.ServerPart
+import io.streethold.contracts.api.admin.AdminPartDto
 import io.micrometer.core.instrument.MeterRegistry
 import io.streethold.backend.common.toOffsetDateTime
 import io.streethold.backend.integration.garmin.GarminProperties

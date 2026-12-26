@@ -120,13 +120,15 @@ class MatchingApiTest : IntegrationTest() {
     fun `the watch's recording completes what the phone's did, and how it felt stays`() {
         val token = register().accessToken
         val workout = create(token, longEasy)
+        // Over by now also at night: a watch is not believed about a run still to come.
+        val start = minOf(todayAt(6), java.time.Instant.now().minusSeconds(2 * 3600).truncatedTo(java.time.temporal.ChronoUnit.SECONDS))
         val points = (0..1500).map { s -> TrackPoint(s * 1000L, 44.8 + s * 3.0 / 111_320, 10.33, s * 3.0) }
-        val byPhone = importFit(token, FitWriter.write(Track(Sport.RUNNING, todayAt(6).toKotlinInstant(), 3600, 1_500_000, 1_500_000, points)))
+        val byPhone = importFit(token, FitWriter.write(Track(Sport.RUNNING, start.toKotlinInstant(), 3600, 1_500_000, 1_500_000, points)))
         // Too short to be matched by itself.
         ok<ScheduledWorkoutDto>(perform(post(ApiPaths.scheduledWorkoutMatch(workout.id), MatchActivityRequest(byPhone), token)))
         perform(put(ApiPaths.scheduledWorkoutFeeling(workout.id), SetFeelingRequest(RunFeeling.HARD), token))
 
-        val byWatch = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = todayAt(6))))
+        val byWatch = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = start)))
         val done = workout(token, workout.id)
         assertEquals(ScheduledWorkoutStatus.COMPLETED, done.status)
         assertEquals(byWatch, done.completedActivityId)

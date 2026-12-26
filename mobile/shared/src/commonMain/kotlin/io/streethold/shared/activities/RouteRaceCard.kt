@@ -129,7 +129,7 @@ internal fun ReplaySection(replays: List<ReplayDto>, units: UnitSystem, onReplay
         {
             val ahead = r.theirs.seconds.last() - r.yours.seconds.last()
             FitRow(
-                r.name, Modifier.testTag(TestTags.REPLAY), value = ActivityFormat.distanceShort(r.meters.toDouble(), units).resolve(), onClick = { onReplay(r) },
+                r.name, Modifier.testTag(TestTags.REPLAY), value = ActivityFormat.distance(r.meters.toDouble(), units)!!.resolve(), onClick = { onReplay(r) },
                 remark = when {
                     ahead > 0 -> stringResource(Res.string.replay_faster, RaceWords.gap(ahead.toDouble()).resolve())
                     ahead < 0 -> stringResource(Res.string.replay_slower, RaceWords.gap(-ahead.toDouble()).resolve())

@@ -1884,4 +1884,18 @@
     <string name="friends_accept">Prano</string>
     <string name="friends_link_text">Një shok mund të hyjë me linkun tënd, brenda 14 ditëve.</string>
     <string name="account_username_text">Hyn me të, dhe shokët të gjejnë me të.</string>
+    <string name="gate_banned">Je i bllokuar</string>
+    <string name="gate_paused">Kthehemi shpejt</string>
+    <string name="gate_paused_text">Po punojmë në aplikacion.</string>
+    <string name="gate_forever">Përgjithmonë</string>
+    <string name="gate_why">Pse</string>
+    <string name="gate_until">Deri më %1$s</string>
+    <plurals name="gate_days">
+        <item quantity="one">Edhe %1$d ditë</item>
+        <item quantity="other">Edhe %1$d ditë</item>
+    </plurals>
+    <plurals name="gate_hours">
+        <item quantity="one">Edhe %1$d orë</item>
+        <item quantity="other">Edhe %1$d orë</item>
+    </plurals>
 </resources>

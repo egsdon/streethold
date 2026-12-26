@@ -1,5 +1,6 @@
 package io.streethold.backend.activity
 
+import io.streethold.backend.admin.Switches
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.common.Jpeg
 import io.streethold.backend.common.Uuid7
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Service
 
 /** What you add to an activity yourself: its name, a note and photos. */
 @Service
-class ActivityStory(private val activities: ActivityRepository, private val blobs: BlobStore, private val clock: Clock) {
+class ActivityStory(private val activities: ActivityRepository, private val blobs: BlobStore, private val switches: Switches, private val clock: Clock) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     fun change(userId: UUID, id: UUID, req: ActivityChangeRequest): ActivitySummaryDto {
@@ -33,6 +34,7 @@ class ActivityStory(private val activities: ActivityRepository, private val blob
     }
 
     fun addPhoto(userId: UUID, id: UUID, jpeg: ByteArray): ActivitySummaryDto {
+        switches.askPictures()
         Jpeg.require(jpeg)
         val before = activities.findTimed(userId, id)?.summary ?: throw missing("Activity not found")
         if (before.photos.size >= ApiPaths.ACTIVITY_MAX_PHOTOS) throw full()

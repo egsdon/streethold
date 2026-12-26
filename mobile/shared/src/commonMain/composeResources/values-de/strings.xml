@@ -1858,4 +1858,18 @@
     <string name="friends_link_text">Mit deinem Link kann ein Freund dazukommen, 14 Tage lang.</string>
     <string name="people_name">Name oder Benutzername</string>
     <string name="account_username_text">Damit meldest du dich an, und Freunde finden dich.</string>
+    <string name="gate_banned">Du bist gesperrt</string>
+    <string name="gate_paused">Gleich wieder da</string>
+    <string name="gate_paused_text">Wir arbeiten an der App.</string>
+    <string name="gate_forever">Für immer</string>
+    <string name="gate_why">Warum</string>
+    <string name="gate_until">Bis %1$s</string>
+    <plurals name="gate_days">
+        <item quantity="one">Noch %1$d Tag</item>
+        <item quantity="other">Noch %1$d Tage</item>
+    </plurals>
+    <plurals name="gate_hours">
+        <item quantity="one">Noch %1$d Stunde</item>
+        <item quantity="other">Noch %1$d Stunden</item>
+    </plurals>
 </resources>

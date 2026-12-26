@@ -2,7 +2,6 @@
 # {1} is what stands there, such as a number. ServerWords reads this file; ServerWordsTest checks it.
 # Signing in and your account
 Validation failed = Bitte prüf deine Angaben
-This account is closed = Dieses Konto ist geschlossen
 Too many tries. Wait ten minutes = Zu viele Versuche. Warte zehn Minuten
 Too many requests. Wait a minute = Zu viele Anfragen. Warte eine Minute
 Enough exports for now. Wait ten minutes = Genug Exporte für jetzt. Warte zehn Minuten
@@ -85,6 +84,7 @@ This is your own invite: send it to a friend = Das ist deine eigene Einladung: s
 This invite no longer works. Ask your friend for a new one = Diese Einladung gilt nicht mehr. Bitte um eine neue
 They take no new followers = Diese Person nimmt keine neuen Follower
 Wait for some answers first = Warte erst auf ein paar Antworten
+Pictures are turned off for now = Bilder sind gerade aus
 Comments are turned off for now = Kommentare sind gerade aus
 Write a few words = Schreib ein paar Worte
 Keep it friendly = Bleib freundlich

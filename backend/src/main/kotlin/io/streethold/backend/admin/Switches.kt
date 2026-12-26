@@ -1,21 +1,13 @@
 package io.streethold.backend.admin
 
+import io.streethold.backend.common.ApiException
+import io.streethold.contracts.api.error.ErrorCodes
+import org.springframework.http.HttpStatus
+import io.streethold.contracts.api.admin.Switch
 import jakarta.annotation.PostConstruct
 import java.util.concurrent.ConcurrentHashMap
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Component
-
-/** What an admin can turn on and off while the server runs. */
-enum class Switch {
-    OPEN_SIGN_UP,
-    PLUS_REQUIRED,
-
-    /** Everyone's codes let someone new in, not only the owner's. */
-    ALL_INVITE,
-
-    /** Writing under runs. On unless turned off. */
-    COMMENTS,
-}
 
 /** In memory after the first look: one server. */
 @Component
@@ -30,6 +22,11 @@ class Switches(private val jdbc: JdbcClient) {
 
     /** What an admin chose, or null: then the server's own setting counts. */
     fun of(switch: Switch): Boolean? = set[switch]
+
+    /** Throws while new pictures are turned off. */
+    fun askPictures() {
+        if (of(Switch.PICTURES) == false) throw ApiException(HttpStatus.CONFLICT, ErrorCodes.INVALID_STATE, "Pictures are turned off for now")
+    }
 
     fun turn(switch: Switch, on: Boolean) {
         jdbc.sql("insert into server_switch (name, is_on) values (:n, :on) on conflict (name) do update set is_on = excluded.is_on").param("n", switch.name).param("on", on).update()

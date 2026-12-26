@@ -368,6 +368,15 @@ object TestTags {
     const val RECORD_RISK = "record-risk"
     const val SHARE_HIDE = "share-hide"
 
+    const val OPEN_ADMIN = "open-admin"
+    const val ADMIN_PAGE = "admin-page-"
+    const val ADMIN_SWITCH = "admin-switch-"
+    const val ADMIN_ACTION = "admin-action-"
+    const val ADMIN_SEARCH = "admin-search"
+    const val ADMIN_PERSON = "admin-person"
+    const val ADMIN_FIELD = "admin-field"
+    const val GATE = "gate"
+
     fun tab(label: String) = "tab-$label"
     fun trophy(name: String) = "trophy-$name"
     fun routeRun(id: String) = "route-run-$id"

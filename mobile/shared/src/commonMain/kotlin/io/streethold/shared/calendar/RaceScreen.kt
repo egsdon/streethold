@@ -286,7 +286,7 @@ private fun Course(meters: Int, target: Int, units: UnitSystem) {
 private fun place(s: Split, units: UnitSystem): UiText {
     val unit = if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM
     val whole = (s.meters / unit).roundToInt()
-    return ActivityFormat.distanceUnit(if (s.finish) ActivityFormat.distanceNumber(s.meters, units) else UiText.Number("$whole"), units)
+    return ActivityFormat.distanceUnit(if (s.finish) ActivityFormat.ranNumber(s.meters, units) else UiText.Number("$whole"), units)
 }
 
 /** The mark nearest to [share] of the way across. */

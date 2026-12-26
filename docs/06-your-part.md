@@ -141,7 +141,7 @@ Nothing here is needed for you and your friends.
 - **Garmin's notes:** the device names and "Garmin" beside its data must come back before anyone else connects a Garmin ([04-garmin-integration.md](04-garmin-integration.md) §4.7).
 - **Languages:** someone who grew up with German and someone with Albanian should read the app once.
 - **The stores' questions:** the answers are in [store/listing.md](store/listing.md). Both also ask whether you are a trader in the EU, which you are once you sell Plus there; they then show your address, email and phone number.
-- **Admins:** `ADMIN_EMAILS` in the server's settings; without it, the emails in `ALLOWED_EMAILS`. The panel is at `/admin` on your server's address.
+- **Admins:** `ADMIN_EMAILS` in the server's settings; without it, the emails in `ALLOWED_EMAILS`. The panel is in the app under Settings → Admin, and at `/admin` on your server's address.
 
 ## Optional
 

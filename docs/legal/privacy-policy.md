@@ -40,7 +40,7 @@ In short:
 - **Whoever has a link you invited them with:** your name.
 - **Your crew:** your name and distance of the week.
 - **Runners in your town**, only if you join in: your name with your points, the streets you hold and your times on segments. Streets near where your runs start and end are left out.
-- **Whoever looks after the server** sees accounts in the admin panel (name, email, when you joined and were last here, whether the app is open now, how many activities, your friends and crew, what you connected) what was reported and crash reports, not your routes or health data.
+- **Whoever looks after the server** sees accounts in the admin panel (name, email, when you joined and were last here, whether the app is open now, how many activities, your friends and crew, what you connected, and why and until when you are banned, if you are), comments, what was reported and crash reports, not your routes or health data.
 
 ## 3. Who else gets something
 

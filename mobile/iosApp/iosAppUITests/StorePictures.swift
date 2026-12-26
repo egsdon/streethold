@@ -34,7 +34,7 @@ final class StorePictures: XCTestCase {
         wait("tab-Plan", 60)
         tap("tab-Plan")
         wait("plan-goal-FIVE_K", 60)
-        picture("5-questions")
+        picture("4-questions")
         signOut()
 
         signIn("robin@streethold.test")
@@ -43,24 +43,20 @@ final class StorePictures: XCTestCase {
         wait("calendar-week", 60)
         picture("1-plan")
         tap("tab-Home")
+        wait("activity-card", 30)
+        picture("3-home", after: 8)
         reveal("home-town")
         tap("home-town")
         wait("town-sign", 60)
         // The map with its houses is drawn once.
-        picture("3-town", after: 12)
-        tap("town-sign")
-        wait("street-lamps", 30)
-        picture("4-street", after: 8)
-        tap("back")
+        picture("7-town", after: 12)
         tap("back")
         tap("tab-You")
         wait("you-sky", 30)
-        picture("7-year", after: 5)
+        picture("8-year", after: 5)
         tap("tab-Feed")
-        tap("open-people")
-        wait("friends", 30)
-        picture("8-friends", after: 5)
-        tap("back")
+        wait("activity-card", 30)
+        picture("6-feed", after: 8)
 
         // A real recording: the workflow moves the simulator's place along the streets.
         tap("record")
@@ -76,7 +72,7 @@ final class StorePictures: XCTestCase {
         tap("record-pause")
         tap("record-finish")
         wait("after-run", 60)
-        picture("6-after", after: 12)
+        picture("5-after", after: 12)
     }
 
     // MARK: - Steps

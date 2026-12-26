@@ -26,7 +26,7 @@ Condensed pseudo-DDL: obvious types are omitted, and `fk` means a foreign key wi
 -- ── Identity & profile ─────────────────────────────────────────────
 user_account (
   id uuid pk, email citext unique not null, password_hash text,  -- argon2id
-  status text not null,                -- ACTIVE | DISABLED
+  status text not null,                -- ACTIVE | DISABLED (banned)
   created_at, updated_at
 )
 refresh_token (id uuid pk, user_id fk, token_hash text unique, family_id uuid,
@@ -237,6 +237,7 @@ The connection tables follow the sketch above, with these changes:
 - **`V47__run_feeling.sql`** gives a workout how it felt (`scheduled_workout.feeling`: `EASY`, `RIGHT` or `HARD`; null until said, and only while completed). A plan's purpose and wishes are in its `inputs`.
 - **`V48__whose_run.sql`** adds an index on when a run started, to find the same run in someone else's log.
 - **`V51__comment_likes_replies.sql`** keeps who likes a comment (`comment_cheer`), and for an answer the comment it stands under (`thread_id`, gone with it) and whom it answers (`to_user_id`).
+- **`V52__bans_and_words.sql`** adds to `user_account` until when a banned account is banned (`banned_until`, null for good) and why (`ban_reason`), and keeps what an admin told one person until they close it (`admin_word`).
 
 ## 2.4 Mobile cache (SQLDelight)
 

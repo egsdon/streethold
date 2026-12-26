@@ -1,5 +1,6 @@
 package io.streethold.shared.calendar
 
+import io.streethold.shared.activities.ActivityFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -543,8 +544,8 @@ private fun WeekRow(
     val planned = volumeWords(week.planned, units)
     val value = when {
         draft || week.startsOn > monday -> planned?.let { uiText(Res.string.calendar_about, it) }
-        planned == null -> volumeWords(week.actual, units)
-        week.planned.meters > 0 && (week.actual.meters > 0 || week.actual.complete) -> uiText(Res.string.week_row_of, weekNumber(week.actual.meters.toDouble(), units), planned)
+        planned == null -> ranWords(week.actual, units)
+        week.planned.meters > 0 && (week.actual.meters > 0 || week.actual.complete) -> uiText(Res.string.week_row_of, ActivityFormat.ranNumber(week.actual.meters.toDouble(), units), planned)
         else -> TrainingFormat.volumeTime(week.actual)
     }
     val action = stringResource(if (open) Res.string.plan_hide_week else Res.string.plan_show_week)

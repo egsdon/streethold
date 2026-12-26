@@ -248,8 +248,18 @@ class SmokeTest {
         scrollTo(TestTags.WEIGHT)
         await(hasTestTag(TestTags.WEIGHT) and hasText(weight, substring = true), "the saved weight after signing in again")
 
-        // Delete an account: a new one, so the seeded account is there for the next run.
+        // Someone an admin bans reads why and for how long, and gets no further.
+        ban()
         signOut()
+        signIn("nora@streethold.test")
+        await(hasTestTag(TestTags.GATE), "the page about a ban")
+        await(hasText("5 days left"), "how long the ban lasts")
+        await(hasText("Rude comments"), "why")
+        audit.check("the page about a ban")
+        scrollTo(TestTags.SIGN_OUT)
+        compose.onNodeWithTag(TestTags.SIGN_OUT).performClick()
+
+        // Delete an account: a new one, so the seeded account is there for the next run.
         await(hasTestTag(TestTags.GO_REGISTER), "the sign-in screen")
         compose.onNodeWithTag(TestTags.GO_REGISTER).performScrollTo().performClick()
         await(hasTestTag(TestTags.REGISTER_NAME), "the register screen")
@@ -339,6 +349,40 @@ class SmokeTest {
         scrollTo(TestTags.OPEN_ACCOUNT)
         compose.onNodeWithTag(TestTags.OPEN_ACCOUNT).performClick()
         waitUntilListHolds(TestTags.EXPORT_DATA, "the account page")
+    }
+
+    /** Every page of the admin panel, then five days for Nora. A run before this one may have banned her already. */
+    private fun ban() {
+        compose.onNodeWithTag(TestTags.OPEN_SETTINGS).performClick()
+        waitUntilListHolds(TestTags.OPEN_ADMIN, "the way to the admin panel")
+        compose.onNodeWithTag(TestTags.OPEN_ADMIN).performClick()
+        for (page in listOf("NUMBERS", "REPORTS", "COMMENTS", "CREWS", "CRASHES", "SERVER", "LOG", "PEOPLE")) {
+            waitUntilListHolds(TestTags.ADMIN_PAGE + page, "the admin panel")
+            compose.onNodeWithTag(TestTags.ADMIN_PAGE + page).performClick()
+            awaitGone(hasTestTag(TestTags.ADMIN_PAGE + page), "the panel to go")
+            compose.waitForIdle()
+            audit.check("the admin page $page")
+            if (page != "PEOPLE") compose.onNodeWithTag(TestTags.BACK).performClick()
+        }
+        await(hasTestTag(TestTags.ADMIN_SEARCH), "the people")
+        compose.onNodeWithTag(TestTags.ADMIN_SEARCH).performTextReplacement("nora")
+        Espresso.closeSoftKeyboard()
+        waitFor("Nora alone", TIMEOUT_MS) { compose.onAllNodesWithTag(TestTags.ADMIN_PERSON).fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithTag(TestTags.ADMIN_PERSON).performClick()
+        waitFor("what can be done with Nora", TIMEOUT_MS) { runCatching { scrollTo(TestTags.ADMIN_ACTION + "BAN") }.isSuccess || runCatching { scrollTo(TestTags.ADMIN_ACTION + "LET_IN") }.isSuccess }
+        if (compose.onAllNodesWithTag(TestTags.ADMIN_ACTION + "BAN").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag(TestTags.ADMIN_ACTION + "BAN").performClick()
+            await(hasTestTag(TestTags.ADMIN_FIELD), "the question before a ban")
+            compose.onNode(hasText("5 days")).performClick()
+            compose.onNodeWithTag(TestTags.ADMIN_FIELD).performTextReplacement("Rude comments")
+            Espresso.closeSoftKeyboard()
+            compose.onNodeWithTag(TestTags.PICK_USE).performClick()
+            waitUntilListHolds(TestTags.ADMIN_ACTION + "LET_IN", "the way to lift the ban")
+        }
+        repeat(3) { compose.onNodeWithTag(TestTags.BACK).performClick(); compose.waitForIdle() }
+        waitUntilListHolds(TestTags.SIGN_OUT, "the settings again")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.OPEN_SETTINGS), "your page again")
     }
 
     /** Under your run, in its card: yours is written, changed and deleted, and Return sends. */
@@ -433,9 +477,9 @@ class SmokeTest {
             assertEquals("$what scrolls", 0f, it.config[SemanticsProperties.VerticalScrollAxisRange].maxValue(), 0f)
         }
 
-    private fun signIn() {
+    private fun signIn(email: String = EMAIL) {
         await(hasTestTag(TestTags.EMAIL), "the sign-in screen")
-        compose.onNodeWithTag(TestTags.EMAIL).performTextInput(EMAIL)
+        compose.onNodeWithTag(TestTags.EMAIL).performTextInput(email)
         compose.onNodeWithTag(TestTags.PASSWORD).performTextInput(PASSWORD)
         // On a small screen the keyboard covers the button: close it first, as a user would.
         Espresso.closeSoftKeyboard()

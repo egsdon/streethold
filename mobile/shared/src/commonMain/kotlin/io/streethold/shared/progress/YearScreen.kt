@@ -259,12 +259,12 @@ object YearFormat {
     /** "2026", or "Every year". */
     fun name(year: Int?): UiText = if (year == null) uiText(Res.string.year_every) else UiText.Plain(year.toString())
 
-    /** A year's distance: "1 234 km", to the kilometre once it is a long way; "84.2 km" before. */
+    /** A year's distance: "1 234 km", to the kilometre once it is a long way; "84.20 km" before. */
     fun distance(meters: Double, units: UnitSystem): UiText {
         val per = if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM
         val n = meters / per
         return if (n >= 100) ActivityFormat.distanceUnit(RecoveryFormat.grouped(n.roundToInt()), units)
-        else ActivityFormat.distanceUnit(ActivityFormat.distanceNumber(meters, units), units)
+        else ActivityFormat.distanceUnit(ActivityFormat.ranNumber(meters, units), units)
     }
 
     /** "112 h" once it is many hours; "3 h 20 min" before. */

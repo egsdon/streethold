@@ -51,15 +51,16 @@ internal fun dayGlance(day: CalendarDay, today: LocalDate, units: UnitSystem): D
         states.any { it.second == WorkoutState.SKIPPED } -> DayState.SKIPPED
         else -> DayState.PLANNED
     }
+    val ahead = toDo.any { !it.isStrength }
     val (meters, seconds) = when {
-        toDo.any { !it.isStrength } -> planned(toDo)
+        ahead -> planned(toDo)
         activities.isNotEmpty() -> activities.sumOf { it.distanceM ?: 0.0 } to activities.sumOf { it.movingS ?: it.elapsedS ?: 0.0 }.roundToInt()
         // Done by a run of the day before or after.
         done.isNotEmpty() -> done.sumOf { it.compliance?.distanceMeters ?: 0.0 } to done.sumOf { it.compliance?.durationSeconds ?: 0.0 }.roundToInt()
         else -> planned(day.workouts)
     }
     val value = when {
-        meters > 0 -> ActivityFormat.distanceNumber(meters, units)
+        meters > 0 -> if (ahead || !did) ActivityFormat.distanceNumber(meters, units) else ActivityFormat.ranNumber(meters, units)
         seconds > 0 -> TrainingFormat.hoursMinutesShort(seconds)
         day.date == today && !did && day.workouts.isEmpty() && day.restDay -> uiText(Res.string.home_rest_short)
         else -> null
@@ -74,37 +75,41 @@ private fun planned(workouts: List<PlannedWorkout>): Pair<Double, Int> {
     return (if (meters.any { it == null }) 0.0 else meters.sumOf { it ?: 0.0 }) to counted.sumOf { it.estimate.durationSeconds ?: 0 }
 }
 
-/** "23", "8.4": a week's distance without its unit, whole from ten on. */
+/** "23", "8.4": a week's planned distance without its unit, whole from ten on. */
 internal fun weekNumber(meters: Double, units: UnitSystem): UiText {
     val value = meters / if (units == UnitSystem.IMPERIAL) Units.METERS_PER_MILE else Units.METERS_PER_KM
     return if (value < 10) ActivityFormat.distanceNumber(meters, units) else UiText.Number(value.roundToInt().toString())
 }
 
-/** What a week comes to, as "23 km", or its time when the distance isn't known; null when neither is. */
+/** What was run in a week, as "23.07 km", or its time when the distance isn't known; null when neither is. */
+internal fun ranWords(v: Volume, units: UnitSystem): UiText? =
+    if (v.meters == 0 && !v.complete) TrainingFormat.volumeTime(v) else ActivityFormat.distance(v.meters.toDouble(), units)
+
+/** What a week's plan comes to, as "23 km", or its time when the distance isn't known; null when neither is. */
 internal fun volumeWords(v: Volume, units: UnitSystem): UiText? =
     if (v.meters == 0 && !v.complete) TrainingFormat.volumeTime(v) else ActivityFormat.distanceUnit(weekNumber(v.meters.toDouble(), units), units)
 
 /** Whether the number shown for [v] leaves something out; a time shown for want of any distance doesn't. */
 internal fun leavesOut(v: Volume): Boolean = !v.complete && v.meters > 0
 
-/** The week's running so far and what is still to come: "23 km" and "22 to go"; before its first run only "45 km planned". */
+/** The week's running so far and what is still to come: "23.07 km" and "22 to go"; before its first run only "45 km planned". */
 internal fun thisWeekWords(week: CalendarWeek, today: LocalDate, units: UnitSystem): Pair<UiText?, UiText?> {
     val toDo = week.days.flatMap { it.workouts }.filter { it.definition.sport == Sport.RUNNING && TrainingFormat.state(it, today) == WorkoutState.PLANNED }
     val (meters, seconds) = planned(toDo)
     val left = when {
         meters > 0 -> weekNumber(meters, units)
         seconds > 0 -> TrainingFormat.hoursMinutes(seconds)
-        else -> return volumeWords(week.actual, units) to null
+        else -> return ranWords(week.actual, units) to null
     }
-    if (week.actual.seconds > 0 || week.actual.meters > 0) return volumeWords(week.actual, units) to uiText(Res.string.home_to_go, left)
+    if (week.actual.seconds > 0 || week.actual.meters > 0) return ranWords(week.actual, units) to uiText(Res.string.home_to_go, left)
     return null to uiText(Res.string.home_planned_week, if (meters > 0) ActivityFormat.distanceUnit(left, units) else left)
 }
 
-/** Any week's running against its plan: "23 km", "of 45 planned"; "47 km", "planned" for one still to come. */
+/** Any week's running against its plan: "23.07 km", "of 45 planned"; "47 km", "planned" for one still to come. */
 internal fun weekWords(week: CalendarWeek, today: LocalDate, units: UnitSystem): Pair<UiText?, UiText> {
     val hasPlan = week.planned.seconds > 0 || week.planned.meters > 0
     if (week.startsOn > today) return volumeWords(week.planned, units) to uiText(Res.string.week_planned)
-    val done = volumeWords(week.actual, units)
+    val done = ranWords(week.actual, units)
     if (!hasPlan) {
         return done to uiText(if (week.startsOn.plus(DatePeriod(days = 6)) < today) Res.string.week_ran_past else Res.string.week_ran)
     }

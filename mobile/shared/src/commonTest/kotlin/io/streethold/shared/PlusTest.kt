@@ -1,5 +1,7 @@
 package io.streethold.shared
 
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.news.MessageDto
 import io.streethold.contracts.api.news.NewsDto
@@ -203,6 +205,28 @@ class PlusTest {
         now = null
         news.look()
         assertNull(news.message.value)
+    }
+
+    @Test
+    fun a_word_from_an_admin_is_closed_for_good_and_a_ban_says_how_long() = runTest {
+        val read = mutableListOf<String>()
+        val news = HomeNews(object : NewsRepository {
+            override suspend fun get() = Outcome.Success(NewsDto(word = MessageDto("w", "Keep it friendly"), reports = 2))
+            override suspend fun wordRead(id: String): Outcome<Unit> = Outcome.Success(Unit).also { read += id }
+        }, Kept())
+        news.look()
+        assertEquals("Keep it friendly" to 2, news.word.value?.text to news.reports.value)
+        news.closeWord()
+        news.look()
+        assertNull(news.word.value, "also while the server still says it")
+        assertEquals(listOf("w"), read)
+        news.forget()
+        assertNull(news.reports.value)
+
+        assertEquals("5 days left", banLeft(5.days).english())
+        assertEquals("5 days left", banLeft(4.days + 1.hours).english())
+        assertEquals("24 hours left", banLeft(1.days).english())
+        assertEquals("1 hour left", banLeft((-1).hours).english())
     }
 
     @Test

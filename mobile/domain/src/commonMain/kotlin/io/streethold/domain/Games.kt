@@ -39,6 +39,9 @@ interface PlusRepository {
 interface NewsRepository {
     suspend fun get(): Outcome<NewsDto>
 
+    /** What an admin told you was read. */
+    suspend fun wordRead(id: String): Outcome<Unit> = Outcome.Failure(AppError.NotFound)
+
     /** What others did that concerns you, the newest first. */
     suspend fun notices(): Outcome<NoticesDto> = Outcome.Failure(AppError.NotFound)
 

@@ -66,9 +66,9 @@ internal fun BestEverPart(best: BestEver, rank: BestRank?, units: UnitSystem, on
                     }
                 }
             },
-            { FitRow(stringResource(Res.string.best_longest), remark = Dates.date(best.longestOn, thisYear).resolve(), value = ActivityFormat.distanceShort(best.longestM, units).resolve(), onClick = { onOpenActivity(best.longestId) }) },
-            { FitRow(stringResource(Res.string.best_week), remark = Dates.date(best.week, thisYear).resolve(), value = ActivityFormat.distanceShort(best.weekM, units).resolve()) },
-            { FitRow(stringResource(Res.string.best_total), value = ActivityFormat.distanceShort(best.totalM, units).resolve()) },
+            { FitRow(stringResource(Res.string.best_longest), remark = Dates.date(best.longestOn, thisYear).resolve(), value = ActivityFormat.distance(best.longestM, units)!!.resolve(), onClick = { onOpenActivity(best.longestId) }) },
+            { FitRow(stringResource(Res.string.best_week), remark = Dates.date(best.week, thisYear).resolve(), value = ActivityFormat.distance(best.weekM, units)!!.resolve()) },
+            { FitRow(stringResource(Res.string.best_total), value = ActivityFormat.distance(best.totalM, units)!!.resolve()) },
         ),
         Modifier.testTag(TestTags.BEST_EVER),
     )

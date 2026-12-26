@@ -2114,4 +2114,18 @@
     <string name="friends_accept">Be friends</string>
     <string name="friends_link_text">One friend can join with your link, within 14 days.</string>
     <string name="account_username_text">Sign in with it, and friends find you by it.</string>
+    <string name="gate_banned">You're banned</string>
+    <string name="gate_paused">Back soon</string>
+    <string name="gate_paused_text">We're working on the app.</string>
+    <string name="gate_forever">For good</string>
+    <string name="gate_why">Why</string>
+    <string name="gate_until">Until %1$s</string>
+    <plurals name="gate_days">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="gate_hours">
+        <item quantity="one">%1$d hour left</item>
+        <item quantity="other">%1$d hours left</item>
+    </plurals>
 </resources>

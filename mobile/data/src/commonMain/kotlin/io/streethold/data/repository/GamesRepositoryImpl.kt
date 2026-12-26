@@ -32,6 +32,8 @@ class PlusRepositoryImpl(private val api: FitApi) : PlusRepository {
 class NewsRepositoryImpl(private val api: FitApi) : NewsRepository {
     override suspend fun get() = apiCall { api.news() }
 
+    override suspend fun wordRead(id: String) = apiCall { api.wordRead(id) }
+
     override suspend fun notices() = apiCall { api.notices() }
 
     override suspend fun noticesSeen(until: Instant) = apiCall { api.noticesSeen(until) }

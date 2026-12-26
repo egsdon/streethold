@@ -61,6 +61,7 @@ fun main() {
         "spring.datasource.username" to "postgres",
         "spring.datasource.password" to "postgres",
         "streethold.security.jwt-secret" to jwtSecret,
+        "streethold.security.admin-emails" to UiTestAccount.EMAIL,
         "streethold.storage.local-dir" to Files.createTempDirectory("streethold-uitest-blobs").toString(),
     ) + (if (store) emptyMap() else mapOf("streethold.streets.base-url" to FakeStreets.url)) + if (System.getenv("CODES") == null) emptyMap() else mapOf(
         "streethold.mail.host" to "127.0.0.1",
@@ -118,6 +119,9 @@ fun main() {
         val mila = UUID.fromString(ContractsJson.decodeFromString(TokenResponse.serializer(), answer.body()).userId)
         context.getBean(FriendRepository::class.java).join(userId, mila, kotlin.time.Clock.System.now())
         context.getBean(FriendRuns::class.java).say(mila, UUID.fromString(imported.items.single().activityId!!), "Nice one")
+        // Someone to ban.
+        val nora = register(null, "nora@streethold.test", "Nora")
+        check(nora.statusCode() == 201) { nora.body() }
     }
 
     if (System.getenv("CODES") != null) {

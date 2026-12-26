@@ -116,7 +116,7 @@ class YearMathTest {
     @Test
     fun yearsReadPlainly() {
         assertEquals("1\u202F234 km", YearFormat.distance(1_234_400.0, UnitSystem.METRIC).english())
-        assertEquals("84.2 km", YearFormat.distance(84_200.0, UnitSystem.METRIC).english())
+        assertEquals("84.20 km", YearFormat.distance(84_200.0, UnitSystem.METRIC).english())
         assertEquals("112 h", YearFormat.hours(112 * 3600.0 + 20 * 60).english())
         assertEquals("3 h 20 min", YearFormat.hours(3 * 3600.0 + 20 * 60).english())
         assertEquals("8\u202F400 m", YearFormat.climbed(8_400.0, UnitSystem.METRIC).english())

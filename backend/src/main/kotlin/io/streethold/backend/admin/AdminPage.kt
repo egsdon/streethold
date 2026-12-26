@@ -1,5 +1,6 @@
 package io.streethold.backend.admin
 
+import io.streethold.contracts.api.admin.AdminPaths
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.io.ClassPathResource

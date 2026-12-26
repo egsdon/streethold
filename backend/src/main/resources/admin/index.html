@@ -26,6 +26,7 @@
       <button data-tab="people">People</button>
       <button data-tab="crews">Crews</button>
       <button data-tab="reports">Reports <span id="open-reports" class="count" hidden></span></button>
+      <button data-tab="comments">Comments</button>
       <button data-tab="crashes">Crashes</button>
       <button data-tab="server">Server</button>
       <button data-tab="log">Log</button>
@@ -66,6 +67,7 @@
   <section id="person" hidden></section>
   <section id="crews" hidden><div id="crews-list" class="list"></div></section>
   <section id="reports" hidden><div id="reports-shown" class="chips" role="group" aria-label="Which reports"></div><div id="reports-list" class="list"></div></section>
+  <section id="comments" hidden><div id="comments-list" class="list"></div><button id="comments-more" hidden>Show more</button></section>
   <section id="crashes" hidden><div id="crashes-list" class="list"></div></section>
   <section id="server" hidden></section>
   <section id="log" hidden><div id="log-list" class="card rows"></div><button id="log-more" hidden>Show more</button></section>
@@ -74,6 +76,8 @@
   <h2 id="ask-title"></h2><p id="ask-text"></p>
   <label id="ask-label">Their email address<input id="ask-input" autocomplete="off"></label>
   <label id="ask-days">For how long<select id="ask-length"><option value="30">A month</option><option value="90">Three months</option><option value="365" selected>A year</option><option value="3650">Ten years</option></select></label>
+  <label id="ask-ban">For how long<select id="ask-ban-length"><option value="1">A day</option><option value="3">3 days</option><option value="5">5 days</option><option value="7" selected>A week</option><option value="30">A month</option><option value="365">A year</option><option value="0">For good</option></select></label>
+  <label id="ask-words"><span id="ask-words-label"></span><input id="ask-text-input" autocomplete="off" maxlength="300"></label>
   <div class="actions"><button value="no">Cancel</button><button value="yes" id="ask-yes"></button></div>
 </form></dialog>
 </body>

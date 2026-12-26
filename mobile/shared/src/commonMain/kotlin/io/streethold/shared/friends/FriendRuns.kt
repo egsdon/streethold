@@ -82,7 +82,7 @@ internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, t
             val seconds = run.movingS?.takeIf { it > 0 }
             StatGrid(
                 listOfNotNull(
-                    ActivityFormat.distanceRound(meters, units)?.let { StatValue(it.resolve(), stringResource(Res.string.detail_distance)) },
+                    ActivityFormat.ran(meters, units)?.let { StatValue(it.resolve(), stringResource(Res.string.detail_distance)) },
                     ActivityFormat.duration(seconds)?.let { StatValue(it, stringResource(Res.string.detail_time)) },
                     if (meters == null || seconds == null) null
                     else ActivityFormat.paceOrSpeedNumber(Sport.RUNNING, meters / seconds, units)?.let { StatValue(it.resolve(), ActivityFormat.paceOrSpeedUnit(Sport.RUNNING, units).resolve()) },

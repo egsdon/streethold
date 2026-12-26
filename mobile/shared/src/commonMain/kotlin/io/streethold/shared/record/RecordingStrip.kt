@@ -40,7 +40,7 @@ import androidx.compose.runtime.remember
 internal fun RecordingStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val s by koinInject<RunRecorder>().state.collectAsStateWithLifecycle()
     val units by koinInject<ProfileRepository>().let { repo -> remember(repo) { repo.observe().map { it?.unitSystem ?: UnitSystem.METRIC } } }.collectAsStateWithLifecycle(UnitSystem.METRIC)
-    val distance = if (s.indoor) stringResource(Res.string.treadmill) else ActivityFormat.distanceShort(s.distanceM, units).resolve()
+    val distance = if (s.indoor) stringResource(Res.string.treadmill) else ActivityFormat.distance(s.distanceM, units)!!.resolve()
     Row(
         Modifier.fillMaxWidth().background(FitColors.Accent).clickable(role = Role.Button, onClick = onClick).testTag(TestTags.RECORDING).then(modifier).heightIn(min = 48.dp).padding(horizontal = 22.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,

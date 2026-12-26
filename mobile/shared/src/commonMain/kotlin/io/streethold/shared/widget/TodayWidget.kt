@@ -43,7 +43,7 @@ data class TodayCard(
     val heading: String,
     val title: String,
     val line: String?,
-    /** "23 km"; null without a saved week, or nothing to say. */
+    /** "23.07 km"; null without a saved week, or nothing to say. */
     val week: String?,
     /** "22 to go", "45 km planned". */
     val weekNote: String?,
@@ -107,7 +107,7 @@ class TodayWidget(
             saved.currentPlan == null && next == null -> words(uiText(Res.string.home_no_plan_title)) to null
             else -> words(uiText(if (day?.restDay == true) Res.string.home_rest_day_title else Res.string.home_nothing_today_title)) to nextLine?.let { words(it) }
         }
-        // As on the Today screen: "23 km", "22 to go"; before the first run only "45 km planned".
+        // As on the Today screen: "23.07 km", "22 to go"; before the first run only "45 km planned".
         val (ran, note) = thisWeekWords(week, today, units)
         val progress = if (week.planned.meters > 0) (week.actual.meters.toFloat() / week.planned.meters).coerceIn(0f, 1f) else null
         return TodayCard(heading, title, line, ran?.let { words(it) }, note?.let { words(it) }, progress)

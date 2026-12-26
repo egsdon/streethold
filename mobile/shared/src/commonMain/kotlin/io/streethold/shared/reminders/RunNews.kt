@@ -141,9 +141,9 @@ internal object NewsWords {
         return null
     }
 
-    /** "10.2 km · 52:10 · 5:07 /km". */
+    /** "10.21 km · 52:10 · 5:07 /km". */
     fun line(run: ActivitySummary, units: UnitSystem): UiText = listOfNotNull(
-        run.distanceM?.takeIf { it > 0 }?.let { ActivityFormat.distanceUnit(ActivityFormat.distanceNumber(it, units), units) },
+        run.distanceM?.takeIf { it > 0 }?.let { ActivityFormat.distanceUnit(ActivityFormat.ranNumber(it, units), units) },
         ActivityFormat.duration(run.movingS ?: run.elapsedS)?.let { UiText.Plain(it) },
         ActivityFormat.pace(run.avgSpeedMps, units),
     ).joinedBy()
@@ -167,7 +167,7 @@ internal object NewsWords {
         }
         val meters = last.sumOf { it.distanceM ?: 0.0 }
         val seconds = last.sumOf { it.movingS ?: it.elapsedS ?: 0.0 }.roundToInt()
-        val title = uiText(Res.string.notify_week_title, ActivityFormat.distanceUnit(ActivityFormat.distanceNumber(meters, units), units))
+        val title = uiText(Res.string.notify_week_title, ActivityFormat.distanceUnit(ActivityFormat.ranNumber(meters, units), units))
         val text = listOfNotNull(
             UiText.Counted(Res.plurals.runs_count, last.size),
             seconds.takeIf { it > 0 }?.let { TrainingFormat.hoursMinutes(it) },

@@ -514,7 +514,7 @@ private fun OtherRow(a: ActivitySummary, extra: Boolean, units: UnitSystem, onCl
 internal fun workoutLine(w: PlannedWorkout, units: UnitSystem): UiText {
     val c = w.compliance
     if (c != null) {
-        return ActivityFormat.inTime(c.distanceMeters?.let { ActivityFormat.distanceRound(it, units) }, c.durationSeconds)
+        return ActivityFormat.inTime(ActivityFormat.ran(c.distanceMeters, units), c.durationSeconds)
     }
     if (w.isStrength) return WorkoutWords.line(w, units)
     return listOfNotNull(
@@ -570,12 +570,12 @@ internal fun weekLine(week: CalendarWeek?, monday: LocalDate, today: LocalDate, 
         }
     }
     val byDistance = week.planned.meters > 0 && (week.actual.meters > 0 || week.actual.complete)
-    val done = if (byDistance) weekNumber(week.actual.meters.toDouble(), units) else TrainingFormat.volumeTime(week.actual)
+    val done = if (byDistance) ActivityFormat.ranNumber(week.actual.meters.toDouble(), units) else TrainingFormat.volumeTime(week.actual)
     val of = if (byDistance) planned else TrainingFormat.volumeTime(week.planned)
     return when {
         hasPlan && of != null -> uiText(Res.string.week_row_of, done ?: UiText.Plain("—"), of)
         week.actual.seconds == 0 && week.actual.meters == 0 && week.actual.complete -> uiText(Res.string.calendar_week_no_running)
-        else -> volumeWords(week.actual, units) ?: UiText.Plain("—")
+        else -> ranWords(week.actual, units) ?: UiText.Plain("—")
     }
 }
 

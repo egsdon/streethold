@@ -174,7 +174,7 @@ object TrophyWords {
         if (t.best <= 0.0) return text(t.kind, units)
         val best: UiText = when (t.kind) {
             TrophyKind.NEW_5K, TrophyKind.FIVE_K, TrophyKind.TEN_K, TrophyKind.HALF, TrophyKind.THIRTY_K, TrophyKind.MARATHON, TrophyKind.MONTH_100, TrophyKind.MONTH_200, TrophyKind.YEAR_1000 ->
-                ActivityFormat.distanceRound(t.best, units) ?: return text(t.kind, units)
+                ActivityFormat.ran(t.best, units) ?: return text(t.kind, units)
             TrophyKind.TWO_HOURS -> TrainingFormat.hoursMinutes(t.best.roundToInt())
             TrophyKind.CLIMB -> ActivityFormat.elevation(t.best, units)!!
             TrophyKind.DAYS_7 -> UiText.Counted(Res.plurals.trophy_days_count, t.best.roundToInt())

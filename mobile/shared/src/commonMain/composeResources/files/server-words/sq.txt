@@ -2,7 +2,6 @@
 # {1} is what stands there, such as a number. ServerWords reads this file; ServerWordsTest checks it.
 # Signing in and your account
 Validation failed = Kontrollo të dhënat
-This account is closed = Kjo llogari është mbyllur
 Too many tries. Wait ten minutes = Shumë përpjekje. Prit dhjetë minuta
 Too many requests. Wait a minute = Shumë kërkesa. Prit një minutë
 Enough exports for now. Wait ten minutes = Mjaft eksporte për tani. Prit dhjetë minuta
@@ -85,6 +84,7 @@ This is your own invite: send it to a friend = Kjo është ftesa jote: dërgoja 
 This invite no longer works. Ask your friend for a new one = Kjo ftesë nuk vlen më. Kërkoji shokut një të re
 They take no new followers = Ky person nuk pranon ndjekës të rinj
 Wait for some answers first = Prit më parë disa përgjigje
+Pictures are turned off for now = Fotot janë të mbyllura për tani
 Comments are turned off for now = Komentet janë të mbyllura për tani
 Write a few words = Shkruaj pak fjalë
 Keep it friendly = Shkruaj me mirësjellje

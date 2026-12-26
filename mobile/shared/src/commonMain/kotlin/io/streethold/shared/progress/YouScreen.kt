@@ -271,7 +271,7 @@ private fun Stars(s: YouState, figure: List<RunStar>, over: Dp, onRun: (String) 
         )
         s.sky.longest?.let { star ->
             Text(
-                ActivityFormat.distanceShort(star.meters, s.units).resolve(),
+                ActivityFormat.distance(star.meters, s.units)!!.resolve(),
                 // Over its star and never past the edge.
                 Modifier.layout { words, _ ->
                     val w = words.measure(Constraints())

@@ -28,7 +28,7 @@ internal fun MacrobenchmarkScope.signInIfNeeded() {
     device.findObject(By.res("auth-sign-in")).click()
     // Asked once on each phone, with the phone's own questions over it.
     if (tap("allow-go", TIMEOUT)) repeat(2) { device.wait(Until.findObject(By.res(ALLOW)), TIMEOUT / 5)?.click() }
-    check(device.wait(Until.hasObject(By.res("tab-Town")), TIMEOUT)) { "Not signed in: is the UI test server running?" }
+    check(device.wait(Until.hasObject(By.res("tab-Home")), TIMEOUT)) { "Not signed in: is the UI test server running?" }
 }
 
 /** Your runs, a run's page with its map and charts, and every tab. */

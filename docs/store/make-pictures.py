@@ -20,15 +20,15 @@ SIZES = {"android": (1080, 1920), "iphone": (1320, 2868)}
 PAGES = [
     ("1-plan", "A plan that fits\nyour week"),
     ("2-run", "The road runs\nwith you"),
-    ("3-town", "Run your streets.\nHold your town."),
-    ("4-street", "A lamp for every\nday you ran it"),
-    ("5-questions", "Tell it what\nyou run for"),
-    ("6-after", "Every run,\nas far as you went"),
-    ("7-year", "A year of runs,\na sky of stars"),
-    ("8-friends", "Your friends,\none house"),
+    ("3-home", "Your day\non one page"),
+    ("4-questions", "Tell it what\nyou run for"),
+    ("5-after", "Every run,\nas far as you went"),
+    ("6-feed", "Cheer your\nfriends on"),
+    ("7-town", "Run your streets.\nHold your town."),
+    ("8-year", "A year of runs,\na sky of stars"),
 ]
 # The app's own line about the map's data has faded by the time a picture is taken.
-WITH_MAP = {"3-town", "4-street", "6-after"}
+WITH_MAP = {"3-home", "5-after", "6-feed", "7-town"}
 CREDIT = "© OpenStreetMap contributors"
 WORDS = (255, 244, 235)
 

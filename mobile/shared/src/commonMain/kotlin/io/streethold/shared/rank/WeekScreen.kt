@@ -94,7 +94,7 @@ internal object WeekWords {
     fun change(w: WeekOver, units: UnitSystem): UiText? {
         val by = w.meters - w.before
         if (w.before <= 0 || abs(by) < LEAST_M) return null
-        return uiText(if (by > 0) Res.string.week_more else Res.string.week_less, ActivityFormat.distanceRound(abs(by), units)!!)
+        return uiText(if (by > 0) Res.string.week_more else Res.string.week_less, ActivityFormat.ran(abs(by), units)!!)
     }
 
     private const val LEAST_M = 500.0
@@ -116,7 +116,7 @@ fun WeekScreen(monday: LocalDate, onBack: () -> Unit, onOpenActivity: (String) -
             SkyTop(hills = SkyHills.plain(), room = 132.dp) {
                 week?.let { w ->
                     SkyLineText(Dates.range(w.monday, w.monday.plus(DatePeriod(days = 6))).resolve())
-                    SkyTitle(ActivityFormat.distanceRound(w.meters, units)?.resolve().orEmpty(), style = MaterialTheme.typography.displaySmall)
+                    SkyTitle(ActivityFormat.ran(w.meters, units)?.resolve().orEmpty(), style = MaterialTheme.typography.displaySmall)
                     WeekWords.change(w, units)?.let { SkyLineText(it.resolve()) }
                 }
             }
@@ -151,12 +151,12 @@ fun WeekScreen(monday: LocalDate, onBack: () -> Unit, onOpenActivity: (String) -
         if (w.runs > 1) part(key = "longest", top = 26.dp) {
             RowsCard(
                 listOf {
-                    FitRow(stringResource(Res.string.week_longest), remark = w.longest.name, value = ActivityFormat.distanceRound(w.longest.distanceM, units)?.resolve(), onClick = { onOpenActivity(w.longest.id) })
+                    FitRow(stringResource(Res.string.week_longest), remark = w.longest.name, value = ActivityFormat.ran(w.longest.distanceM, units)?.resolve(), onClick = { onOpenActivity(w.longest.id) })
                 },
             )
         }
         part(key = "share", top = 26.dp) {
-            val text = stringResource(Res.string.week_share, ActivityFormat.distanceRound(w.meters, units)?.resolve().orEmpty(), pluralStringResource(Res.plurals.runs_count, w.runs, w.runs))
+            val text = stringResource(Res.string.week_share, ActivityFormat.ran(w.meters, units)?.resolve().orEmpty(), pluralStringResource(Res.plurals.runs_count, w.runs, w.runs))
             FitPrimaryButton(stringResource(Res.string.share_button), { share(text) }, Modifier.fillMaxWidth())
         }
     }
@@ -164,7 +164,7 @@ fun WeekScreen(monday: LocalDate, onBack: () -> Unit, onOpenActivity: (String) -
 
 @Composable
 private fun dayLine(w: WeekOver, day: Int, units: UnitSystem): String =
-    stringResource(Res.string.week_day, Dates.weekday(DayOfWeek(day + 1)).resolve(), if (w.days[day] > 0) ActivityFormat.distanceRound(w.days[day], units)!!.resolve() else stringResource(Res.string.week_rest))
+    stringResource(Res.string.week_day, Dates.weekday(DayOfWeek(day + 1)).resolve(), if (w.days[day] > 0) ActivityFormat.ran(w.days[day], units)!!.resolve() else stringResource(Res.string.week_rest))
 
 /** On Home from Monday, until it was opened. */
 @Composable
@@ -173,7 +173,7 @@ internal fun WeekOverCard(w: WeekOver, units: UnitSystem, modifier: Modifier = M
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.week_title), style = MaterialTheme.typography.labelLarge, color = FitColors.Muted)
-                Text(listOf(ActivityFormat.distanceRound(w.meters, units)!!, UiText.Plain(pluralStringResource(Res.plurals.runs_count, w.runs, w.runs))).joinedBy(", ").resolve(), style = MaterialTheme.typography.titleLarge)
+                Text(listOf(ActivityFormat.ran(w.meters, units)!!, UiText.Plain(pluralStringResource(Res.plurals.runs_count, w.runs, w.runs))).joinedBy(", ").resolve(), style = MaterialTheme.typography.titleLarge)
             }
             Icon(FitIcons.ChevronRight, null, Modifier.size(20.dp), tint = FitColors.Muted)
         }

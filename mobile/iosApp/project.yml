@@ -35,7 +35,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         # Said by iOS when it asks, the first time a profile picture is taken.
         NSCameraUsageDescription: To take your profile picture.
-        NSLocationWhenInUseUsageDescription: To record your runs.
+        NSLocationWhenInUseUsageDescription: To record your runs and show the weather.
         NSBluetoothAlwaysUsageDescription: To read your heart rate strap.
         NSHealthShareUsageDescription: To show your sleep, heart, steps and weight, and the runs your watch recorded.
         NSHealthUpdateUsageDescription: To save the runs you record here.

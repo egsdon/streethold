@@ -59,7 +59,7 @@ class TodayWidgetTest {
         val c = card(training)
         assertEquals("Today", c.heading)
         assertEquals("Easy run" to "5.4 km, about 30 min", c.title to c.line, "the words of the Today screen")
-        assertEquals("12 km" to "11 to go", c.week to c.weekNote, "two runs of 5.4 km still to do")
+        assertEquals("12.00 km" to "11 to go", c.week to c.weekNote, "two runs of 5.4 km still to do")
         assertEquals(0.4f, c.progress)
     }
 

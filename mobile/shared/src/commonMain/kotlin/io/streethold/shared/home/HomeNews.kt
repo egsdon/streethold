@@ -11,10 +11,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The message for everyone, on Home until it is closed here or taken down, and how many notifications are not seen yet. */
+/** The message for everyone, on Home until it is closed here or taken down, what an admin told this person alone, and how many notifications are not seen yet. */
 class HomeNews(private val repo: NewsRepository, private val settings: ReminderSettings) {
     private val _message = MutableStateFlow<MessageDto?>(null)
     val message: StateFlow<MessageDto?> = _message.asStateFlow()
+    private val _word = MutableStateFlow<MessageDto?>(null)
+    val word: StateFlow<MessageDto?> = _word.asStateFlow()
+    private var read: String? = null
+
+    /** Open reports, for admins; null for everyone else. */
+    private val _reports = MutableStateFlow<Int?>(null)
+    val reports: StateFlow<Int?> = _reports.asStateFlow()
     private val _unread = MutableStateFlow(0)
     val unread: StateFlow<Int> = _unread.asStateFlow()
 
@@ -29,6 +36,8 @@ class HomeNews(private val repo: NewsRepository, private val settings: ReminderS
     suspend fun look() {
         val news = (repo.get() as? Outcome.Success)?.value ?: return
         _message.value = news.message?.takeIf { it.id != settings.messageSeen() }
+        _word.value = news.word?.takeIf { it.id != read }
+        _reports.value = news.reports
         _unread.value = news.unread
     }
 
@@ -39,7 +48,17 @@ class HomeNews(private val repo: NewsRepository, private val settings: ReminderS
 
     fun forget() {
         _message.value = null
+        _word.value = null
+        _reports.value = null
         _unread.value = 0
+    }
+
+    /** The server forgets it too, so that no other phone of theirs shows it again. */
+    suspend fun closeWord() {
+        val id = _word.value?.id ?: return
+        read = id
+        _word.value = null
+        repo.wordRead(id)
     }
 
     fun close() {

@@ -8,6 +8,10 @@ data class NewsDto(
     val message: MessageDto? = null,
     /** Of `GET /notices`, those not seen yet. */
     val unread: Int = 0,
+    /** From an admin to you alone, until `DELETE /news/{id}`. */
+    val word: MessageDto? = null,
+    /** Open reports, for admins; null for everyone else. */
+    val reports: Int? = null,
 ) {
     companion object {
         const val EVERY_S = 60

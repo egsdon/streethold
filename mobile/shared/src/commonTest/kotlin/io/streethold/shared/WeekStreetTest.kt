@@ -78,12 +78,12 @@ class WeekStreetTest {
     @Test
     fun the_title_says_how_much_of_the_week_is_run() {
         fun said(planned: Volume, actual: Volume, today: LocalDate = thursday) = weekLine(week(planned = planned, actual = actual), today, UnitSystem.METRIC)?.english()
-        assertEquals("14 of 34 km this week", said(Volume(9000, 34_000, true), Volume(4000, 14_000, true)))
+        assertEquals("14.00 of 34 km this week", said(Volume(9000, 34_000, true), Volume(4000, 14_000, true)))
         assertEquals("0 of 34 km this week", said(Volume(9000, 34_000, true), Volume(0, 0, true)))
-        assertEquals("14 km this week", said(Volume(0, 0, true), Volume(4000, 14_000, true)))
+        assertEquals("14.00 km this week", said(Volume(0, 0, true), Volume(4000, 14_000, true)))
         assertEquals("34 km planned", said(Volume(9000, 34_000, true), Volume(0, 0, true), LocalDate(2026, 12, 1)))
-        assertEquals("14 of 34 km", said(Volume(9000, 34_000, true), Volume(4000, 14_000, true), on(7)), "a week gone by")
-        assertEquals("14 km", said(Volume(0, 0, true), Volume(4000, 14_000, true), on(7)))
+        assertEquals("14.00 of 34 km", said(Volume(9000, 34_000, true), Volume(4000, 14_000, true), on(7)), "a week gone by")
+        assertEquals("14.00 km", said(Volume(0, 0, true), Volume(4000, 14_000, true), on(7)))
         assertNull(said(Volume(0, 0, true), Volume(0, 0, true)))
     }
 

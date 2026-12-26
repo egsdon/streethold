@@ -1,5 +1,6 @@
 package io.streethold.backend.account
 
+import io.streethold.backend.admin.Switches
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.common.Jpeg
 import io.streethold.backend.common.Uuid7
@@ -27,7 +28,7 @@ import org.springframework.web.multipart.MultipartFile
 
 /** Your profile picture: a small JPEG the app has already cropped, so nothing here has to draw. */
 @Service
-class ProfilePhotos(private val accounts: AccountRepository, private val blobs: BlobStore) {
+class ProfilePhotos(private val accounts: AccountRepository, private val blobs: BlobStore, private val switches: Switches) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     /** The picture's key, whose last part changes with every new picture; null without one. */
@@ -51,6 +52,7 @@ class ProfilePhotos(private val accounts: AccountRepository, private val blobs: 
     }
 
     fun set(userId: UUID, jpeg: ByteArray) {
+        switches.askPictures()
         Jpeg.require(jpeg)
         val before = key(userId)
         val key = "photo/$userId/${Uuid7.next()}.jpg"

@@ -23,11 +23,11 @@ import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 
 /**
- * Who an admin shut out, and which sessions ended. Their access tokens would go on for a few minutes; this ends them at
+ * Whose accounts were deleted, and which sessions ended. For the banned see [Bans]. Their access tokens would go on for a few minutes; this ends them at
  * once, without asking the database on each request. In memory: one server.
  */
 @Component
-class ShutOut(private val jdbc: JdbcClient, private val sessions: RefreshTokenRepository, private val props: SecurityProperties, private val clock: Clock) : OAuth2TokenValidator<Jwt> {
+class ShutOut(private val sessions: RefreshTokenRepository, private val props: SecurityProperties, private val clock: Clock) : OAuth2TokenValidator<Jwt> {
     private val ids: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Sessions that ended, and until when an access token of theirs may still be out there. */
@@ -35,7 +35,6 @@ class ShutOut(private val jdbc: JdbcClient, private val sessions: RefreshTokenRe
 
     @PostConstruct
     fun load() {
-        ids += jdbc.sql("select id from user_account where status = 'DISABLED'").query { rs, _ -> rs.uuid("id").toString() }.list()
         end(sessions.endedSince((clock.instant() - outlives()).toKotlinInstant()))
     }
 
@@ -62,7 +61,7 @@ class ShutOut(private val jdbc: JdbcClient, private val sessions: RefreshTokenRe
     private fun outlives(): Duration = props.accessTokenTtl + Duration.ofMinutes(2)
 
     override fun validate(token: Jwt): OAuth2TokenValidatorResult = when {
-        token.subject in ids -> failure("This account is closed")
+        token.subject in ids -> failure("This account is gone")
         token.getClaimAsString(SESSION)?.let(ended::containsKey) == true -> failure("This session ended")
         else -> OAuth2TokenValidatorResult.success()
     }

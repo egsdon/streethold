@@ -219,11 +219,11 @@ class RunRecorderTest {
         gps.run(100)
         runCurrent()
         val note = gps.held!!
-        assertTrue(note.title.startsWith("0.3 km, 5:") && note.title.endsWith("/km"), note.title)
+        assertTrue(note.title.matches(Regex("0\\.(29|30) km, 5:.*")) && note.title.endsWith("/km"), note.title)
         assertTrue(gps.notes < 60, "not at every step: ${gps.notes}")
         r.pause()
         runCurrent()
-        assertEquals("0.3 km", gps.held!!.title)
+        assertTrue(Regex("0\\.(29|30) km").matches(gps.held!!.title), gps.held!!.title)
         assertTrue(gps.held!!.paused)
     }
 
@@ -231,7 +231,7 @@ class RunRecorderTest {
     fun the_iphones_lock_screen_gets_the_numbers_one_by_one_and_a_clock_that_runs_by_itself() {
         val s = RecordState(phase = RecordPhase.RUNNING, distanceM = 3_420.0, speedMps = 3.0, timerMs = 60_000, runningSince = 1_000_000)
         val lock = runNote(s, UnitSystem.METRIC)
-        assertEquals("3.4 km", lock.distance?.english())
+        assertEquals("3.42 km", lock.distance?.english())
         assertEquals("5:33 /km", lock.pace?.english())
         assertEquals(940_000, lock.fromMs, "a minute before it went on")
         assertEquals(0.42, lock.along!!, 0.001)
@@ -249,11 +249,11 @@ class RunRecorderTest {
         val way = WayState("", 1000.0, alongM = 250.0, next = WayTurn(370.0, Turn.LEFT, "River Road"))
         val s = RecordState(phase = RecordPhase.RUNNING, distanceM = 250.0, speedMps = 3.0, way = way)
         fun note(s: RecordState) = runNote(s, UnitSystem.METRIC).let { Triple(it.title.english(), it.text?.english(), it.left?.english()) }
-        assertEquals(Triple("0.3 km, 5:33 /km", "Left in 120 m, River Road", "750 m left"), note(s))
+        assertEquals(Triple("0.25 km, 5:33 /km", "Left in 120 m, River Road", "750 m left"), note(s))
         assertEquals("Right in 120 m", note(s.copy(way = way.copy(next = WayTurn(370.0, Turn.RIGHT)))).second)
         assertEquals("Straight on", note(s.copy(way = way.copy(next = null))).second)
         assertEquals("Off the route", note(s.copy(way = way.copy(off = true))).second)
-        assertEquals(Triple("0.3 km, 5:33 /km", null, null), note(s.copy(way = null)))
+        assertEquals(Triple("0.25 km, 5:33 /km", null, null), note(s.copy(way = null)))
         assertEquals(null, note(s.copy(way = way.copy(alongM = null))).third)
     }
 

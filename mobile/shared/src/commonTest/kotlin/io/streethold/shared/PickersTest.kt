@@ -159,7 +159,7 @@ class WeekGlanceTest {
         val ran = day(monday).copy(activities = listOf(aRun("a", "2026-12-07T06:00:00Z"), aRun("s", "2026-12-07T17:00:00Z", Sport.STRENGTH)))
         dayGlance(ran, today, UnitSystem.METRIC).let { g ->
             assertEquals(DayState.DONE, g.state)
-            assertEquals("5.6", g.value?.english(), "a week counts running")
+            assertEquals("5.60", g.value?.english(), "a week counts running")
         }
         val planned = day(today).copy(workouts = listOf(workout("w", today)))
         dayGlance(planned, today, UnitSystem.METRIC).let { g ->
@@ -180,17 +180,17 @@ class WeekGlanceTest {
     fun aWeekSaysWhatIsDoneAndWhatIsLeft() {
         val week = week(monday, workout("w", LocalDate(2026, 12, 10))).copy(planned = Volume(12_000, 38_000, true), actual = Volume(7_000, 22_900, true))
         fun words(p: Pair<UiText?, UiText?>) = p.first?.english() to p.second?.english()
-        assertEquals("23 km" to "5.4 to go", words(thisWeekWords(week, today, UnitSystem.METRIC)))
+        assertEquals("22.90 km" to "5.4 to go", words(thisWeekWords(week, today, UnitSystem.METRIC)))
         assertEquals(null to "5.4 km planned", words(thisWeekWords(week.copy(actual = Volume(0, 0, true)), today, UnitSystem.METRIC)), "before the first run")
-        assertEquals("23 km" to null, words(thisWeekWords(week.copy(days = emptyList()), today, UnitSystem.METRIC)), "nothing left to do")
-        assertEquals("23 km" to "of 38 planned", words(weekWords(week, today, UnitSystem.METRIC)))
+        assertEquals("22.90 km" to null, words(thisWeekWords(week.copy(days = emptyList()), today, UnitSystem.METRIC)), "nothing left to do")
+        assertEquals("22.90 km" to "of 38 planned", words(weekWords(week, today, UnitSystem.METRIC)))
         // Without paces a plan is in time, and a distance is not "of" a time.
         val inTime = week.copy(planned = Volume(12_000, 0, false))
-        assertEquals("23 km" to "3 h 20 min planned", words(weekWords(inTime, today, UnitSystem.METRIC)))
+        assertEquals("22.90 km" to "3 h 20 min planned", words(weekWords(inTime, today, UnitSystem.METRIC)))
         assertFalse(leavesOut(inTime.planned))
         assertTrue(leavesOut(Volume(12_000, 5_000, false)))
         assertEquals("38 km" to "planned", words(weekWords(week.copy(startsOn = LocalDate(2026, 12, 14)), today, UnitSystem.METRIC)))
-        assertEquals("23 km" to "run so far", words(weekWords(week(monday).copy(actual = Volume(7_000, 22_900, true)), today, UnitSystem.METRIC)))
+        assertEquals("22.90 km" to "run so far", words(weekWords(week(monday).copy(actual = Volume(7_000, 22_900, true)), today, UnitSystem.METRIC)))
     }
 }
 

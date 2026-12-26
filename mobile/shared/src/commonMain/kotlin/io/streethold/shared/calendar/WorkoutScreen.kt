@@ -407,7 +407,7 @@ private fun LazyListScope.doneParts(w: PlannedWorkout, s: WorkoutUiState, target
             StatCards(
                 listOfNotNull(
                     c.durationSeconds?.let { ActivityFormat.duration(it) }?.let { StatValue(it, stringResource(Res.string.workout_time_small)) },
-                    c.distanceMeters?.let { ActivityFormat.distanceRound(it, s.units) }?.let { StatValue(it.resolve(), stringResource(Res.string.workout_distance_small)) },
+                    ActivityFormat.ran(c.distanceMeters, s.units)?.let { StatValue(it.resolve(), stringResource(Res.string.workout_distance_small)) },
                     c.stepsCompleted?.let { StatValue(stringResource(Res.string.workout_steps_of, it, c.stepsPlanned), stringResource(Res.string.workout_steps_done_small)) },
                 ),
             )

@@ -1,5 +1,6 @@
 package io.streethold.shared.calendar
 
+import io.streethold.shared.activities.ActivityFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -110,7 +111,7 @@ private fun DayWords(d: StreetDay, units: UnitSystem) {
         style = MaterialTheme.typography.labelMedium, color = if (today) FitColors.Accent else FitColors.Muted, maxLines = 1, softWrap = false,
     )
     val value = when (val p = d.plot) {
-        is Plot.Run -> dayNumber(if (p.ranM > 0) p.ranM else p.plannedM ?: 0.0, units)
+        is Plot.Run -> if (p.ranM > 0) ActivityFormat.ranNumber(p.ranM, units).resolve() else dayNumber(p.plannedM ?: 0.0, units)
         Plot.Rest -> stringResource(Res.string.home_rest_short)
         else -> return
     }

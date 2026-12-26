@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -38,6 +38,8 @@ class SkyModel(
     private val activities: ActivityRepository,
     private val clock: Clock = ServerClock,
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    /** Roughly where the phone is, if it may be known: for who has no run with a map yet. */
+    private val rough: (onPlace: (Pair<Double, Double>) -> Unit) -> Unit = {},
     /** Called with each new forecast: the morning reminder tells the best time from it. */
     private val onForecast: suspend () -> Unit = {},
 ) {
@@ -66,14 +68,9 @@ class SkyModel(
     /** Keeps the sky up to the minute, and the weather to the half hour, for as long as someone is looking. */
     suspend fun follow() = coroutineScope {
         launch {
-            activities.observe().map { list -> list.firstNotNullOfOrNull { it.startPlace() } }.filterNotNull().distinctUntilChanged().collect {
-                if (it != settings.place) {
-                    settings.place = it
-                    askedAt = clock.now() - 1.hours
-                    forecastAskedAt = askedAt
-                    update()
-                    updateForecast()
-                }
+            activities.observe().map { list -> list.firstNotNullOfOrNull { it.startPlace() } }.distinctUntilChanged().collect { ran ->
+                if (ran != null) moveTo(ran)
+                else rough { (lat, lon) -> launch { if (activities.observe().first().none { it.startPlace() != null }) moveTo(Place.around(lat, lon)) } }
             }
         }
         launch { activities.observe().collect { _usualHour.value = BestTime.usualHour(it, zone()) } }
@@ -87,6 +84,15 @@ class SkyModel(
             update()
             delay(1.minutes)
         }
+    }
+
+    private suspend fun moveTo(place: Place) {
+        if (place == settings.place) return
+        settings.place = place
+        askedAt = clock.now() - 1.hours
+        forecastAskedAt = askedAt
+        update()
+        updateForecast()
     }
 
     /** Asks for the coming hours again when what is known is an hour old. Also from the check in the background. */

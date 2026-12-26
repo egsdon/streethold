@@ -86,6 +86,8 @@ object ApiPaths {
     const val ME_PLUS = "$BASE/me/plus"
     const val ME_PLUS_GIFTS = "$ME_PLUS/gifts"
     const val NEWS = "$BASE/news"
+    /** `DELETE`: you read what an admin told you. */
+    const val NEWS_WORD = "$NEWS/{id}"
     /** `GET` what others did that concerns you, `PUT` how far you looked. */
     const val NOTICES = "$BASE/notices"
     /** `GET` the ranking of your town's runners, `PUT` to join or leave it. */

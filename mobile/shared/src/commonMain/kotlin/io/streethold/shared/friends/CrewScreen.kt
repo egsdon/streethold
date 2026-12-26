@@ -67,7 +67,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** How far the crew is this week. */
 @Composable
 internal fun crewWords(crew: CrewDto, units: UnitSystem): String {
-    val done = ActivityFormat.distanceShort(crew.doneM, units).resolve()
+    val done = ActivityFormat.distance(crew.doneM, units)!!.resolve()
     return if (crew.doneM >= crew.goalM) stringResource(Res.string.crew_done, done)
     else stringResource(Res.string.crew_of, done, ActivityFormat.distanceRound(crew.goalM, units)?.resolve().orEmpty())
 }
@@ -121,7 +121,7 @@ fun CrewScreen(onBack: () -> Unit) {
                 crew.members.forEach { m ->
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(m.name, Modifier.weight(1f), color = if (m.you) FitColors.Accent else FitColors.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(ActivityFormat.distanceShort(m.doneM, s.units).resolve(), style = MaterialTheme.typography.titleMedium)
+                        Text(ActivityFormat.distance(m.doneM, s.units)!!.resolve(), style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }

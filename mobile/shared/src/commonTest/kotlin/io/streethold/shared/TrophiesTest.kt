@@ -118,7 +118,7 @@ class TrophiesTest {
         val m = UnitSystem.METRIC
         assertEquals("12 Apr", TrophyWords.under(Trophy(TrophyKind.TEN_K, LocalDate(2026, 4, 12), "r"), m, 2026).english())
         assertEquals("12 Apr 2025", TrophyWords.under(Trophy(TrophyKind.TEN_K, LocalDate(2025, 4, 12), "r"), m, 2026).english())
-        assertEquals("Best: 15.2 km", TrophyWords.under(Trophy(TrophyKind.HALF, best = 15_200.0, goal = 21_097.5), m, 2026).english())
+        assertEquals("Best: 15.20 km", TrophyWords.under(Trophy(TrophyKind.HALF, best = 15_200.0, goal = 21_097.5), m, 2026).english())
         assertEquals("Best: 4 days", TrophyWords.under(Trophy(TrophyKind.DAYS_7, best = 4.0, goal = 7.0), m, 2026).english())
         assertEquals("37 runs", TrophyWords.under(Trophy(TrophyKind.RUNS_100, best = 37.0, goal = 100.0), m, 2026).english())
         assertEquals("Best: 1 h 32 min", TrophyWords.under(Trophy(TrophyKind.TWO_HOURS, best = 5520.0, goal = 7200.0), m, 2026).english())
@@ -190,7 +190,7 @@ class TrophiesTest {
         assertEquals("r8", t.of(TrophyKind.EVEREST).runId, "9000 m is past Everest")
         assertEquals(9.0, t.of(TrophyKind.RUNS_10).best)
         assertEquals(90_000.0, t.of(TrophyKind.TOTAL_5000).best)
-        assertEquals("90 km", TrophyWords.under(t.of(TrophyKind.TOTAL_5000), UnitSystem.METRIC, 2026).english())
+        assertEquals("90.00 km", TrophyWords.under(t.of(TrophyKind.TOTAL_5000), UnitSystem.METRIC, 2026).english())
         assertEquals("9 runs", TrophyWords.under(t.of(TrophyKind.RUNS_10), UnitSystem.METRIC, 2026).english())
     }
 

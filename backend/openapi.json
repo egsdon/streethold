@@ -933,6 +933,101 @@
         }
       }
     },
+    "/api/v1/admin/comments": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What people wrote under runs, the newest first",
+        "description": "50 at a time.",
+        "operationId": "adminComments",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "query",
+            "required": false,
+            "description": "Only this account's.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Only those written before this time.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminCommentDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/comments/{id}": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Remove a comment",
+        "description": "With the answers to it.",
+        "operationId": "adminRemoveComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The comment's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/admin/crashes": {
       "get": {
         "tags": [
@@ -1436,7 +1531,7 @@
           "Admin"
         ],
         "summary": "Do something about an account",
-        "description": "The owner's and your own can't be changed. Only the owner changes admins. `DELETE` needs their email in `confirm`; `GIVE_PLUS` lasts `days`.",
+        "description": "The owner's and your own can't be changed. Only the owner changes admins. `DELETE` needs their email in `confirm`; `GIVE_PLUS` and `BAN` last `days`; `BAN`, `BAN_FOREVER`, `RENAME`, `SET_USERNAME` and `TELL` read `text`.",
         "operationId": "adminChange",
         "parameters": [
           {
@@ -4863,6 +4958,44 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/news/{id}": {
+      "delete": {
+        "tags": [
+          "News"
+        ],
+        "summary": "Close what an admin told you",
+        "operationId": "newsRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The `word`'s id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -8409,6 +8542,30 @@
           }
         }
       },
+      "AdminCommentDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "person",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "person": {
+            "$ref": "#/components/schemas/AdminNameDto"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "AdminCrashDto": {
         "type": "object",
         "required": [
@@ -8774,7 +8931,8 @@
           "shutOut",
           "admin",
           "owner",
-          "online"
+          "online",
+          "picture"
         ],
         "properties": {
           "id": {
@@ -8825,6 +8983,28 @@
             "format": "date-time"
           },
           "online": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bannedUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "banReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "picture": {
             "type": "boolean"
           }
         }
@@ -8958,6 +9138,12 @@
           "days": {
             "type": "integer",
             "format": "int32"
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -9056,6 +9242,13 @@
         "properties": {
           "action": {
             "$ref": "#/components/schemas/ReportAction"
+          },
+          "days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -9412,6 +9605,13 @@
             "items": {
               "$ref": "#/components/schemas/FieldError"
             }
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -11984,6 +12184,23 @@
           "unread": {
             "type": "integer",
             "format": "int32"
+          },
+          "word": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reports": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -12190,12 +12407,18 @@
       "PersonAction": {
         "type": "string",
         "enum": [
-          "SHUT_OUT",
+          "BAN",
+          "BAN_FOREVER",
           "LET_IN",
           "SIGN_OUT",
           "GIVE_PLUS",
           "TAKE_PLUS",
           "CLEAR_NAME",
+          "CLEAR_PICTURE",
+          "CLEAR_COMMENTS",
+          "RENAME",
+          "SET_USERNAME",
+          "TELL",
           "MAKE_ADMIN",
           "TAKE_ADMIN",
           "DELETE"
@@ -13661,7 +13884,7 @@
         "enum": [
           "KEEP",
           "REMOVE",
-          "REMOVE_AND_SHUT_OUT"
+          "REMOVE_AND_BAN"
         ]
       },
       "ReportReason": {
@@ -15278,7 +15501,9 @@
           "OPEN_SIGN_UP",
           "PLUS_REQUIRED",
           "ALL_INVITE",
-          "COMMENTS"
+          "COMMENTS",
+          "PICTURES",
+          "PAUSED"
         ]
       },
       "SyncChangeDto": {

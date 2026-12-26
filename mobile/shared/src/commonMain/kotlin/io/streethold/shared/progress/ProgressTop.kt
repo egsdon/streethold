@@ -154,14 +154,14 @@ private fun Distance(s: ProgressState, p: ProgressDto, height: Dp, tabs: @Compos
     Mountain(p.weeks.map { it.meters / 1000 }, FitColors.Accent, DISTANCE_SPAN, height, description) { at ->
         val then = at?.let(p.weeks::getOrNull)
         tabs()
-        RollingText(ActivityFormat.distanceUnit(ActivityFormat.distanceNumber(then?.meters ?: month.meters, s.units), s.units).resolve(), style = MaterialTheme.typography.displayLarge)
+        RollingText(ActivityFormat.distanceUnit(ActivityFormat.ranNumber(then?.meters ?: month.meters, s.units), s.units).resolve(), style = MaterialTheme.typography.displayLarge)
         val more = month.meters - month.before
         SkyLineText(
             when {
                 then != null -> weekOf(then.startsOn)
                 month.before <= 0 -> stringResource(Res.string.progress_month)
                 abs(more) < 100 -> stringResource(Res.string.progress_month_same)
-                else -> stringResource(if (more > 0) Res.string.progress_month_more else Res.string.progress_month_less, ActivityFormat.distanceUnit(ActivityFormat.distanceNumber(abs(more), s.units), s.units).resolve())
+                else -> stringResource(if (more > 0) Res.string.progress_month_more else Res.string.progress_month_less, ActivityFormat.distanceUnit(ActivityFormat.ranNumber(abs(more), s.units), s.units).resolve())
             },
         )
     }

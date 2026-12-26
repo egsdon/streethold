@@ -147,6 +147,23 @@ class SkyTest {
     }
 
     @Test
+    fun `without a run on the map the weather is where the phone is until there is one`() = runTest {
+        val clock = object : Clock { override fun now() = Instant.parse("2026-12-22T20:00:00Z") }
+        val saved = Saved()
+        val service = Service { Weather(it, WeatherKind.CLOUDS, 5.0, clock.now()) }
+        val runs = MutableStateFlow(listOf(run(null)))
+        val model = SkyModel(saved, service, Runs(runs), clock, { TimeZone.UTC }, rough = { it(44.8 to 10.33) })
+        val job = backgroundScope.launchFollow(model)
+        runCurrent()
+        assertEquals(Place(448, 103), saved.place)
+        assertEquals(5.0, model.temperature.value)
+        runs.value = listOf(run(null), run(route))
+        runCurrent()
+        assertEquals(Place(385, -1202), saved.place)
+        job.cancel()
+    }
+
+    @Test
     fun `the forecast is asked for every hour and another hour's sky is only looked at`() = runTest {
         var time = Instant.parse("2026-12-22T20:00:00Z")
         val clock = object : Clock { override fun now() = time }

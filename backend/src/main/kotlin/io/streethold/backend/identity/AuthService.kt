@@ -131,7 +131,7 @@ class AuthService(
         val counted = user?.let { devices.phone(it.id, req.deviceKey) } ?: who
         guesses.mayTry(counted)
         val passwordOk = passwordEncoder.matches(req.password, user?.passwordHash ?: dummyHash)
-        if (user == null || !passwordOk || user.status != "ACTIVE") {
+        if (user == null || !passwordOk) {
             guesses.wrong(counted)
             throw invalidCredentials()
         }
@@ -147,7 +147,7 @@ class AuthService(
         val email = Validation.normalizeEmail(req.email)
         Thread.startVirtualThread {
             try {
-                val user = users.findByEmail(email)?.takeIf { it.status == "ACTIVE" } ?: return@startVirtualThread
+                val user = users.findByEmail(email) ?: return@startVirtualThread
                 // Strangers can use up a day's codes; the owner's phone has as many again.
                 val most = if (devices.phone(user.id, req.deviceKey) != null) 2 * EmailCodes.A_DAY else EmailCodes.A_DAY
                 codes.send(email, CodePurpose.PASSWORD, most)
@@ -165,7 +165,7 @@ class AuthService(
         val email = Validation.normalizeEmail(req.email)
         if (!codes.check(email, CodePurpose.PASSWORD, req.code)) throw wrongCode("code")
         return tx.execute {
-            val user = users.findByEmail(email)?.takeIf { it.status == "ACTIVE" }
+            val user = users.findByEmail(email)
             if (user == null || !codes.use(email, CodePurpose.PASSWORD)) throw wrongCode("code")
             val now = now()
             users.savePassword(user.id, passwordEncoder.encode(req.newPassword)!!, now)
@@ -189,7 +189,7 @@ class AuthService(
             log.warn("Refresh token reuse for user {}; revoked {} tokens in family {}", row.userId, revoked, row.familyId)
             throw invalidRefresh()
         }
-        if (row.expiresAt <= now || users.findById(row.userId)?.status != "ACTIVE") throw invalidRefresh()
+        if (row.expiresAt <= now || users.findById(row.userId) == null) throw invalidRefresh()
         return issueTokens(row.userId, row.familyId, now)
     }
 

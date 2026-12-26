@@ -242,7 +242,7 @@ private fun ChangePassword(form: PasswordForm, vm: MyAccountViewModel) {
 }
 
 @Composable
-private fun ExportAsk(vm: ProfileViewModel) {
+internal fun ExportAsk(vm: ProfileViewModel) {
     AlertDialog(
         onDismissRequest = vm::closeExport,
         containerColor = FitColors.Raised,
@@ -260,7 +260,7 @@ private fun ExportAsk(vm: ProfileViewModel) {
 }
 
 @Composable
-private fun DeleteAccount(d: YourDataState, vm: ProfileViewModel) {
+internal fun DeleteAccount(d: YourDataState, vm: ProfileViewModel) {
     AlertDialog(
         onDismissRequest = vm::closeDelete,
         containerColor = FitColors.Raised,

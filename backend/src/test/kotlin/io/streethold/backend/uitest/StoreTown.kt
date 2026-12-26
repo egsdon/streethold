@@ -74,6 +74,7 @@ class StoreTown(context: ApplicationContext, private val clock: TravelClock) {
         val loops = listOf(4_000, 5_500, 7_000, 8_500, 10_000, 12_000, 14_000, 16_500, 19_000).flatMap { m -> streets.routes(me, m).routes.map { decodePolyline(it.line) to it.meters } }
         fun loop(meters: Double, usual: Boolean) = loops.filter { abs(it.second - meters) < 1_400 }.ifEmpty { listOf(loops.minBy { abs(it.second - meters) }) }.let { if (usual) it.first() else it.random(random) }.first
 
+        val latest = mutableMapOf<UUID, UUID>()
         val planStart = today.minusDays(today.dayOfWeek.value - 1L).minusWeeks(PLAN_WEEKS)
         var day = today.minusDays(WEEKS * 7L - 2)
         while (day < planStart) {
@@ -94,8 +95,9 @@ class StoreTown(context: ApplicationContext, private val clock: TravelClock) {
             if (planned != null && random.nextDouble() < 0.93) {
                 // Streets run on three days a month ago and not since: those are about to go.
                 val old = Duration.between(day.atStartOfDay(), today.atStartOfDay()).toDays() in 26..29
-                val done = run(me, day, loop((planned.estimate.durationSeconds ?: 3_000) * 2.95 + if (old) 2_500 else 0, true), random.nextDouble(2.9, 3.15))
+                latest[me] = run(me, day, loop((planned.estimate.durationSeconds ?: 3_000) * 2.95 + if (old) 2_500 else 0, true), random.nextDouble(2.9, 3.15))
                 // Whatever was run that day was the day's workout.
+                val done = latest[me]
                 val id = UUID.fromString(planned.id)
                 if (workouts.get(me, id).status == ScheduledWorkoutStatus.PLANNED) matching.match(me, id, MatchActivityRequest("$done"))
             }
@@ -105,7 +107,7 @@ class StoreTown(context: ApplicationContext, private val clock: TravelClock) {
             friends.join(me, id, Instant.now().minus(Duration.ofDays(40)).toKotlinInstant())
             shown.share(id, true, true)
             streets.share(id, true)
-            for (ago in 27 downTo 1) if (random.nextDouble() < 0.42) run(id, today.minusDays(ago.toLong()), loop(random.nextDouble(4_000.0, 11_000.0), false), mps * random.nextDouble(0.95, 1.05))
+            for (ago in 27 downTo 1) if (random.nextDouble() < 0.42) latest[id] = run(id, today.minusDays(ago.toLong()), loop(random.nextDouble(4_000.0, 11_000.0), false), mps * random.nextDouble(0.95, 1.05))
         }
         // A round run on six days about a month ago and not since: its streets have lamps to show.
         val round = loops.minBy { abs(it.second - 5_500) }.first
@@ -114,6 +116,12 @@ class StoreTown(context: ApplicationContext, private val clock: TravelClock) {
         shown.share(me, true, true)
         clock.back = Duration.ZERO
         streets.share(me, true)
+        // What they say to each other under their last runs.
+        val (mila, jonas, ines) = others.map { it.first }
+        listOf(mila, jonas, ines).forEach { shown.cheer(it, latest.getValue(me), true) }
+        shown.say(mila, latest.getValue(me), "Strong finish!")
+        listOf(me, jonas).forEach { shown.cheer(it, latest.getValue(mila), true) }
+        shown.say(ines, latest.getValue(mila), "Sunday together?")
         // Ines follows until she is one run away from having one of them, so that one is the first to go.
         val left = TerritoryDto.DAYS - 1 - ago.last().toInt()
         for (day in ago) if (streets.of(me).territory?.loose.orEmpty().none { it.daysLeft == left && it.threat != null }) run(others[2].first, today.minusDays(day), round, 2.8, hour = 7)
