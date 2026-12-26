@@ -111,7 +111,7 @@ class OpenPagesTest : IntegrationTest() {
     }
 
     @Test
-    fun `others see a picture unless it is kept back or they are blocked`() {
+    fun `others see a picture unless they are blocked`() {
         val ana = register(displayName = "Ana")
         val ben = register(displayName = "Ben")
         val token = ana.accessToken
@@ -125,12 +125,10 @@ class OpenPagesTest : IntegrationTest() {
         assertTrue(picture().contentAsByteArray.contentEquals(jpeg))
         assertEquals(person().photo, befriend(ana, ben).runners.first { it.id == ana.userId }.photo)
 
-        perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(Audience.FOLLOWERS, true, photo = false), token))
-        assertNull(person().photo)
-        assertEquals(404, picture().status)
-        // An app that doesn't know the choice leaves it.
-        assertEquals(false, perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(Audience.FOLLOWERS, true), token)).decode<PrivacyDto>().photo)
-        perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(Audience.FOLLOWERS, true, photo = true), token))
+        // Also of an account that shows no more than that, and where it was kept back when that was a choice.
+        perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(Audience.ME, false), token))
+        jdbc.sql("update user_profile set photo_shown = false where user_id = :u").param("u", UUID.fromString(ana.userId)).update()
+        assertNotNull(person().photo)
         assertEquals(200, picture().status)
         perform(post(ApiPaths.SAFETY_BLOCKS, BlockRequest(ben.userId), token))
         assertEquals(404, picture().status)

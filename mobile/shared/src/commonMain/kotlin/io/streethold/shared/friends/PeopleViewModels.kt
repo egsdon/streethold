@@ -25,7 +25,6 @@ data class FindPeopleState(
     val found: List<PersonRowDto>? = null,
     val requests: List<PersonRowDto> = emptyList(),
     val newFollowers: List<PersonRowDto> = emptyList(),
-    val privacy: PrivacyDto? = null,
     val busy: Boolean = false,
     val error: String? = null,
 )
@@ -38,7 +37,6 @@ class FindPeopleViewModel(private val repo: PeopleRepository) : ViewModel() {
 
     fun refresh() {
         viewModelScope.launch { result(repo.requests()) { asking(it) } }
-        viewModelScope.launch { result(repo.privacy()) { copy(privacy = it) } }
         if (_state.value.found != null) look(wait = false)
     }
 
@@ -66,11 +64,6 @@ class FindPeopleViewModel(private val repo: PeopleRepository) : ViewModel() {
     fun answer(id: String, yes: Boolean) = act { result(repo.answer(id, yes)) { asking(it) } }
 
     private fun FindPeopleState.asking(p: PeopleDto) = copy(requests = p.people, newFollowers = p.newFollowers)
-
-    fun findable() {
-        val p = _state.value.privacy ?: return
-        act { result(repo.changePrivacy(p.copy(findable = !p.findable))) { copy(privacy = it) } }
-    }
 
     fun dismissError() = _state.update { it.copy(error = null) }
 

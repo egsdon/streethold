@@ -51,7 +51,7 @@ internal fun MacrobenchmarkScope.everyTab() {
     flingDown()
     device.pressBack()
 
-    for (name in listOf("Feed", "Town", "You", "Plan")) {
+    for (name in listOf("Home", "Town", "You", "Plan")) {
         tab(name)
         device.waitForIdle()
         flingDown()
@@ -79,7 +79,7 @@ internal fun MacrobenchmarkScope.pagesBehind() {
     visit("workout-card", "edit-workout")
     device.findObject(By.res("add-workout"))?.click()
     if (visit("start-intervals", "save-workout")) device.pressBack()
-    // Down each of these pages: the map behind Town, the friends and ranks behind Feed, the charts and the trophies behind You.
+    // Down each of these pages: the map behind Town, the friends and ranks behind Home, the charts and the trophies behind You.
     tab("Town")
     if (device.wait(Until.hasObject(By.res("town-picture")), TIMEOUT / 3)) {
         device.findObject(By.res("town-picture")).click()
@@ -88,7 +88,7 @@ internal fun MacrobenchmarkScope.pagesBehind() {
         visit("open-streets", "streets-map")
         device.pressBack()
     }
-    tab("Feed")
+    tab("Home")
     flingDown()
     device.findObject(By.res("open-people"))?.click()
     visit("open-rank", "rank-next")

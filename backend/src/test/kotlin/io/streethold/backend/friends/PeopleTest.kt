@@ -37,7 +37,7 @@ class PeopleTest : IntegrationTest() {
     private fun follow(who: TokenResponse, id: String) = perform(putAction(ApiPaths.personFollow(id), who.accessToken)).decode<PersonDto>()
     private fun requests(who: TokenResponse) = perform(get(ApiPaths.PEOPLE_REQUESTS, who.accessToken)).decode<PeopleDto>().people
     private fun accept(who: TokenResponse, id: String) = assertEquals(200, perform(putAction(ApiPaths.peopleRequest(id), who.accessToken)).response.status)
-    private fun privacy(who: TokenResponse, runs: Audience, findable: Boolean = true, follow: FollowRule? = null) = perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(runs, findable, follow = follow), who.accessToken)).decode<PrivacyDto>()
+    private fun privacy(who: TokenResponse, runs: Audience, follow: FollowRule? = null) = perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(runs, follow = follow), who.accessToken)).decode<PrivacyDto>()
     private fun friends(who: TokenResponse) = perform(get(ApiPaths.FRIENDS, who.accessToken)).decode<FriendsDto>()
     private fun run(who: TokenResponse) = importFit(who.accessToken, FitFixtures.activity(FitFixtures.Spec(start = Instant.now().minus(3, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS))))
 
@@ -51,8 +51,9 @@ class PeopleTest : IntegrationTest() {
         assertEquals(emptyList(), find(me, "z"), "too little to go by")
         assertEquals(emptyList(), find(me, "%%"))
         assertEquals(emptyList(), find(me, "quarrel"), "not oneself")
-        privacy(her, Audience.FOLLOWERS, findable = false)
-        assertEquals(emptyList(), find(me, "zoe"))
+        // A private account too; it isn't a choice, whatever an older app says.
+        assertTrue(perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(Audience.ME, findable = false, follow = FollowRule.ASK), her.accessToken)).decode<PrivacyDto>().findable)
+        assertEquals(listOf(her.userId), find(me, "zoe").map { it.id })
     }
 
     @Test

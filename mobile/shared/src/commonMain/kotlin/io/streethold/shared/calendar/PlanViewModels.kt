@@ -1,52 +1,56 @@
 package io.streethold.shared.calendar
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.plan.HeartRateZoneDto
 import io.streethold.contracts.api.plan.PlanEffort
 import io.streethold.contracts.api.plan.PlanFocus
 import io.streethold.contracts.api.plan.PlanLengthDto
+import io.streethold.contracts.api.plan.PlanPacesDto
+import io.streethold.contracts.api.plan.PlanStatus
 import io.streethold.contracts.api.plan.PlanWeakSpot
 import io.streethold.contracts.api.plan.PlanWishesDto
 import io.streethold.contracts.api.plan.ReshapePlanRequest
 import io.streethold.contracts.api.plan.RunningHabitsDto
 import io.streethold.contracts.api.plan.RunningZonesDto
 import io.streethold.contracts.api.plan.TimeAway
-import io.streethold.contracts.api.progress.ProgressDto
-import io.streethold.domain.ProgressRepository
-import io.streethold.domain.ServerClock
-import io.streethold.shared.Dates
-import io.streethold.shared.resources.advice_done
-import io.streethold.shared.resources.plan_changed_from
-import io.streethold.shared.resources.plan_enter_usual
-import io.streethold.shared.resources.plan_long_on_rest
-import io.streethold.shared.resources.plan_pick_away
-import io.streethold.shared.resources.plan_rest_too_many
-import kotlin.math.roundToInt
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import io.streethold.contracts.api.plan.PlanPacesDto
-import io.streethold.contracts.api.plan.PlanStatus
 import io.streethold.contracts.api.plan.TrainingGoal
 import io.streethold.contracts.api.profile.UnitSystem
+import io.streethold.contracts.api.progress.ProgressDto
+import io.streethold.domain.ActivityRepository
 import io.streethold.domain.AppError
 import io.streethold.domain.Outcome
 import io.streethold.domain.Plan
 import io.streethold.domain.PlanDraftInput
 import io.streethold.domain.PlanSummary
 import io.streethold.domain.ProfileRepository
+import io.streethold.domain.ProgressRepository
+import io.streethold.domain.ServerClock
 import io.streethold.domain.TrainingRepository
 import io.streethold.domain.userMessage
+import io.streethold.shared.Dates
 import io.streethold.shared.UiText
 import io.streethold.shared.resources.Res
+import io.streethold.shared.resources.advice_done
+import io.streethold.shared.resources.plan_changed_from
 import io.streethold.shared.resources.plan_check_fields
 import io.streethold.shared.resources.plan_choose_race_date
 import io.streethold.shared.resources.plan_enter_minutes
 import io.streethold.shared.resources.plan_enter_target_time
+import io.streethold.shared.resources.plan_enter_usual
 import io.streethold.shared.resources.plan_enter_weeks
+import io.streethold.shared.resources.plan_long_on_rest
 import io.streethold.shared.resources.plan_paces_order
 import io.streethold.shared.resources.plan_paused
+import io.streethold.shared.resources.plan_pick_away
+import io.streethold.shared.resources.plan_rest_too_many
 import io.streethold.shared.resources.plan_resumed
 import io.streethold.shared.resources.plan_stopped
+import io.streethold.shared.trophies.TrophyMath
 import io.streethold.shared.uiText
+import kotlin.math.roundToInt
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,7 +64,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
-import kotlin.time.Clock
 
 data class PlanUiState(
     val today: LocalDate,
@@ -332,6 +335,8 @@ data class PlanFormState(
     /** The draft just created, to open. */
     val createdPlanId: String? = null,
     val units: UnitSystem = UnitSystem.METRIC,
+    /** A first 5K is behind you. */
+    val ranFiveK: Boolean = false,
     /** Garmin's predicted times as you copied them, race distance in meters to seconds: where a target starts. */
     val garminTimes: Map<Int, Int> = emptyMap(),
     /** How long this race and target take by your recent runs; null until the server has said. */
@@ -405,6 +410,7 @@ class PlanDraftViewModel(
     private val training: TrainingRepository,
     profiles: ProfileRepository,
     progress: ProgressRepository? = null,
+    activities: ActivityRepository? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(PlanFormState())
     val state: StateFlow<PlanFormState> = _state.asStateFlow()
@@ -431,6 +437,9 @@ class PlanDraftViewModel(
                 // Without an answer the calendar opens where it can; nothing else waits for it.
                 (training.planLength(goal, target) as? Outcome.Success)?.let { l -> _state.update { it.copy(length = l.value) } }
             }
+        }
+        if (activities != null) viewModelScope.launch {
+            activities.observe(Sport.RUNNING).map(TrophyMath::ranFiveK).distinctUntilChanged().collect { ran -> _state.update { it.copy(ranFiveK = ran) } }
         }
         viewModelScope.launch { (training.runningZones() as? Outcome.Success)?.let { known(it.value) } }
         if (progress != null) {

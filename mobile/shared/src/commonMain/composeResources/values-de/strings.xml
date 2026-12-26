@@ -1383,7 +1383,8 @@
     <string name="friends_share_race_text">Sie sehen den Weg, aber nicht nahe Start und Ziel</string>
     <string name="friends_say">Kommentieren</string>
     <string name="friends_say_send">Senden</string>
-    <string name="friends_unsay">Kommentar entfernen</string>
+    <string name="friends_say_edit">Kommentar bearbeiten</string>
+    <string name="friends_said_less">Weniger zeigen</string>
     <string name="friends_comments">Kommentare</string>
     <string name="friends_said_all">Alle %1$d Kommentare</string>
     <string name="friends_race">Antreten</string>
@@ -1552,7 +1553,6 @@
     <string name="privacy_private_text">Nur Follower, die du zulässt, sehen dein Profil.</string>
     <string name="privacy_public_text">Alle können dir folgen und dein Profil sehen.</string>
     <string name="privacy_runs">Andere sehen meine Läufe</string>
-    <string name="privacy_findable">Man kann mich nach Namen oder Benutzernamen finden</string>
     <string name="add_title">Von Hand eintragen</string>
     <string name="add_gym">Kraft</string>
     <string name="add_day">Tag</string>
@@ -1616,9 +1616,7 @@
     <string name="follow_asks">%1$s möchte dir folgen</string>
     <string name="notify_follows">Leute</string>
     <string name="notify_follows_text">Wenn dir jemand folgt, dein Lauf gefällt oder jemand kommentiert</string>
-    <string name="notify_follows_name">Likes, Kommentare und Follower melden</string>
     <string name="friends_share_link">Lauf gegen mich auf Streethold: %1$s</string>
-    <string name="privacy_photo">Andere sehen mein Bild</string>
     <string name="privacy_map">Follower sehen die Karte meiner Läufe</string>
     <string name="week_title">Deine letzte Woche</string>
     <string name="week_more">%1$s mehr als die Woche davor</string>

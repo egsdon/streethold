@@ -48,7 +48,6 @@ import io.streethold.shared.gym.GymDrafts
 import io.streethold.shared.gym.GymEditViewModel
 import io.streethold.shared.health.HealthBook
 import io.streethold.shared.health.HealthViewModel
-import io.streethold.shared.home.FirstTab
 import io.streethold.shared.home.HomeNews
 import io.streethold.shared.home.HomeViewModel
 import io.streethold.shared.home.YearSeen
@@ -119,7 +118,6 @@ val sharedModule = module {
     viewModel { FriendsViewModel(get(), get(), get(), get(), ranks = get()) }
     single { PlusBook(get(), getOrNull(), get(), onTrial = { get<MorningReminders>().refreshQuietly() }) }
     single { HomeNews(get(), get()) }
-    single { FirstTab(get()) }
     viewModel { PlusViewModel(get(), getOrNull()) }
     viewModelOf(::ProfileViewModel)
     viewModelOf(::MyAccountViewModel)
@@ -150,13 +148,13 @@ val sharedModule = module {
     single { GymDrafts() }
     viewModel { (id: String) -> GymEditViewModel(id, get(), get(), get(), get()) }
     viewModelOf(::AdviceViewModel)
-    viewModel { CalendarViewModel(get(), get(), reminders = get(), widgets = getOrNull()) }
+    viewModel { CalendarViewModel(get(), get(), reminders = get(), widgets = getOrNull(), activities = get()) }
     // The platform gives the Notifier (see initKoin's callers). Made at start, so signing out clears the reminders,
     // and the home screen widget stops showing that account's day. Widgets are Android's only, for now.
     single(createdAtStart = true) {
         MorningReminders(get(), get(), get(), get(), activities = get(), sky = get()).also { r ->
             val widgets = getOrNull<HomeWidgets>()
-            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RunArrivals>().forget(); get<NoticeNews>().forget(); get<HomeNews>().forget(); get<FirstTab>().forget(); get<HealthBook>().leave(); get<PeoplePhotos>().forget(); get<WeekBook>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
+            get<SessionManager>().onSignOut { r.clear(); get<RunRecorder>().leave(); get<RunNews>().forget(); get<RunArrivals>().forget(); get<NoticeNews>().forget(); get<HomeNews>().forget(); get<HealthBook>().leave(); get<PeoplePhotos>().forget(); get<WeekBook>().forget(); get<PlusBook>().forget(); get<StreetNews>().forget(); get<GymDrafts>().forget(); get<TrophyBook>().forget(); get<RankBook>().forget(); get<YearSeen>().see(null); get<WelcomeBook>().expect(false); get<TermsBook>().forget(); get<SkyModel>().forget(); get<RunPhotos>().forget(); widgets?.update() }
         }
     }
     single { RunNews(get(), get(), get(), training = get(), profiles = get()) }
@@ -199,7 +197,7 @@ val sharedModule = module {
     viewModel { (id: String) -> PlanViewModel(id, get(), get()) }
     viewModel { (id: String) -> RaceViewModel(id, get(), get(), get(), get(), letters = get()) }
     viewModelOf(::PlansViewModel)
-    viewModel { PlanDraftViewModel(get(), get(), get()) }
+    viewModel { PlanDraftViewModel(get(), get(), get(), get()) }
 }
 
 /** Called once per process: from Application.onCreate on Android, from MainViewController on iOS. */

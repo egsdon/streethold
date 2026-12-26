@@ -917,6 +917,16 @@ class PlanViewModelsTest {
     }
 
     @Test
+    fun aFirstFiveKIsOfferedUntilOneWasRun() = runTest {
+        val runs = FakeActivities(aRun("short", "2026-12-20T07:00:00Z").copy(distanceM = 4_900.0), aRun("ride", "2026-12-21T07:00:00Z", Sport.CYCLING).copy(distanceM = 20_000.0))
+        val plan = CalendarViewModel(FakeTraining(), FakeProfiles(), FixedClock, activities = runs)
+        val builder = PlanDraftViewModel(FakeTraining(), FakeProfiles(), activities = runs)
+        assertFalse(plan.state.value.ranFiveK || builder.state.value.ranFiveK)
+        runs.cache.value += aRun("five", "2026-12-22T07:00:00Z").copy(distanceM = 4_980.0)
+        assertTrue(plan.state.value.ranFiveK && builder.state.value.ranFiveK, "a watch measures a little short")
+    }
+
+    @Test
     fun aFirstFiveKAsksOnlyForItsDaysAndSendsNoPaces() = runTest {
         val training = FakeTraining()
         val vm = PlanDraftViewModel(training, FakeProfiles(restDays = setOf(1, 7)))

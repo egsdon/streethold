@@ -73,7 +73,6 @@ import io.streethold.designsystem.MessageBanner
 import io.streethold.designsystem.PickField
 import io.streethold.designsystem.RoundButton
 import io.streethold.designsystem.RowsCard
-import io.streethold.designsystem.SectionTitle
 import io.streethold.designsystem.SkyDot
 import io.streethold.designsystem.SmallNote
 import io.streethold.designsystem.TileGrid
@@ -208,6 +207,8 @@ import io.streethold.shared.resources.wheel_seconds
 import io.streethold.shared.ui.PageTitle
 import io.streethold.shared.ui.SkyTop
 import io.streethold.shared.ui.TestTags
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -217,8 +218,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 private enum class PlanChoice { RACE_DAY, START_DAY, TARGET, WEEKLY, LONGEST, USUAL }
 
@@ -365,14 +364,14 @@ private fun StepBar(at: Int, steps: Int) {
 
 @Composable
 private fun GoalStep(s: PlanFormState, vm: PlanDraftViewModel, errors: Map<String, String>) {
-    GoalTiles(PlanAim(s.goal, s.focus), s.units) { vm.pickGoal(it.goal, it.focus) }
+    GoalTiles(PlanAim(s.goal, s.focus), s.units, s.ranFiveK) { vm.pickGoal(it.goal, it.focus) }
     listOf("goal", "focus").forEach { f -> errors[f]?.let { FieldError(it) } }
 }
 
 /** What a plan can be for: a race, or a purpose without one. */
 @Composable
-internal fun GoalTiles(picked: PlanAim, units: UnitSystem, onPick: (PlanAim) -> Unit) {
-    GoalTile(
+internal fun GoalTiles(picked: PlanAim, units: UnitSystem, /** No first one is left. */ ranFiveK: Boolean, onPick: (PlanAim) -> Unit) {
+    if (!ranFiveK || picked.goal == TrainingGoal.FIRST_FIVE_K) GoalTile(
         stringResource(Res.string.goal_first_5k), stringResource(Res.string.plan_goal_first_text), picked.goal == TrainingGoal.FIRST_FIVE_K,
         Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag(TestTags.planGoal(TrainingGoal.FIRST_FIVE_K.name)),
     ) { onPick(PlanAim(TrainingGoal.FIRST_FIVE_K)) }

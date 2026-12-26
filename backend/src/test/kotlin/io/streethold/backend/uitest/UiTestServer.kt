@@ -1,21 +1,19 @@
 package io.streethold.backend.uitest
 
-import io.streethold.backend.account.AccountService
-import io.streethold.backend.streets.FakeStreets
-import io.streethold.contracts.api.account.Terms
 import io.streethold.backend.FakeSmtp
 import io.streethold.backend.StreetholdApplication
+import io.streethold.backend.account.AccountService
 import io.streethold.backend.activity.ActivityImportService
 import io.streethold.backend.activity.FitFixtures
+import io.streethold.backend.friends.FriendRepository
+import io.streethold.backend.friends.FriendRuns
+import io.streethold.backend.streets.FakeStreets
 import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.ContractsJson
+import io.streethold.contracts.api.account.Terms
 import io.streethold.contracts.api.auth.RegisterRequest
 import io.streethold.contracts.api.auth.TokenResponse
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
-import org.springframework.beans.factory.config.BeanDefinitionCustomizer
-import org.springframework.boot.builder.SpringApplicationBuilder
-import org.springframework.boot.web.server.context.WebServerApplicationContext
-import org.springframework.context.support.GenericApplicationContext
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -28,6 +26,10 @@ import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.UUID
 import java.util.function.Supplier
+import org.springframework.beans.factory.config.BeanDefinitionCustomizer
+import org.springframework.boot.builder.SpringApplicationBuilder
+import org.springframework.boot.web.server.context.WebServerApplicationContext
+import org.springframework.context.support.GenericApplicationContext
 
 /**
  * The backend the UI smoke tests sign in to: the real application on a throwaway embedded PostgreSQL,
@@ -108,6 +110,15 @@ fun main() {
     // Two days ago, so the list shows it as a recent run whatever day the tests run.
     val run = FitFixtures.intervalRun(start = Instant.now().minus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS))
     val imported = context.getBean(ActivityImportService::class.java).import(userId, "interval-run.fit", run)
+
+    // A friend who wrote under it.
+    if (System.getenv("CODES") == null) {
+        val answer = register(null, "mila@streethold.test", "Mila")
+        check(answer.statusCode() == 201) { answer.body() }
+        val mila = UUID.fromString(ContractsJson.decodeFromString(TokenResponse.serializer(), answer.body()).userId)
+        context.getBean(FriendRepository::class.java).join(userId, mila, kotlin.time.Clock.System.now())
+        context.getBean(FriendRuns::class.java).say(mila, UUID.fromString(imported.items.single().activityId!!), "Nice one")
+    }
 
     if (System.getenv("CODES") != null) {
         Thread.ofVirtual().start {

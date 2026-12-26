@@ -1,6 +1,6 @@
 # Terms of use
 
-*Version 5, 25 December 2026*
+*Version 6, 26 December 2026*
 
 These terms are between you and {{name}} ("we"), who run this Streethold server. By agreeing in the app you accept them. The [privacy policy](/legal/privacy) says what happens with your data.
 

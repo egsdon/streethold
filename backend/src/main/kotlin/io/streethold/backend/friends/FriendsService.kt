@@ -67,9 +67,9 @@ class FriendRepository(private val jdbc: JdbcClient) {
         "select p.user_id, p.display_name from friendship f join user_profile p on p.user_id = f.friend_id where f.user_id = :u order by p.user_id",
     ).param("u", userId).query { rs, _ -> rs.uuid("user_id") to rs.getString("display_name") }.list()
 
-    /** What names the pictures of those who show theirs. */
+    /** What names the pictures of those who have one. */
     fun photos(of: List<UUID>): Map<UUID, String> =
-        jdbc.sql("select p.user_id, a.photo_key from user_profile p join user_account a on a.id = p.user_id where p.user_id in (:of) and p.photo_shown and a.photo_key is not null")
+        jdbc.sql("select p.user_id, a.photo_key from user_profile p join user_account a on a.id = p.user_id where p.user_id in (:of) and a.photo_key is not null")
             .param("of", of).query { rs, _ -> rs.uuid("user_id") to ProfilePhotos.tag(rs.getString("photo_key")) }.list().toMap()
 
     fun name(userId: UUID): String =
@@ -254,6 +254,9 @@ class FriendsController(
 
     @PostMapping(ApiPaths.FRIENDS_RUN_COMMENTS)
     fun say(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CommentRequest): FriendsDto = after(jwt) { runs.say(it, id, request.text) }
+
+    @PutMapping(ApiPaths.FRIENDS_COMMENT)
+    fun resay(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CommentRequest): FriendsDto = after(jwt) { runs.resay(it, id, request.text) }
 
     @DeleteMapping(ApiPaths.FRIENDS_COMMENT)
     fun unsay(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): FriendsDto = after(jwt) { runs.unsay(it, id) }

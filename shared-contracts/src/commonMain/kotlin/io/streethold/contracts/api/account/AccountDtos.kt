@@ -190,8 +190,6 @@ data class ExportedSocialDto(
     val runsSeenBy: String? = null,
     /** Who may follow you. */
     val followedBy: String? = null,
-    val findable: Boolean = false,
-    val photoShown: Boolean = false,
     /** Whether followers also see where your runs went, without the ends. */
     val mapShown: Boolean = false,
     /** What was won in which season. */

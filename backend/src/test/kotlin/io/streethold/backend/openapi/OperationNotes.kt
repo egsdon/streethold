@@ -579,6 +579,11 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
         description = "Under a friend's shared run, or your own. At most 140 characters. Only the runner, you and your own friends are shown to you.",
         params = mapOf("id" to ParamNote("The run's id.")),
     ),
+    "friendsResay" to OperationNotes(
+        summary = "Change your comment",
+        description = "Only your own. It keeps its place and time.",
+        params = mapOf("id" to ParamNote("The comment's id.")),
+    ),
     "friendsUnsay" to OperationNotes(
         summary = "Take a comment away",
         description = "Your own, or anyone's under your own run.",

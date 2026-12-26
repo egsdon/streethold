@@ -77,7 +77,7 @@ class ProfilePhotos(private val accounts: AccountRepository, private val blobs: 
         fun tag(key: String) = key.substringAfterLast('/').removeSuffix(".jpg")
 
         /** The key of the picture of profile p, where others may see it. */
-        const val SHOWN = "(select x.photo_key from user_account x where x.id = p.user_id and p.photo_shown) as photo_key"
+        const val SHOWN = "(select x.photo_key from user_account x where x.id = p.user_id) as photo_key"
     }
 }
 

@@ -63,8 +63,8 @@ final class SmokeUITests: XCTestCase {
         tap(allow)
         for title in ["Allow While Using App", "Allow"] { answer(title, within: 20) }
 
-        // The app opens on its first tab: no plan yet, so it is Home, with the way to start one.
-        waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan on Plan", timeout: firstSignInTimeout, audit: true)
+        // The app opens on Home, with the seeded run.
+        waitFor(tagged("activity-card"), "the seeded run on Home", timeout: firstSignInTimeout, audit: true)
 
         // Town: the seeded run was two days ago, so today's card offers a plan.
         openTab("tab-Town")
@@ -94,7 +94,7 @@ final class SmokeUITests: XCTestCase {
 
         // Plan: no plan yet, so the page for starting one.
         openTab("tab-Plan")
-        waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan again")
+        waitFor(tagged("plan-goal-FIVE_K"), "the start of a plan on Plan", audit: true)
 
         // A workout of your own: started from a kind, named, then shown on its own page.
         tap(tagged("add-workout"))

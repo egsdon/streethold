@@ -21,6 +21,8 @@ interface FriendsRepository {
 
     /** A few words under a run. */
     suspend fun say(runId: String, text: String): Outcome<FriendsDto>
+    /** Your own, in other words. */
+    suspend fun resay(commentId: String, text: String): Outcome<FriendsDto>
     suspend fun unsay(commentId: String): Outcome<FriendsDto>
 
     /** A friend's run to race. */

@@ -1592,7 +1592,8 @@
     <string name="friends_share_race_text">They see the way, but not near where it starts or ends</string>
     <string name="friends_say">Comment</string>
     <string name="friends_say_send">Send</string>
-    <string name="friends_unsay">Remove the comment</string>
+    <string name="friends_say_edit">Edit comment</string>
+    <string name="friends_said_less">Show less</string>
     <string name="friends_comments">Comments</string>
     <!-- "Ana: Nice one" -->
     <string name="friends_said">%1$s: %2$s</string>
@@ -1686,7 +1687,6 @@
     <string name="plus_give_text">It's free, and you can give one a month.</string>
     <string name="plus_give_ok">Give it</string>
     <string name="plus_given">%1$s has Plus for a month.</string>
-    <string name="tab_feed">Feed</string>
     <string name="feed_alone">Their runs show up here</string>
     <string name="plus_unlock">Unlock with Plus</string>
     <string name="rank_yours">Your rank</string>
@@ -1782,7 +1782,6 @@
     <string name="privacy_private_text">Only followers you let in see your profile.</string>
     <string name="privacy_public_text">Anyone can follow you and see your profile.</string>
     <string name="privacy_runs">Others see my runs</string>
-    <string name="privacy_findable">People can find me by name or username</string>
     <string name="add_title">Add by hand</string>
     <string name="add_gym">Gym</string>
     <string name="add_day">Day</string>
@@ -1848,9 +1847,7 @@
     <string name="follow_asks">%1$s wants to follow you</string>
     <string name="notify_follows">People</string>
     <string name="notify_follows_text">When someone follows you, likes your run or comments</string>
-    <string name="notify_follows_name">Tell me about likes, comments and followers</string>
     <string name="friends_share_link">Run against me on Streethold: %1$s</string>
-    <string name="privacy_photo">Others see my picture</string>
     <string name="privacy_map">Followers see the map of my runs</string>
 
     <!-- A week looked back at -->

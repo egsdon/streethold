@@ -23,7 +23,9 @@ import io.streethold.shared.activities.Feed
 import io.streethold.shared.activities.Won
 import io.streethold.shared.auth.WelcomeBook
 import io.streethold.shared.auth.WelcomeChoice
+import io.streethold.shared.friends.FriendsState
 import io.streethold.shared.friends.FriendsViewModel
+import io.streethold.shared.friends.Talk
 import io.streethold.shared.friends.placeOf
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -64,6 +66,11 @@ class FriendsTest {
         override suspend fun shareRuns(on: Boolean, racing: Boolean?) = get()
         override suspend fun say(runId: String, text: String): Outcome<FriendsDto> =
             if (text == "Nice one") get() else Outcome.Failure(AppError.Validation(mapOf("text" to "Write a few words")))
+        val changed = mutableListOf<Pair<String, String>>()
+        override suspend fun resay(commentId: String, text: String): Outcome<FriendsDto> {
+            changed += commentId to text
+            return say("run", text)
+        }
         override suspend fun unsay(commentId: String) = get()
         override suspend fun ghost(runId: String): Outcome<GhostDto> = Outcome.Failure(AppError.Network)
         override suspend fun cheer(runId: String, on: Boolean) = get()
@@ -122,6 +129,30 @@ class FriendsTest {
         assertEquals(null to 1, vm.state.value.sayError to sent)
         vm.race(FriendRunDto("run", "Ana", Instant.parse("2026-12-23T07:00:00Z")))
         assertFalse(vm.state.value.raceReady, "nothing to race without a connection")
+    }
+
+    @Test
+    fun aCommentIsChangedInItsPlace() = runTest {
+        val repo = Fake()
+        val vm = FriendsViewModel(repo)
+        var sent = 0
+        vm.say("run", "?", comment = "c") { sent++ }
+        assertEquals("Write a few words" to 0, vm.state.value.sayError to sent)
+        vm.say("run", " Nice one ", comment = "c") { sent++ }
+        assertEquals(null to 1, vm.state.value.sayError to sent)
+        assertEquals(listOf("c" to "?", "c" to "Nice one"), repo.changed)
+    }
+
+    @Test
+    fun theCommentsOfOneRunAreOpenAtATime() {
+        var open: String? = null
+        fun talk() = Talk(open, FriendsState(), FriendsViewModel(Fake())) { open = it }
+        talk().toggle("a")
+        assertEquals("a", open)
+        talk().toggle("b")
+        assertEquals("b", open)
+        talk().toggle("b")
+        assertNull(open)
     }
 
     @Test

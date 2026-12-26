@@ -1,10 +1,10 @@
 package io.streethold.shared.trophies
 
 import io.streethold.contracts.api.activity.Sport
+import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.contracts.api.streets.StreetRunDto
 import io.streethold.contracts.api.streets.TownStreetsDto
 import io.streethold.domain.ActivitySummary
-import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.domain.Place
 import io.streethold.shared.activities.ActivityFormat
 import io.streethold.shared.calendar.TrainingFormat
@@ -114,12 +114,17 @@ object TrophyMath {
     fun earnedBy(trophies: List<Trophy>, runId: String): List<Trophy> =
         trophies.filter { it.runId == runId }.sortedBy { if (it.kind in DISTANCES) -DISTANCES.indexOf(it.kind) else 1 }
 
+    /** A watch measures a little short. */
+    private const val SLACK = 0.995
     private val DISTANCES = listOf(TrophyKind.FIVE_K, TrophyKind.TEN_K, TrophyKind.HALF, TrophyKind.THIRTY_K, TrophyKind.MARATHON)
 
     private class Run(val summary: ActivitySummary, val local: LocalDateTime)
 
     /** One run of at least [goal], give or take [slack]: a 10K race the watch measured as 9.98 km is a 10K. */
-    private fun atLeast(kind: TrophyKind, runs: List<Run>, goal: Double, slack: Double = 0.995, value: (ActivitySummary) -> Double?): Trophy {
+    /** Whether one of [runs] was 5 km, as for its trophy. */
+    fun ranFiveK(runs: List<ActivitySummary>): Boolean = runs.any { it.sport == Sport.RUNNING && (it.distanceM ?: 0.0) >= 5_000 * SLACK }
+
+    private fun atLeast(kind: TrophyKind, runs: List<Run>, goal: Double, slack: Double = SLACK, value: (ActivitySummary) -> Double?): Trophy {
         val made = runs.firstOrNull { (value(it.summary) ?: 0.0) >= goal * slack }
             ?: return Trophy(kind, best = runs.maxOfOrNull { value(it.summary) ?: 0.0 } ?: 0.0, goal = goal)
         return Trophy(kind, made.local.date, made.summary.id)

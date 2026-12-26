@@ -122,6 +122,24 @@ class PlusTest {
     }
 
     @Test
+    fun while_nobody_is_asked_to_pay_everything_is_open_and_nothing_shows() = runTest {
+        server = PlusDto(active = true, free = true, account = "a", off = true)
+        val book = PlusBook(repo, shop)
+        book.refresh()
+        assertFalse(book.locked.value)
+        var went = 0
+        book.need { went++ }
+        assertEquals(1 to false, went to book.asked.value)
+        assertFalse(book.state.value!!.shows || book.state.value!!.gold)
+        // Whoever still pays a store has to find the way to cancel.
+        val pays = PlusDto(active = true, free = true, off = true, store = PlusStore.GOOGLE)
+        assertTrue(pays.shows && !pays.gold)
+        assertEquals("https://play.google.com/store/account/subscriptions", pays.manageUrl(null))
+        assertTrue(PlusDto(active = false).shows)
+        assertTrue(PlusDto(active = true, store = PlusStore.GOOGLE).gold)
+    }
+
+    @Test
     fun a_subscription_is_cancelled_in_the_store_it_was_bought_in() {
         val paid = PlusDto(active = true, store = PlusStore.GOOGLE)
         assertEquals("here", paid.manageUrl(shop))

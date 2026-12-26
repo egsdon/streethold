@@ -1,7 +1,7 @@
 package io.streethold.shared.calendar
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -139,7 +139,7 @@ internal fun LazyListScope.planStartParts(
     onOpenWorkout: (String) -> Unit,
 ) {
     if (titled) part(key = "goals-title") { SectionTitle(stringResource(Res.string.plan_start_title)) }
-    part(key = "goals") { GoalTiles(aim, s.units, onAim) }
+    part(key = "goals") { GoalTiles(aim, s.units, s.ranFiveK, onAim) }
     part(key = "make", top = 14.dp) { FitPrimaryButton(stringResource(Res.string.home_make_plan), { onNewPlan(aim) }, Modifier.fillMaxWidth().testTag(TestTags.NEW_PLAN)) }
     val coming = s.coming
     if (coming.isEmpty()) return

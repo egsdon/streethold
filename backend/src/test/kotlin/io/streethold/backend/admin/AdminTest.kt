@@ -14,6 +14,7 @@ import io.streethold.contracts.api.auth.TokenResponse
 import io.streethold.contracts.api.friends.CommentRequest
 import io.streethold.contracts.api.news.NewsDto
 import io.streethold.contracts.api.plus.PlusDto
+import io.streethold.contracts.api.plus.PlusStore
 import io.streethold.contracts.api.profile.ProfileDto
 import io.streethold.contracts.api.safety.ReportReason
 import io.streethold.contracts.api.safety.ReportRequest
@@ -153,15 +154,25 @@ class AdminTest : IntegrationTest() {
     fun `Plus is asked for with a switch, and given as a present`() {
         val owner = owner()
         val who = register()
-        fun plus() = perform(get(ApiPaths.ME_PLUS, who.accessToken)).decode<PlusDto>().active
+        fun now() = perform(get(ApiPaths.ME_PLUS, who.accessToken)).decode<PlusDto>()
+        fun plus() = now().active
         fun turn(on: Boolean) = perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.PLUS_REQUIRED, on), owner.accessToken)).decode<AdminOverviewDto>()
         try {
             assertTrue(turn(true).switches.single { it.name == Switch.PLUS_REQUIRED }.on)
             assertFalse(plus())
+            assertTrue(now().shows)
             act(owner, who, PersonAction.GIVE_PLUS)
             assertTrue(plus())
             act(owner, who, PersonAction.TAKE_PLUS)
             assertFalse(plus())
+            // Off: everyone has everything, and nothing shows of it.
+            turn(false)
+            assertTrue(plus())
+            assertFalse(now().shows || now().gold)
+            // But whoever still pays a store finds the way to cancel.
+            jdbc.sql("insert into plus (user_id, store, product, proof, until, checked_at) values (cast(:u as uuid), 'GOOGLE', 'plus_monthly', :u, now() + interval '9 days', now())").param("u", who.userId).update()
+            assertTrue(now().shows && !now().gold && now().store == PlusStore.GOOGLE)
+            jdbc.sql("delete from plus where user_id = cast(:u as uuid)").param("u", who.userId).update()
         } finally {
             turn(false)
             jdbc.sql("delete from server_switch").update()

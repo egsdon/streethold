@@ -3,6 +3,8 @@ package io.streethold.android
 import android.Manifest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -77,9 +79,10 @@ class SmokeTest {
         scrollTo(TestTags.ALLOW_GO)
         compose.onNodeWithTag(TestTags.ALLOW_GO).performClick()
 
-        // The app opens on its first tab: no plan yet, so it is Home, with the way to start one.
-        await(hasTestTag(TestTags.planGoal("FIVE_K")), "the start of a plan on Home")
-        audit.check("the start of a plan")
+        // The app opens on Home: your own run, with what a friend wrote under it.
+        await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run on Home")
+        audit.check("Home")
+        comments()
 
         // What others did, behind the bell.
         compose.onNodeWithTag(TestTags.NOTICES).performClick()
@@ -89,6 +92,11 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.BACK).performClick()
         await(hasTestTag(TestTags.NOTICES), "the bell again")
 
+        // Plan is there without one too, with the way to start it.
+        compose.onNodeWithTag(TestTags.tab("Plan")).performClick()
+        await(hasTestTag(TestTags.planGoal("FIVE_K")), "the start of a plan on Plan")
+        audit.check("the start of a plan")
+
         // Town: no plan yet, so today's card offers one.
         compose.onNodeWithTag(TestTags.tab("Town")).performClick()
         // Scrolled to and seen in one go: cards that arrive above it push it off the screen again.
@@ -97,7 +105,7 @@ class SmokeTest {
         audit.check("today on Town")
 
         // A run starts from every tab, whatever today holds. Nothing is recorded here.
-        for (tab in listOf("Plan", "Feed", "Town", "You")) {
+        for (tab in listOf("Home", "Plan", "Town", "You")) {
             compose.onNodeWithTag(TestTags.tab(tab)).performClick()
             compose.onNodeWithTag(TestTags.RECORD).performClick()
             await(hasTestTag(TestTags.RECORD_OPTIONS), "the page a run starts on, from $tab")
@@ -105,14 +113,13 @@ class SmokeTest {
             await(hasTestTag(TestTags.tab(tab)), "$tab again")
         }
 
-        // Feed: your own run, and the way to your friends.
-        compose.onNodeWithTag(TestTags.tab("Feed")).performClick()
-        await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run in the feed")
-        audit.check("the feed")
+        // Home: the way to your friends.
+        compose.onNodeWithTag(TestTags.tab("Home")).performClick()
+        await(hasTestTag(TestTags.ACTIVITY_CARD), "your run on Home again")
         compose.onNodeWithTag(TestTags.OPEN_PEOPLE).performClick()
         waitUntilListHolds(TestTags.OPEN_BOARD, "your friends' page")
         compose.onNodeWithTag(TestTags.BACK).performClick()
-        await(hasTestTag(TestTags.tab("Feed")), "the feed again")
+        await(hasTestTag(TestTags.tab("Home")), "Home again")
 
         // Your runs, from You: the seeded run and its detail screen.
         compose.onNodeWithTag(TestTags.tab("You")).performClick()
@@ -266,7 +273,11 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.WELCOME_GO).performClick()
         waitFor("People after the welcome page", TIMEOUT_MS) { runCatching { scrollTo(TestTags.FRIENDS_INVITE) }.isSuccess }
         compose.onNodeWithTag(TestTags.BACK).performClick()
+        await(hasTestTag(TestTags.NOTICES), "Home for the new account")
+        compose.onNodeWithTag(TestTags.tab("Plan")).performClick()
         waitUntilListHolds(TestTags.planGoal("FIVE_K"), "Plan for the new account")
+        // Without a run of 5 km there is a first one to train for.
+        await(hasTestTag(TestTags.planGoal("FIRST_FIVE_K")), "the first 5K")
         openProfile()
         openAccount()
         // Export asks first: a stray tap starts nothing.
@@ -310,6 +321,51 @@ class SmokeTest {
         scrollTo(TestTags.OPEN_ACCOUNT)
         compose.onNodeWithTag(TestTags.OPEN_ACCOUNT).performClick()
         waitUntilListHolds(TestTags.EXPORT_DATA, "the account page")
+    }
+
+    /** Under your run: one comment shows, all of them open in place. Yours is written, changed and deleted; closing them deletes nothing. */
+    private fun comments() {
+        val last = TestTags.COMMENT + "-last"
+        val field = TestTags.COMMENT + "-field"
+        waitUntilListHolds(last, "the last comment")
+        compose.onNodeWithTag(last).performClick()
+        await(hasTestTag(field), "all the comments")
+        scrollTo(field)
+        compose.waitForIdle()
+        audit.check("the comments")
+        compose.onNodeWithTag(field).performTextReplacement("Thank you")
+        Espresso.closeSoftKeyboard()
+        scrollTo(TestTags.COMMENT + "-send")
+        compose.onNodeWithTag(TestTags.COMMENT + "-send").performClick()
+        await(hasText("Thank you") and hasTestTag(field).not(), "your comment")
+
+        compose.onAllNodesWithTag(TestTags.COMMENT + "-menu").onLast().performClick()
+        await(hasTestTag(TestTags.COMMENT + "-edit"), "what can be done with your comment")
+        compose.onNodeWithTag(TestTags.COMMENT + "-edit").performClick()
+        await(hasTestTag(field) and hasText("Thank you"), "your words to change")
+        compose.onNodeWithTag(field).performTextReplacement("Thanks, Mila")
+        Espresso.closeSoftKeyboard()
+        scrollTo(TestTags.COMMENT + "-send")
+        compose.onNodeWithTag(TestTags.COMMENT + "-send").performClick()
+        await(hasText("Thanks, Mila") and hasTestTag(field).not(), "your changed comment")
+
+        // Closed, it is still there.
+        scrollTo(TestTags.COMMENT + "-less")
+        compose.onNodeWithTag(TestTags.COMMENT + "-less").performClick()
+        await(hasTestTag(last), "one comment again")
+        await(hasText("Thanks, Mila", substring = true), "your comment, not deleted")
+        compose.onNodeWithTag(last).performClick()
+        await(hasTestTag(field), "all the comments again")
+        // The menus come out from behind the tab bar.
+        scrollTo(TestTags.COMMENT + "-send")
+        compose.onAllNodesWithTag(TestTags.COMMENT + "-menu").onLast().performClick()
+        await(hasTestTag(TestTags.COMMENT + "-delete"), "the way to delete it")
+        compose.onNodeWithTag(TestTags.COMMENT + "-delete").performClick()
+        awaitGone(hasText("Thanks, Mila"), "your comment")
+        scrollTo(TestTags.COMMENT + "-less")
+        compose.onNodeWithTag(TestTags.COMMENT + "-less").performClick()
+        await(hasTestTag(last), "Mila's comment alone")
+        waitFor("the top of Home", TIMEOUT_MS) { runCatching { compose.onNodeWithTag(TestTags.NOTICES).assertIsDisplayed() }.isSuccess }
     }
 
     private fun signOut() {

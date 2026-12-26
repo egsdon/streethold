@@ -55,7 +55,7 @@ class PeopleTest {
     private val ana = PersonRowDto("ana", "Ana")
     private val asked = mutableListOf<String>()
     private val people = object : PeopleRepository {
-        var privacy = PrivacyDto(Audience.FOLLOWERS, findable = false)
+        var privacy = PrivacyDto(Audience.FOLLOWERS)
         var waiting = listOf(PersonRowDto("ben", "Ben"))
         override suspend fun find(name: String) = Outcome.Success(PeopleDto(listOf(ana))).also { asked += name }
         override suspend fun requests() = Outcome.Success(PeopleDto(waiting))
@@ -92,14 +92,11 @@ class PeopleTest {
     }
 
     @Test
-    fun a_follower_is_let_in_and_a_name_opened_to_others() = runTest(dispatcher) {
+    fun a_follower_is_let_in() = runTest(dispatcher) {
         val vm = FindPeopleViewModel(people)
         vm.refresh()
         runCurrent()
         assertEquals(1, vm.state.value.requests.size)
-        vm.findable()
-        runCurrent()
-        assertEquals(PrivacyDto(Audience.FOLLOWERS, findable = true), people.privacy)
         val page = PersonViewModel("ben", people, YearProfiles())
         page.refresh()
         runCurrent()
@@ -111,7 +108,7 @@ class PeopleTest {
 
     @Test
     fun who_may_follow_is_kept_on_the_server() = runTest(dispatcher) {
-        people.privacy = PrivacyDto(Audience.FOLLOWERS, findable = true, follow = FollowRule.ASK)
+        people.privacy = PrivacyDto(Audience.FOLLOWERS, follow = FollowRule.ASK)
         val vm = PrivacyViewModel(people)
         vm.refresh()
         runCurrent()

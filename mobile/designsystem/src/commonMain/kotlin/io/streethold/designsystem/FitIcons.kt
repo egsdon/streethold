@@ -372,6 +372,11 @@ object FitIcons {
     val HeartFull: ImageVector by lazy { line("HeartFull", filled = true) { heart() } }
 
     /** Something said: a bubble. */
+    /** Off it goes. */
+    val Send: ImageVector by lazy {
+        line("Send") { moveTo(12f, 19.5f); lineTo(12f, 5f); moveTo(5.8f, 11.2f); lineTo(12f, 5f); lineTo(18.2f, 11.2f) }
+    }
+
     val Comment: ImageVector by lazy {
         line("Comment") {
             moveTo(7f, 4.5f); lineTo(17f, 4.5f); curveTo(19f, 4.5f, 20.5f, 6f, 20.5f, 8f); lineTo(20.5f, 13f); curveTo(20.5f, 15f, 19f, 16.5f, 17f, 16.5f)

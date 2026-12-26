@@ -140,7 +140,7 @@ fun YouScreen(go: YouWays) {
             PageTitle(stringResource(Res.string.tab_you))
             if (plus?.active == false) PlusPill(plusBook::open)
             RoundButton(FitIcons.Settings, stringResource(Res.string.settings_title), go.settings, Modifier.testTag(TestTags.OPEN_SETTINGS))
-            s.profile?.let { AvatarButton(it.displayName, stringResource(Res.string.tab_me), go.profile, Modifier.testTag(TestTags.HOME_PROFILE), plus = plus?.active == true) }
+            s.profile?.let { AvatarButton(it.displayName, stringResource(Res.string.tab_me), go.profile, Modifier.testTag(TestTags.HOME_PROFILE), plus = plus?.gold == true) }
         },
         refreshing = s.refreshing && s.records.isNotEmpty(),
         onRefresh = vm::refresh,

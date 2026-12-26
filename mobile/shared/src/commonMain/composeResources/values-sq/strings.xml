@@ -1408,7 +1408,8 @@
     <string name="friends_share_race_text">Shohin rrugën, por jo afër nisjes a fundit</string>
     <string name="friends_say">Komento</string>
     <string name="friends_say_send">Dërgo</string>
-    <string name="friends_unsay">Hiqe komentin</string>
+    <string name="friends_say_edit">Ndrysho komentin</string>
+    <string name="friends_said_less">Shfaq më pak</string>
     <string name="friends_comments">Komentet</string>
     <string name="friends_said_all">Të gjitha %1$d komentet</string>
     <string name="friends_race">Garo</string>
@@ -1488,7 +1489,6 @@
     <string name="plus_give_text">Është falas, një herë në muaj.</string>
     <string name="plus_give_ok">Dhuroje</string>
     <string name="plus_given">%1$s ka Plus për një muaj.</string>
-    <string name="tab_feed">Lajme</string>
     <string name="feed_alone">Vrapimet e tyre dalin këtu</string>
     <string name="plus_unlock">Hape me Plus</string>
     <string name="rank_yours">Grada jote</string>
@@ -1579,7 +1579,6 @@
     <string name="privacy_private_text">Vetëm ndjekësit që i pranon e shohin profilin tënd.</string>
     <string name="privacy_public_text">Kushdo mund të të ndjekë dhe ta shohë profilin tënd.</string>
     <string name="privacy_runs">Të tjerët i shohin vrapimet e mia</string>
-    <string name="privacy_findable">Të tjerët mund të më gjejnë me emër ose emër përdoruesi</string>
     <string name="add_title">Shto me dorë</string>
     <string name="add_gym">Palestër</string>
     <string name="add_day">Dita</string>
@@ -1643,9 +1642,7 @@
     <string name="follow_asks">%1$s do të të ndjekë</string>
     <string name="notify_follows">Njerëzit</string>
     <string name="notify_follows_text">Kur dikush të ndjek, e pëlqen vrapimin ose komenton</string>
-    <string name="notify_follows_name">Më njofto për pëlqime, komente dhe ndjekës</string>
     <string name="friends_share_link">Vrapo kundër meje në Streethold: %1$s</string>
-    <string name="privacy_photo">Të tjerët e shohin foton time</string>
     <string name="privacy_map">Ndjekësit shohin hartën e vrapimeve të mia</string>
     <string name="week_title">Java jote e kaluar</string>
     <string name="week_more">%1$s më shumë se java para saj</string>

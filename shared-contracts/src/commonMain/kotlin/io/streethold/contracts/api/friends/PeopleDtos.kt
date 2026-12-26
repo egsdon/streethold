@@ -81,10 +81,8 @@ data class PersonDto(
 @Serializable
 data class PrivacyDto(
     val runs: Audience,
-    /** Whether others find you by your name. */
-    val findable: Boolean,
-    /** Whether others see your picture; null leaves it as it is. */
-    val photo: Boolean? = null,
+    /** Everyone is found by name and username. Older apps still read this. */
+    val findable: Boolean = true,
     /** Who may follow you; null leaves it as it is. */
     val follow: FollowRule? = null,
     /** Whether followers also see where your runs went, but not near where they start or end; null leaves it as it is. */

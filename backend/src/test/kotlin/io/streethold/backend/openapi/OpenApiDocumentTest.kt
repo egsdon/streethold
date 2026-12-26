@@ -430,6 +430,8 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("friendsSay", 200, post(ApiPaths.friendsRunComments(shared!!.id), CommentRequest("Nice one"), runner.accessToken))
         api.call("friendsSay", 400, post(ApiPaths.friendsRunComments(shared.id), CommentRequest(" "), runner.accessToken))
         val said = perform(get(ApiPaths.FRIENDS, runner.accessToken)).decode<FriendsDto>().runs.first { it.id == shared.id }.comments.single()
+        api.call("friendsResay", 200, put(ApiPaths.friendsComment(said.id), CommentRequest("A nice one"), runner.accessToken))
+        api.call("friendsResay", 404, put(ApiPaths.friendsComment(said.id), CommentRequest("Not mine"), token))
         api.call("friendsUnsay", 200, delete(ApiPaths.friendsComment(said.id), token))
         api.call("friendsUnsay", 404, delete(ApiPaths.friendsComment(said.id), token))
         api.call("friendsGhost", 404, get(ApiPaths.friendsGhost(shared.id), runner.accessToken))

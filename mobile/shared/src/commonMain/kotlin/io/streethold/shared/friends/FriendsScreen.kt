@@ -159,12 +159,12 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun unsay(comment: String) = ask({ repo.unsay(comment) }) { copy(friends = it) }
     fun saying() = _state.update { it.copy(sayError = null) }
 
-    /** Writes [text] under a run; [done] once it is there. */
-    fun say(runId: String, text: String, done: () -> Unit) {
+    /** Writes [text] under a run, or in place of one's own [comment]; [done] once it is there. */
+    fun say(runId: String, text: String, comment: String? = null, done: () -> Unit) {
         if (_state.value.busy || text.isBlank()) return
         _state.update { it.copy(busy = true, sayError = null) }
         viewModelScope.launch {
-            val r = repo.say(runId, text.trim())
+            val r = if (comment == null) repo.say(runId, text.trim()) else repo.resay(comment, text.trim())
             _state.update { s ->
                 when (r) {
                     is Outcome.Success -> s.copy(busy = false, friends = r.value)

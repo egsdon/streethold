@@ -25,7 +25,7 @@ enum class PlusPlan(val product: String, val price: String) {
 data class PlusDto(
     /** Everything is unlocked for you. */
     val active: Boolean,
-    /** This server asks nobody to pay. */
+    /** You are not asked to pay. */
     val free: Boolean = false,
     /** Paid until then; it renews by itself unless cancelled in the store. */
     @Serializable(with = IsoInstantSerializer::class) val until: Instant? = null,
@@ -38,7 +38,15 @@ data class PlusDto(
     val giftFrom: String? = null,
     /** The friends you can give [GIFT_DAYS] days to now. */
     val giveTo: List<String> = emptyList(),
+    /** Nobody is asked to pay: everyone has everything, and the app says nothing of Plus. */
+    val off: Boolean = false,
 ) {
+    /** Whether the way to Plus shows. While it is [off] only for who still pays a store, to cancel there. */
+    val shows: Boolean get() = !off || store != null
+
+    /** Whether having it is something to show. */
+    val gold: Boolean get() = active && !off
+
     companion object {
         const val GIFT_DAYS = 30
     }

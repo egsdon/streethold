@@ -50,7 +50,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 
 `/admin/**` under the API answers `403` to anyone who isn't an admin: an email in `ADMIN_EMAILS` (`ALLOWED_EMAILS` when unset), or someone one of those made admin. It is asked in the database at each request, so taking the role away works at once. The panel is a page of the server, `/admin`:
 
-- **Overview:** who is online now, counts, a message for everyone's first page, people, activities and new accounts by day (7 days to a year), what people use, and four switches: open sign-up, everyone can invite (otherwise only the owner's codes let someone new in), comments, Plus costs money.
+- **Overview:** who is online now, counts, a message for everyone's first page, people, activities and new accounts by day (7 days to a year), what people use, and four switches: open sign-up, everyone can invite (otherwise only the owner's codes let someone new in), comments, Plus costs money (off: everyone has every feature, and the app says nothing of Plus).
 - **People:** search, filters, sorting, saving the list as a file, and a page for each: counts, friends, crew, what is linked, reports and what admins did; close, sign out, gift Plus for a time, clear a name, make admin, delete. Never routes or health data.
 - **Crews:** clear a name, close one. **Reports:** open and settled.
 - **Server:** memory, disk, database, requests, the slowest addresses, what is set up, and the last warnings; all since it started.
@@ -81,11 +81,11 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | PUT | `/streets/sharing` | `{sharing}`: play for the streets against the others in your town, or stop. While on, `territory.others` lists them with what they hold; they see your name and yours, never near where your runs start or end |
 | GET, PUT | `/rank/town` | The runners of the town where most of your runs start who joined its ranking, most points first; empty until you join. `PUT {joined}` joins or leaves. The others see your name and points, nothing else |
 | GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
-| GET, PUT | `/people/privacy` | `{runs, findable, photo, follow, map}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), whether you are found by name and username, whether others see your picture, and whether followers see the map of your runs, never near where one starts or ends (on, once you agreed to terms 5) |
+| GET, PUT | `/people/privacy` | `{runs, follow, map}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), and whether followers see the map of your runs, never near where one starts or ends (on, once you agreed to terms 5) |
 | GET | `/people/requests` | Who asks to follow you, and in `newFollowers` who began to by themselves in the last 14 days. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
 | GET | `/notices` | What others did that concerns you in the last 28 days, the newest first: likes, comments, answers, followers, those who ask, and who let you follow them. `PUT` marks all up to `until` as seen; `GET /news` counts those that aren't |
 | GET | `/people/{id}` | Someone's page: the name for anyone, the counts too unless the account is `private`; points and runs for those who may see them (`open`) |
-| GET | `/people/{id}/photo` | Their picture, where they show it: `404` otherwise |
+| GET | `/people/{id}/photo` | Their picture; `404` without one, or when either blocked the other |
 | PUT, DELETE | `/people/{id}/follow` | Follow, at once or by asking, or stop. Two who follow each other are friends |
 | DELETE | `/people/{id}/follower` | Take away a follower |
 | GET | `/people/{id}/followers`, `/people/{id}/following` | Those lists, where the page is open to you |
@@ -98,7 +98,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/friends/season` | The season that ended last: you and your friends by the most points each had on a day of it |
 | GET | `/friends/awards` | What you won among your friends in seasons that are over |
 | PUT | `/friends/runs/{id}/cheer` | `{on}`: cheer a friend's run, or take it back |
-| POST | `/friends/runs/{id}/comments` | `{text}`: up to 140 characters under a friend's run or your own. `DELETE /friends/comments/{id}` takes away your own, or any under your run |
+| POST | `/friends/runs/{id}/comments` | `{text}`: up to 140 characters under a friend's run or your own. `PUT /friends/comments/{id}` changes your own. `DELETE /friends/comments/{id}` takes away your own, or any under your run |
 | GET | `/friends/runs/{id}/ghost` | A friend's run to race: the way with both ends cut off, and the seconds at each of its points without the pauses |
 | GET | `/activities/{id}/replays` | Your run beside those of friends you may race, from the last 28 days: the longest stretch of at least 1 km you both ran in one direction, each with its line and seconds, one per friend. Theirs is cut at both ends as for a race |
 | POST | `/friends/crew/battles` | `{crewId}`: ask another crew for a battle, over the next whole week. `PUT /friends/crew/battles/{id}` `{yes}` accepts, refuses or takes back |

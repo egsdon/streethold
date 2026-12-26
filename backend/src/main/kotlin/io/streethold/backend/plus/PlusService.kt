@@ -42,7 +42,11 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
 
     fun of(userId: UUID): PlusDto {
         val account = userId.toString()
-        if (!required) return PlusDto(active = true, free = true, account = account)
+        if (!required) {
+            // A subscription goes on in its store, and has to be found to be cancelled.
+            val runs = paid(userId)?.takeIf { it.until > now() }
+            return PlusDto(active = true, free = true, until = runs?.until, store = runs?.store, account = account, trial = runs?.trial == true, off = true)
+        }
         if (owner(userId)) return PlusDto(active = true, free = true, account = account, giveTo = giveTo(userId))
         val paid = paid(userId)?.let { again(userId, it) }
         if (paid != null && paid.until > now()) {

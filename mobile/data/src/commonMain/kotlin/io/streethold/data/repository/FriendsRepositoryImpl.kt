@@ -20,6 +20,8 @@ class FriendsRepositoryImpl(private val api: FitApi) : FriendsRepository {
 
     override suspend fun say(runId: String, text: String): Outcome<FriendsDto> = apiCall { api.sayUnderRun(runId, text) }
 
+    override suspend fun resay(commentId: String, text: String): Outcome<FriendsDto> = apiCall { api.changeComment(commentId, text) }
+
     override suspend fun unsay(commentId: String): Outcome<FriendsDto> = apiCall { api.removeComment(commentId) }
 
     override suspend fun ghost(runId: String): Outcome<GhostDto> = apiCall { api.ghost(runId) }

@@ -3,8 +3,8 @@ package io.streethold.backend.friends
 import io.streethold.backend.account.ProfilePhotos
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.common.toOffsetDateTime
-import io.streethold.backend.common.uuid
 import io.streethold.backend.common.userId
+import io.streethold.backend.common.uuid
 import io.streethold.backend.rank.RunnerPoints
 import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.error.ErrorCodes
@@ -54,7 +54,7 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         return rows(
             userId,
             """
-            p.user_id <> :u and (p.findable or m.user_id is not null or t.user_id is not null)
+            p.user_id <> :u
             and (${plain("p.display_name")} like ${plain(":q")} or ${plain("p.display_name")} like '% ' || ${plain(":q")} or a.username like :q)
             order by (m.accepted is true) desc, lower(p.display_name), p.user_id limit $FOUND
             """,
@@ -138,18 +138,18 @@ class People(private val jdbc: JdbcClient, private val friends: FriendRepository
         return requests(userId)
     }
 
-    fun privacy(userId: UUID): PrivacyDto = jdbc.sql("select runs_for, findable, photo_shown, follow_rule, show_map from user_profile where user_id = :u").param("u", userId)
-        .query { rs, _ -> PrivacyDto(Audience.valueOf(rs.getString("runs_for")), rs.getBoolean("findable"), rs.getBoolean("photo_shown"), FollowRule.valueOf(rs.getString("follow_rule")), rs.getBoolean("show_map")) }.single()
+    fun privacy(userId: UUID): PrivacyDto = jdbc.sql("select runs_for, follow_rule, show_map from user_profile where user_id = :u").param("u", userId)
+        .query { rs, _ -> PrivacyDto(Audience.valueOf(rs.getString("runs_for")), follow = FollowRule.valueOf(rs.getString("follow_rule")), map = rs.getBoolean("show_map")) }.single()
 
     @Transactional
     fun change(userId: UUID, to: PrivacyDto): PrivacyDto {
-        jdbc.sql("update user_profile set runs_for = :r, findable = :f, photo_shown = coalesce(cast(:p as boolean), photo_shown), follow_rule = coalesce(cast(:w as text), follow_rule), share_routes = share_routes and :r <> 'ME', show_map = coalesce(cast(:m as boolean), show_map) where user_id = :u").param("r", to.runs.name).param("f", to.findable).param("p", to.photo).param("w", to.follow?.name).param("m", to.map).param("u", userId).update()
+        jdbc.sql("update user_profile set runs_for = :r, follow_rule = coalesce(cast(:w as text), follow_rule), share_routes = share_routes and :r <> 'ME', show_map = coalesce(cast(:m as boolean), show_map) where user_id = :u").param("r", to.runs.name).param("w", to.follow?.name).param("m", to.map).param("u", userId).update()
         // Whoever waited needs no yes any more.
         if (to.follow == FollowRule.ANYONE) requests(userId).people.forEach { answer(userId, UUID.fromString(it.id), yes = true) }
         return privacy(userId)
     }
 
-    /** The key of their picture; null without one, or when they keep it to themselves. */
+    /** The key of their picture; null without one. */
     fun photo(userId: UUID, id: UUID): String? {
         if (rows(userId, "p.user_id = :id", mapOf("id" to id)).people.isEmpty()) throw missing()
         return jdbc.sql("select ${ProfilePhotos.SHOWN} from user_profile p where p.user_id = :id").param("id", id).query { rs, _ -> listOf(rs.getString("photo_key")) }.single().single()

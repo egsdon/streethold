@@ -204,17 +204,31 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     fun say(userId: UUID, activity: UUID, text: String) {
         val own = jdbc.sql("select 1 from activity where id = :a and user_id = :u and deleted_at is null").param("a", activity).param("u", userId).query(Int::class.java).optional().isPresent
         if (!own && !sees(userId, activity)) throw missing("Run")
-        if (switches.of(Switch.COMMENTS) == false) throw ApiException.validation(listOf(FieldError("text", "OFF", "Comments are turned off for now")))
-        val plain = text.replace(Regex("[\\s\\p{Cntrl}]+"), " ").trim()
-        if (plain.isEmpty()) throw ApiException.validation(listOf(FieldError("text", "REQUIRED", "Write a few words")))
-        if (plain.length > RunCommentDto.MAX_LENGTH) throw ApiException.validation(listOf(FieldError("text", "TOO_LONG", "Use at most ${RunCommentDto.MAX_LENGTH} characters")))
-        Decent.check(plain, "text")
+        val plain = words(text)
         val said = jdbc.sql("select count(*) from run_comment where activity_id = :a and user_id = :u").param("a", activity).param("u", userId).query(Int::class.java).single()
         if (said >= EACH) throw ApiException.validation(listOf(FieldError("text", "TOO_MANY", "That's enough under one run")))
         jdbc.sql("insert into run_comment (id, activity_id, user_id, text, at) values (:c, :a, :u, :t, :now)")
             .param("c", UUID.randomUUID()).param("a", activity).param("u", userId).param("t", plain).param("now", clock.instant().toKotlinInstant().toOffsetDateTime()).update()
         val others = if (own) jdbc.sql("select distinct user_id from run_comment where activity_id = :a and user_id <> :u").param("a", activity).param("u", userId).query { rs, _ -> rs.uuid("user_id") }.list() else listOf(runner(activity))
         others.forEach { events.publishEvent(Noticed(it)) }
+    }
+
+    /** One's own words, written anew under a run one still sees. When they were said stays. */
+    @Transactional
+    fun resay(userId: UUID, comment: UUID, text: String) {
+        val run = jdbc.sql("select c.activity_id from run_comment c where c.id = :c and c.user_id = :u").param("c", comment).param("u", userId).query { rs, _ -> rs.uuid("activity_id") }.optional().orElseThrow { missing("Comment") }
+        if (runner(run) != userId && !sees(userId, run)) throw missing("Comment")
+        jdbc.sql("update run_comment set text = :t where id = :c").param("t", words(text)).param("c", comment).update()
+    }
+
+    /** What may be said, in one line. */
+    private fun words(text: String): String {
+        if (switches.of(Switch.COMMENTS) == false) throw ApiException.validation(listOf(FieldError("text", "OFF", "Comments are turned off for now")))
+        val plain = text.replace(Regex("[\\s\\p{Cntrl}]+"), " ").trim()
+        if (plain.isEmpty()) throw ApiException.validation(listOf(FieldError("text", "REQUIRED", "Write a few words")))
+        if (plain.length > RunCommentDto.MAX_LENGTH) throw ApiException.validation(listOf(FieldError("text", "TOO_LONG", "Use at most ${RunCommentDto.MAX_LENGTH} characters")))
+        Decent.check(plain, "text")
+        return plain
     }
 
     private fun runner(activity: UUID): UUID = jdbc.sql("select user_id from activity where id = :a").param("a", activity).query { rs, _ -> rs.uuid("user_id") }.single()

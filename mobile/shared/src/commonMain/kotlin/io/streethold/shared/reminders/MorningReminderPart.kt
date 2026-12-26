@@ -33,10 +33,13 @@ import io.streethold.domain.RunNewsSettings
 import io.streethold.shared.Hours
 import io.streethold.shared.resolve
 import io.streethold.shared.resources.Res
+import io.streethold.shared.resources.notify_after_run
+import io.streethold.shared.resources.notify_after_run_text
 import io.streethold.shared.resources.notify_arrivals_name
 import io.streethold.shared.resources.notify_follows
-import io.streethold.shared.resources.notify_follows_name
 import io.streethold.shared.resources.notify_follows_text
+import io.streethold.shared.resources.notify_run_days
+import io.streethold.shared.resources.notify_run_days_text
 import io.streethold.shared.resources.notify_streets
 import io.streethold.shared.resources.notify_streets_name
 import io.streethold.shared.resources.notify_streets_text
@@ -49,10 +52,6 @@ import io.streethold.shared.resources.plan_remind
 import io.streethold.shared.resources.reminder_denied
 import io.streethold.shared.resources.reminder_heading
 import io.streethold.shared.resources.reminder_note
-import io.streethold.shared.resources.notify_after_run
-import io.streethold.shared.resources.notify_after_run_text
-import io.streethold.shared.resources.notify_run_days
-import io.streethold.shared.resources.notify_run_days_text
 import io.streethold.shared.resources.reminder_time
 import io.streethold.shared.resources.wheel_half
 import io.streethold.shared.resources.wheel_hours
@@ -127,11 +126,6 @@ internal fun AskAboutFollowers(vm: ReminderViewModel = koinViewModel()) {
     val ask = rememberAskToNotify { allowed -> if (!allowed) vm.setFollows(false) }
     LaunchedEffect(Unit) { if (vm.followsToAsk()) ask() }
 }
-
-/** Switches the note about followers on or off, beside those who ask. */
-@Composable
-internal fun FollowNoteRow(modifier: Modifier = Modifier, vm: ReminderViewModel = koinViewModel()) =
-    NoteRow(stringResource(Res.string.notify_follows_name), { it.follows }, vm::setFollows, TestTags.NOTIFY_FOLLOWS, modifier, vm)
 
 /** Offers the note about a run that came in, where one just did; nothing once it is on. */
 @Composable

@@ -201,7 +201,7 @@ data class BattleRequest(val crewId: String)
 @Serializable
 data class BattleAnswerRequest(val yes: Boolean)
 
-/** `POST /friends/runs/{id}/comments`. */
+/** `POST /friends/runs/{id}/comments` and `PUT /friends/comments/{id}`. */
 @Serializable
 data class CommentRequest(val text: String)
 

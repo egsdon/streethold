@@ -27,7 +27,6 @@ import io.streethold.designsystem.SmallNote
 import io.streethold.designsystem.part
 import io.streethold.shared.UiText
 import io.streethold.shared.reminders.AskAboutFollowers
-import io.streethold.shared.reminders.FollowNoteRow
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.friends_share_race
 import io.streethold.shared.resources.friends_share_race_text
@@ -46,9 +45,7 @@ import io.streethold.shared.resources.people_nobody
 import io.streethold.shared.resources.people_nobody_yet
 import io.streethold.shared.resources.people_requests
 import io.streethold.shared.resources.people_yes
-import io.streethold.shared.resources.privacy_findable
 import io.streethold.shared.resources.privacy_map
-import io.streethold.shared.resources.privacy_photo
 import io.streethold.shared.resources.privacy_private
 import io.streethold.shared.resources.privacy_private_text
 import io.streethold.shared.resources.privacy_public_text
@@ -132,14 +129,9 @@ fun FindPeopleScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
                 Modifier.testTag(TestTags.NEW_FOLLOWERS),
             )
         }
-        if (s.found == null) part(key = "note", top = 24.dp) { FollowNoteRow() }
         val found = s.found
         when {
-            found == null -> s.privacy?.takeIf { !it.findable }?.let {
-                part(key = "findable", top = 24.dp) {
-                    RowsCard(listOf { FitSwitchRow(stringResource(Res.string.privacy_findable), false, { vm.findable() }, Modifier.testTag(TestTags.FINDABLE), enabled = !s.busy) })
-                }
-            }
+            found == null -> Unit
             found.isEmpty() -> part(key = "none", top = 24.dp) { SmallNote(stringResource(Res.string.people_nobody), Modifier.fillMaxWidth(), align = TextAlign.Center) }
             else -> part(key = "found", top = 16.dp) { RowsCard(found.map { p -> @Composable { PersonRow(p, s.busy, onOpenPerson, vm::follow) } }) }
         }
@@ -208,8 +200,6 @@ fun PrivacyScreen(onBack: () -> Unit, onOpenBlocked: () -> Unit) {
                     listOfNotNull(
                         { FitSwitchRow(stringResource(Res.string.privacy_runs), p.runs != Audience.ME, { vm.change(p.showing(it)) }, Modifier.testTag(TestTags.SHOW_RUNS), enabled = !s.busy) },
                         p.map?.takeIf { p.runs != Audience.ME }?.let { on -> { FitSwitchRow(stringResource(Res.string.privacy_map), on, { vm.change(p.copy(map = it)) }, Modifier.testTag(TestTags.SHOW_MAP), stringResource(Res.string.friends_share_race_text), enabled = !s.busy) } },
-                        { FitSwitchRow(stringResource(Res.string.privacy_findable), p.findable, { vm.change(p.copy(findable = it)) }, Modifier.testTag(TestTags.FINDABLE), enabled = !s.busy) },
-                        p.photo?.let { on -> { FitSwitchRow(stringResource(Res.string.privacy_photo), on, { vm.change(p.copy(photo = it)) }, Modifier.testTag(TestTags.SHOW_PHOTO), enabled = !s.busy) } },
                         racing?.let { on -> { FitSwitchRow(stringResource(Res.string.friends_share_race), on, { friends.shareRuns(true, it) }, Modifier.testTag(TestTags.SHARE_RACE), stringResource(Res.string.friends_share_race_text), enabled = !f.busy) } },
                     ),
                 )

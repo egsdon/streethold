@@ -122,8 +122,6 @@ class AccountRepository(private val jdbc: JdbcClient) {
             followers = list("select p.display_name || case when f.accepted then '' else ', asks' end from follow f join user_profile p on p.user_id = f.user_id where f.followed_id = :u order by f.since"),
             followedBy = list("select follow_rule from user_profile where user_id = :u").firstOrNull(),
             runsSeenBy = list("select runs_for from user_profile where user_id = :u").firstOrNull(),
-            findable = list("select user_id::text from user_profile where user_id = :u and findable").isNotEmpty(),
-            photoShown = list("select user_id::text from user_profile where user_id = :u and photo_shown").isNotEmpty(),
             mapShown = list("select user_id::text from user_profile where user_id = :u and show_map").isNotEmpty(),
             seasonAwards = list("select season || ', ' || kind || ', ' || value from season_award where user_id = :u order by season, kind"),
             safetyLink = list("select coalesce('run of ' || started_at || coalesce(', at ' || lat || ' ' || lng, ''), 'no run') from safety_link where user_id = :u").firstOrNull(),

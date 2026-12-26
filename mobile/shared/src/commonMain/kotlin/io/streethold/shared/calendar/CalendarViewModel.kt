@@ -1,29 +1,35 @@
 package io.streethold.shared.calendar
 
-import io.streethold.contracts.api.plan.RunFeeling
-import io.streethold.domain.CalendarDay
-import io.streethold.domain.PlannedWorkout
-import io.streethold.domain.ServerClock
-import io.streethold.shared.widget.HomeWidgets
-import io.streethold.shared.reminders.MorningReminders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.streethold.contracts.api.activity.Sport
+import io.streethold.contracts.api.plan.RunFeeling
 import io.streethold.contracts.api.profile.UnitSystem
+import io.streethold.domain.ActivityRepository
 import io.streethold.domain.AppError
+import io.streethold.domain.CalendarDay
 import io.streethold.domain.CalendarWeek
 import io.streethold.domain.Outcome
 import io.streethold.domain.PlanSummary
+import io.streethold.domain.PlannedWorkout
 import io.streethold.domain.ProfileRepository
+import io.streethold.domain.ServerClock
 import io.streethold.domain.TrainingRepository
 import io.streethold.domain.userMessage
 import io.streethold.shared.UiText
+import io.streethold.shared.reminders.MorningReminders
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.calendar_offline
+import io.streethold.shared.trophies.TrophyMath
 import io.streethold.shared.uiText
+import io.streethold.shared.widget.HomeWidgets
+import kotlin.time.Clock
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -34,7 +40,6 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
-import kotlin.time.Clock
 
 enum class CalendarMode { WEEK, MONTH }
 
@@ -56,6 +61,8 @@ data class CalendarUiState(
     val loaded: Boolean = false,
     val refreshing: Boolean = false,
     val units: UnitSystem = UnitSystem.METRIC,
+    /** A first 5K is behind you. */
+    val ranFiveK: Boolean = false,
     val message: UiText? = null,
     val messageIsError: Boolean = false,
 ) {
@@ -103,6 +110,7 @@ class CalendarViewModel(
     private val clock: Clock = ServerClock,
     private val reminders: MorningReminders? = null,
     private val widgets: HomeWidgets? = null,
+    activities: ActivityRepository? = null,
 ) : ViewModel() {
     private var zone: TimeZone = TimeZone.currentSystemDefault()
     private val _state = MutableStateFlow(clock.todayIn(zone).let { CalendarUiState(today = it, weekStart = TrainingFormat.monday(it)) })
@@ -125,6 +133,9 @@ class CalendarViewModel(
                 zone = runCatching { TimeZone.of(p.timezone) }.getOrDefault(zone)
                 _state.update { it.copy(units = p.unitSystem) }
             }
+        }
+        if (activities != null) viewModelScope.launch {
+            activities.observe(Sport.RUNNING).map(TrophyMath::ranFiveK).distinctUntilChanged().collect { ran -> _state.update { it.copy(ranFiveK = ran) } }
         }
         // Only the saved copy here: the screen fetches when it appears (refresh).
         viewModelScope.launch { readSaved(_state.value) }

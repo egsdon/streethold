@@ -8,6 +8,7 @@ import io.streethold.shared.activities.ImportViewModel
 import io.streethold.shared.activities.rememberFilePicker
 import io.streethold.shared.calendar.PlansViewModel
 import io.streethold.shared.health.HealthRow
+import io.streethold.shared.plus.PlusBook
 import io.streethold.shared.plus.PlusCard
 import io.streethold.shared.resources.action_dismiss
 import io.streethold.shared.resources.add_title
@@ -92,6 +93,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
     val importing by imports.state.collectAsStateWithLifecycle()
     val pickFile = rememberFilePicker(onPicked = imports::import, onError = imports::showError)
     val s by vm.state.collectAsStateWithLifecycle()
+    val plus by koinInject<PlusBook>().state.collectAsStateWithLifecycle()
     val plans = koinViewModel<PlansViewModel>()
     val planned by plans.state.collectAsStateWithLifecycle()
     var pickZone by remember { mutableStateOf(false) }
@@ -137,7 +139,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
             return@FitPage
         }
         val errors = s.fieldErrors
-        part(key = "plus") { PlusCard(onOpenPlus, Modifier.padding(bottom = 14.dp).testTag(TestTags.OPEN_PLUS)) }
+        if (plus?.shows == true) part(key = "plus") { PlusCard(onOpenPlus, Modifier.padding(bottom = 14.dp).testTag(TestTags.OPEN_PLUS)) }
         part(key = "account") {
             RowsCard(
                 listOfNotNull<@Composable () -> Unit>(

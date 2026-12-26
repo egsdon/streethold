@@ -174,7 +174,7 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
                         Column(Modifier.padding(bottom = 14.dp)) {
                             FriendRunCard(
                                 r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), f.busy,
-                                onCheer = { friends.cheer(r) }, onSay = { talk = r.id }, onRace = { friends.race(r) },
+                                onCheer = { friends.cheer(r) }, talk = Talk(talk, f, friends) { talk = it }, onRace = { friends.race(r) },
                             )
                         }
                     }
@@ -190,10 +190,6 @@ fun PersonScreen(id: String, onBack: () -> Unit, onOpenList: (followers: Boolean
                 )
             }
         }
-    }
-    talk?.let { run ->
-        val r = page?.runs?.firstOrNull { it.id == run }
-        if (r != null) CommentsSheet(run, r.name, r.comments, own = false, f, friends) { talk = null }
     }
     if (more && page != null) {
         FitSheet(page.person.name, onDismiss = { more = false }) {

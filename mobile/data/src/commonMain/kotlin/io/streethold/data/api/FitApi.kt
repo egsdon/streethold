@@ -400,6 +400,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun sayUnderRun(runId: String, text: String): FriendsDto = client.post(ApiPaths.friendsRunComments(runId)) { setBody(CommentRequest(text)) }.bodyOrThrow()
 
+    suspend fun changeComment(id: String, text: String): FriendsDto = client.put(ApiPaths.friendsComment(id)) { setBody(CommentRequest(text)) }.bodyOrThrow()
+
     suspend fun removeComment(id: String): FriendsDto = client.delete(ApiPaths.friendsComment(id)).bodyOrThrow()
 
     suspend fun ghost(runId: String): GhostDto = client.get(ApiPaths.friendsGhost(runId)).bodyOrThrow()

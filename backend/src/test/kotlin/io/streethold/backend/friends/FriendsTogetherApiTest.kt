@@ -221,6 +221,15 @@ class FriendsTogetherApiTest : IntegrationTest() {
         assertEquals(listOf("Me" to true, "Ana" to false), friends(me).runs.single().comments.map { it.name to it.you }, "Ben is a stranger to me")
 
         val bens = friends(ana).cheers.single().comments[1].id
+        // Only whoever said it can say it differently, and by the same rules.
+        fun resay(who: TokenResponse, text: String) = perform(put(ApiPaths.friendsComment(bens), CommentRequest(text), who.accessToken))
+        val before = friends(ana).cheers.single().comments[1].text
+        resay(ana, "I am slow").problem(404)
+        resay(ben, " ").problem(400)
+        assertEquals(before, friends(ana).cheers.single().comments[1].text)
+        resay(ben, " Even\n better ")
+        assertEquals(listOf("Me", "Ben", "Ana"), friends(ana).cheers.single().comments.map { it.name }, "where it stood")
+        assertEquals("Even better", friends(ana).cheers.single().comments[1].text)
         perform(delete(ApiPaths.friendsComment(bens), me.accessToken)).problem(404)
         assertEquals(listOf("Me", "Ana"), perform(delete(ApiPaths.friendsComment(bens), ana.accessToken)).decode<FriendsDto>().cheers.single().comments.map { it.name })
         perform(delete(ApiPaths.friend(me.userId), ana.accessToken))

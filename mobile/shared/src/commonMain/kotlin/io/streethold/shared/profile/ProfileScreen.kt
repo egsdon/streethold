@@ -195,7 +195,7 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenPlus: ()
             sky = true,
             top = {
                 // The picture stands on the page's ground, half in the sky.
-                SkyTop(room = 178.dp, ground = { if (form != null) Picture(form.displayName, p, plus?.active == true, Modifier.align(Alignment.BottomCenter)) { changePhoto = true } })
+                SkyTop(room = 178.dp, ground = { if (form != null) Picture(form.displayName, p, plus?.gold == true, Modifier.align(Alignment.BottomCenter)) { changePhoto = true } })
             },
             bar = {
                 BackButton(onBack)
@@ -234,7 +234,7 @@ fun ProfileScreen(onBack: () -> Unit, onOpenSettings: () -> Unit, onOpenPlus: ()
             if (locked) part(key = "rank", top = 16.dp) {
                 RowsCard(listOf { FitRow(stringResource(Res.string.rank_yours), Modifier.testTag(TestTags.OPEN_RANK), remark = stringResource(Res.string.plus_unlock), icon = FitIcons.Lock, onClick = onOpenRank) })
             } else rank?.let { part(key = "rank", top = 16.dp) { RankCard(it, onOpenRank) } }
-            part(key = "plus", top = 10.dp) { PlusCard(onOpenPlus) }
+            if (plus?.shows == true) part(key = "plus", top = 10.dp) { PlusCard(onOpenPlus) }
             part(key = "friends", top = 10.dp) { RowsCard(
                 listOf(
                     { FitRow(stringResource(Res.string.friends_title), Modifier.testTag(TestTags.OPEN_FRIENDS), onClick = onOpenFriends) },

@@ -9,14 +9,12 @@ import io.streethold.contracts.api.auth.LoginRequest
 import io.streethold.contracts.api.auth.RegisterRequest
 import io.streethold.contracts.api.auth.TokenResponse
 import io.streethold.contracts.api.error.ErrorCodes
-import io.streethold.contracts.api.friends.Audience
 import io.streethold.contracts.api.friends.PeopleDto
-import io.streethold.contracts.api.friends.PrivacyDto
-import org.junit.jupiter.api.Test
 import java.util.UUID
 import java.util.zip.ZipInputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.junit.jupiter.api.Test
 
 /** A name to sign in with in place of the email, and to be found by. */
 class UsernameTest : IntegrationTest() {
@@ -94,16 +92,14 @@ class UsernameTest : IntegrationTest() {
     }
 
     @Test
-    fun `someone is found by the start of their username, unless they aren't to be found`() {
+    fun `someone is found by the start of their username`() {
         val me = register(displayName = "Asker")
         val username = name()
-        val her = signUp(username, displayName = "Zoe").decode<TokenResponse>()
+        val her = signUp(username, displayName = "Nele").decode<TokenResponse>()
         fun find(q: String) = perform(get(ApiPaths.PEOPLE, me.accessToken).param("q", q)).decode<PeopleDto>().people.map { it.id to it.username }
         assertEquals(listOf(her.userId to username), find(username.take(9)))
         assertEquals(listOf(her.userId to username), find("@${username.uppercase()}"))
         assertEquals(emptyList(), find(username.drop(3)), "only from its start")
-        perform(put(ApiPaths.PEOPLE_PRIVACY, PrivacyDto(Audience.FOLLOWERS, findable = false), her.accessToken))
-        assertEquals(emptyList(), find(username))
     }
 
     @Test

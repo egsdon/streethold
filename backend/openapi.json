@@ -2119,6 +2119,60 @@
       }
     },
     "/api/v1/friends/comments/{id}": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Change your comment",
+        "description": "Only your own. It keeps its place and time.",
+        "operationId": "friendsResay",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The comment's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Friends"
@@ -12662,7 +12716,8 @@
           "free",
           "account",
           "trial",
-          "giveTo"
+          "giveTo",
+          "off"
         ],
         "properties": {
           "active": {
@@ -12705,6 +12760,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "off": {
+            "type": "boolean"
           }
         }
       },
@@ -12761,8 +12819,7 @@
       "PrivacyDto": {
         "type": "object",
         "required": [
-          "runs",
-          "findable"
+          "runs"
         ],
         "properties": {
           "runs": {
@@ -12770,12 +12827,6 @@
           },
           "findable": {
             "type": "boolean"
-          },
-          "photo": {
-            "type": [
-              "boolean",
-              "null"
-            ]
           },
           "follow": {
             "anyOf": [

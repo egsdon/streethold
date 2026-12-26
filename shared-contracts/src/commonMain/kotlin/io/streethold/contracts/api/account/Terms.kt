@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /** The terms of use and the privacy policy the app goes by. A new [VERSION] asks everyone again. */
 object Terms {
-    const val VERSION = 5
+    const val VERSION = 6
 
     /** The first that says followers see the map of a run. */
     const val MAP = 5
