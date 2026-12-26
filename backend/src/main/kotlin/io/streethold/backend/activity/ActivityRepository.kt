@@ -89,8 +89,8 @@ class TimedActivity(val summary: ActivitySummaryDto, val timerS: Double?)
 /** A best effort and the run it is from. */
 class RecentEffort(val type: EffortType, val elapsedS: Double, val activityId: String, val runStartAt: Instant)
 
-/** An activity at the same time as another. [hasStory]: its owner wrote about it or added photos. */
-class Overlap(val id: UUID, val recorder: Recorder, val hasStory: Boolean)
+/** An activity at the same time as another. */
+class Overlap(val id: UUID, val recorder: Recorder, val name: String, val subSport: String?, val startAt: Instant, val utcOffsetS: Int?)
 
 /** How an activity came to be, the one that knows least first. */
 enum class Recorder {
@@ -130,8 +130,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
     fun findOverlapping(userId: UUID, sport: Sport, startAt: Instant, elapsedS: Double): List<Overlap> =
         jdbc.sql(
             """
-            select a.id, a.source, a.device_manufacturer, a.device_product,
-                   (a.note is not null or cardinality(a.photos) > 0) as has_story
+            select a.id, a.source, a.device_manufacturer, a.device_product, a.name, a.sub_sport, a.start_at, a.utc_offset_s
             from activity a
             where a.user_id = :u and a.sport = :sport and a.deleted_at is null and a.elapsed_s > 0
               and a.start_at between :from and :to
@@ -141,7 +140,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
         ).param("u", userId).param("sport", sport.name).param("elapsed", elapsedS)
             .param("from", (startAt - 1.days).toOffsetDateTime()).param("to", (startAt + elapsedS.seconds).toOffsetDateTime())
             .param("at", startAt.toOffsetDateTime())
-            .query { rs, _ -> Overlap(rs.uuid("id"), Recorder.of(ActivitySource.valueOf(rs.getString("source")), rs.getString("device_manufacturer")?.let { DeviceDto(it, rs.getString("device_product")) }), rs.getBoolean("has_story")) }.list()
+            .query { rs, _ -> Overlap(rs.uuid("id"), Recorder.of(ActivitySource.valueOf(rs.getString("source")), rs.getString("device_manufacturer")?.let { DeviceDto(it, rs.getString("device_product")) }), rs.getString("name"), rs.getString("sub_sport"), rs.instant("start_at"), rs.getObject("utc_offset_s") as Int?) }.list()
 
     /** Same sport starting within [tolerance] seconds: the same workout recorded or exported twice. */
     fun findActiveIdNear(userId: UUID, sport: Sport, startAt: Instant, toleranceS: Int): UUID? =
@@ -415,6 +414,31 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             jdbc.sql("delete from $table where activity_id = :id").param("id", id).update()
         }
         return keys
+    }
+
+    /**
+     * What was added to [from] goes to [to], a better recording of the same outing: its [name] where it had one of its own,
+     * note, photos, shoe, whether it is hidden, likes and comments, what was lifted, and which workouts it was not.
+     */
+    @Transactional
+    fun inherit(userId: UUID, from: UUID, to: UUID, name: String?, now: Instant) {
+        jdbc.lockUserChanges(userId)
+        jdbc.sql(
+            """
+            update activity a set name = coalesce(cast(:name as text), a.name), note = nullif(left(concat_ws(chr(10), a.note, old.note), 1000), ''),
+              photos = (a.photos || old.photos)[1 : :max], shoe_id = old.shoe_id, hidden = a.hidden or old.hidden,
+              updated_at = :now, version = a.version + 1, change_seq = nextval('sync_seq')
+            from activity old where a.id = :to and a.user_id = :u and old.id = :from and old.user_id = :u
+            """,
+        ).param("name", name).param("max", ApiPaths.ACTIVITY_MAX_PHOTOS).param("now", now.toOffsetDateTime()).param("from", from).param("to", to).param("u", userId).update()
+        // The files are the new one's now: they must not go with the old one.
+        jdbc.sql("update activity old set photos = array(select p from unnest(old.photos) p where p <> all(a.photos)) from activity a where old.id = :from and a.id = :to and old.user_id = :u")
+            .param("from", from).param("to", to).param("u", userId).update()
+        jdbc.sql("update run_comment set activity_id = :to where activity_id = :from").param("from", from).param("to", to).update()
+        for ((table, key) in listOf("cheer" to "user_id", "gym_session" to "user_id", "workout_match_dismissal" to "scheduled_workout_id")) {
+            jdbc.sql("update $table t set activity_id = :to where activity_id = :from and not exists (select 1 from $table x where x.activity_id = :to and x.$key = t.$key)")
+                .param("from", from).param("to", to).update()
+        }
     }
 
     /** Null when there is no such activity. */

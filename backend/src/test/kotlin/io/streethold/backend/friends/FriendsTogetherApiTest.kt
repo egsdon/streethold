@@ -1,5 +1,14 @@
 package io.streethold.backend.friends
 
+import io.streethold.contracts.api.activity.ActivityChangeRequest
+import io.streethold.contracts.api.activity.ActivitySummaryDto
+import io.streethold.contracts.api.activity.Sport
+import io.streethold.contracts.fit.FitWriter
+import io.streethold.contracts.fit.Track
+import io.streethold.contracts.fit.TrackPoint
+import io.streethold.backend.testJpeg
+import org.springframework.mock.web.MockMultipartFile
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import io.streethold.backend.IntegrationTest
 import io.streethold.backend.activity.FitFixtures
 import io.streethold.backend.decode
@@ -50,6 +59,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 import kotlin.time.toKotlinInstant
@@ -200,6 +210,46 @@ class FriendsTogetherApiTest : IntegrationTest() {
 
     private fun say(who: TokenResponse, run: String, text: String, to: String? = null) = perform(post(ApiPaths.friendsRunComments(run), CommentRequest(text, to), who.accessToken))
     private fun share(who: TokenResponse, racing: Boolean?) = perform(put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(true, racing), who.accessToken)).decode<FriendsDto>()
+
+    @Test
+    fun `the phone's run and the watch's become one, with what was added to it and who liked it`() {
+        val ana = register(displayName = "Ana")
+        val ben = register(displayName = "Ben")
+        befriend(ana, ben)
+        share(ana, null)
+        val at = Clock.System.now() - 2.hours
+        val points = (0..1500).map { s -> TrackPoint(s * 1000L, 44.8 + s * 3.0 / 111_320, 10.33, s * 3.0) }
+        val byPhone = importFit(ana.accessToken, FitWriter.write(Track(Sport.RUNNING, at, 3600, 1_500_000, 1_500_000, points)))
+        perform(put(ApiPaths.activity(byPhone), ActivityChangeRequest("Along the river", "Cold hands.", hidden = false), ana.accessToken))
+        val jpeg = testJpeg(40)
+        val photo = perform(
+            MockMvcRequestBuilders.multipart(ApiPaths.activityPhotos(byPhone))
+                .file(MockMultipartFile(ApiPaths.IMPORT_FILE_PART, "p.jpg", "image/jpeg", jpeg)).header("Authorization", "Bearer ${ana.accessToken}"),
+        ).decode<ActivitySummaryDto>().photos.single()
+        cheer(ben, byPhone, true)
+        say(ben, byPhone, "Well run")
+        say(ana, byPhone, "Thanks")
+
+        val byWatch = run(ana, at + 5.seconds, 5_000.0)
+        perform(get(ApiPaths.activity(byPhone), ana.accessToken)).problem(404)
+        val now = perform(get(ApiPaths.activity(byWatch), ana.accessToken)).decode<ActivityDetailDto>()
+        assertNotNull(now.summary.avgHr, "the watch's numbers")
+        assertEquals(Triple("Along the river", "Cold hands.", listOf(photo)), Triple(now.summary.name, now.summary.note, now.summary.photos))
+        assertTrue(perform(get(ApiPaths.activityPhoto(byWatch, photo), ana.accessToken)).response.contentAsByteArray.contentEquals(jpeg), "its file is still there")
+        val told = friends(ana).cheers.single()
+        assertEquals(Triple(byWatch, listOf("Ben"), listOf("Well run", "Thanks")), Triple(told.id, told.names, told.comments.map { it.text }))
+        assertEquals(byWatch, friends(ben).runs.single().id, "one run, not two")
+
+        // Hidden stays hidden, and a name given by itself is not one's own.
+        val before = at - 30.hours
+        val secret = importFit(ana.accessToken, FitWriter.write(Track(Sport.RUNNING, before, 3600, 1_500_000, 1_500_000, points)))
+        val given = perform(get(ApiPaths.activity(secret), ana.accessToken)).decode<ActivityDetailDto>().summary.name
+        perform(put(ApiPaths.activity(secret), ActivityChangeRequest(given, hidden = true), ana.accessToken))
+        val watched = perform(get(ApiPaths.activity(run(ana, before, 5_000.0)), ana.accessToken)).decode<ActivityDetailDto>().summary
+        assertTrue(watched.hidden)
+        assertEquals(null, watched.note)
+        assertEquals(listOf(byWatch), friends(ben).runs.map { it.id })
+    }
 
     @Test
     fun `who likes something is all shown to whose it is, and to others whom they follow`() {

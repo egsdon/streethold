@@ -1,5 +1,11 @@
 package io.streethold.backend
 
+import io.streethold.contracts.api.plan.RunFeeling
+import io.streethold.contracts.api.plan.SetFeelingRequest
+import io.streethold.contracts.fit.FitWriter
+import io.streethold.contracts.fit.Track
+import io.streethold.contracts.fit.TrackPoint
+import kotlin.time.toKotlinInstant
 import io.streethold.backend.activity.FitFixtures
 import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.activity.Sport
@@ -108,6 +114,25 @@ class MatchingApiTest : IntegrationTest() {
         assertNull(again.matchedBy)
         assertNull(again.compliance)
         assertEquals(second, again.suggestedActivityId)
+    }
+
+    @Test
+    fun `the watch's recording completes what the phone's did, and how it felt stays`() {
+        val token = register().accessToken
+        val workout = create(token, longEasy)
+        val points = (0..1500).map { s -> TrackPoint(s * 1000L, 44.8 + s * 3.0 / 111_320, 10.33, s * 3.0) }
+        val byPhone = importFit(token, FitWriter.write(Track(Sport.RUNNING, todayAt(6).toKotlinInstant(), 3600, 1_500_000, 1_500_000, points)))
+        // Too short to be matched by itself.
+        ok<ScheduledWorkoutDto>(perform(post(ApiPaths.scheduledWorkoutMatch(workout.id), MatchActivityRequest(byPhone), token)))
+        perform(put(ApiPaths.scheduledWorkoutFeeling(workout.id), SetFeelingRequest(RunFeeling.HARD), token))
+
+        val byWatch = importFit(token, FitFixtures.activity(FitFixtures.Spec(start = todayAt(6))))
+        val done = workout(token, workout.id)
+        assertEquals(ScheduledWorkoutStatus.COMPLETED, done.status)
+        assertEquals(byWatch, done.completedActivityId)
+        assertEquals(MatchMethod.MANUAL, done.matchedBy)
+        assertEquals(RunFeeling.HARD, done.feeling)
+        assertEquals(5200.0, done.compliance?.distanceMeters)
     }
 
     @Test

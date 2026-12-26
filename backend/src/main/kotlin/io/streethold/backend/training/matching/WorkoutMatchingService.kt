@@ -3,6 +3,7 @@ package io.streethold.backend.training.matching
 import io.streethold.backend.integration.garmin.GarminHealthRepository
 import io.streethold.backend.activity.ActivityDeleted
 import io.streethold.backend.activity.ActivityImported
+import io.streethold.backend.activity.ActivityReplaced
 import io.streethold.backend.activity.ActivityRepository
 import io.streethold.backend.activity.TimedActivity
 import io.streethold.backend.common.ApiException
@@ -125,6 +126,16 @@ class WorkoutMatchingService(
         return WorkoutComparisonDto(workoutId.toString(), match.activityId.toString(), match.method, match.at, c.summary, c.steps, c.repeats, c.notes)
     }
 
+    /** A better recording of the same outing: it completes what the old one did, and how that felt stays. */
+    @Transactional
+    fun activityReplaced(userId: UUID, oldId: UUID, newId: UUID) {
+        val workout = plans.workoutMatchedTo(userId, oldId) ?: return
+        val time = support.userTime(userId)
+        val id = UUID.fromString(workout.id)
+        val method = plans.findComparison(userId, id)?.method ?: MatchMethod.AUTOMATIC
+        link(userId, id, workout, activities.findTimed(userId, newId) ?: return, method, time)
+    }
+
     /** The activity is gone: the workouts it completed are planned again. */
     @Transactional
     fun activityDeleted(userId: UUID, activityId: UUID) {
@@ -237,6 +248,15 @@ class ActivityMatchListener(private val matching: WorkoutMatchingService) {
             matching.autoMatch(event.userId, event.activityId)
         } catch (e: Exception) {
             log.warn("Could not match activity {} to a planned workout", event.activityId, e)
+        }
+    }
+
+    @EventListener
+    fun onReplaced(event: ActivityReplaced) {
+        try {
+            matching.activityReplaced(event.userId, event.oldId, event.newId)
+        } catch (e: Exception) {
+            log.warn("Could not match activity {} to the workout of {}", event.newId, event.oldId, e)
         }
     }
 

@@ -493,7 +493,7 @@ Done: **Home, Settings, Profile and My account** (backend and app).
   - Each position is kept on the phone as it comes, so a recording broken off comes back paused. Positions rougher than 25 m and jumps are left out, and so is the way made during a pause.
   - Once finished, a summary shows its points, new streets and the areas it won; a run from a watch is greeted with the same.
   - The app writes a FIT file and imports it like a watch's, so feed, town, trophies and plan treat it the same. Without a connection it waits on the phone (`recording` in the app's database) and goes later.
-  - When the watch recorded the same run, the watch's is kept, unless the phone's has a note or photos.
+  - When the watch recorded the same run, the two become one: the watch's numbers, heart rate and way, with the photos, note, name, likes and comments of the phone's.
   - Android needs the location permission and shows a notification while recording; iPhone needs location while using the app. Location is asked for only on that page.
 - **Rank** (Progress, Me): Bronze to Diamond in three divisions each, then Legend ([Rank.kt](../mobile/shared/src/commonMain/kotlin/io/streethold/shared/rank/Rank.kt)). The points are counted by the same code on the phone and the server ([Points.kt](../shared-contracts/src/commonMain/kotlin/io/streethold/contracts/rank/Points.kt)).
   - Each whole minute of running is a point for 28 days. A faster minute is worth more, up to twice as much.

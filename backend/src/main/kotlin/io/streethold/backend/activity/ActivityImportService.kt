@@ -98,12 +98,12 @@ class ActivityImportService(
         }
         val source = if (gpx || ctx.source == ActivitySource.FIT_UPLOAD && madeUp(ctx.userId, parsed)) ActivitySource.MANUAL else ctx.source
         // A watch and the phone along on the same run: the watch's counts, it knows more; and either more than what was
-        // added by hand. Unless there are words or photos with the other: then that one stays.
+        // added by hand. What was added to the other goes along with it.
         val recorder = Recorder.of(source, parsed.device?.let { DeviceDto(it.manufacturer, it.product) })
         val overlapping = parsed.elapsedS?.takeIf { it > 0 }?.let { activities.findOverlapping(ctx.userId, parsed.sport, parsed.startAt, it) }.orEmpty()
-        overlapping.firstOrNull { if (it.recorder < recorder) it.hasStory else recorder != Recorder.WATCH }?.let { return duplicate(name, it.id, SAME_TIME) }
-        val replaced = overlapping.filter { it.recorder < recorder }.map { it.id }
-        activities.findActiveIdNear(ctx.userId, parsed.sport, parsed.startAt, SAME_START_TOLERANCE_S)?.takeIf { it !in replaced }
+        overlapping.firstOrNull { it.recorder >= recorder && recorder != Recorder.WATCH }?.let { return duplicate(name, it.id, SAME_TIME) }
+        val replaced = overlapping.filter { it.recorder < recorder }
+        activities.findActiveIdNear(ctx.userId, parsed.sport, parsed.startAt, SAME_START_TOLERANCE_S)?.takeIf { near -> replaced.none { it.id == near } }
             ?.let { return duplicate(name, it, "You already have a ${parsed.sport.label()} that started at the same time.") }
 
         val id = Uuid7.next()
@@ -121,7 +121,13 @@ class ActivityImportService(
             throw e
         }
         // Gone before anyone hears of the new one, so a planned workout is free for it.
-        replaced.forEach { service.delete(ctx.userId, it) }
+        replaced.forEach { old ->
+            // A name of one's own; the one given by itself is the new recording's to tell.
+            val named = old.name.takeIf { it != defaultName(parsed.sport, old.subSport, old.startAt, old.utcOffsetS, ctx.zone) }
+            activities.inherit(ctx.userId, old.id, id, named, clock.instant().toKotlinInstant())
+            events.publishEvent(ActivityReplaced(ctx.userId, old.id, id))
+            service.delete(ctx.userId, old.id)
+        }
         events.publishEvent(ActivityImported(ctx.userId, id))
         return ImportItemDto(name, ImportStatus.IMPORTED, activityId = id.toString())
     }
