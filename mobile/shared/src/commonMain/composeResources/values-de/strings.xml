@@ -1384,6 +1384,14 @@
     <string name="friends_say">Kommentieren</string>
     <string name="friends_say_send">Senden</string>
     <string name="friends_say_edit">Kommentar bearbeiten</string>
+    <string name="friends_answer">Antworten</string>
+    <string name="friends_answer_to">Antwort an %1$s…</string>
+    <plurals name="friends_answers">
+        <item quantity="one">%1$d Antwort ansehen</item>
+        <item quantity="other">%1$d Antworten ansehen</item>
+    </plurals>
+    <string name="friends_answers_less">Antworten ausblenden</string>
+    <string name="friends_like_comment">Kommentar gefällt mir</string>
     <string name="friends_said_all">Alle %1$d Kommentare ansehen</string>
     <string name="friends_said_less">Weniger anzeigen</string>
     <string name="friends_say_add">Kommentieren…</string>
@@ -1612,6 +1620,7 @@
     </plurals>
     <string name="tab_home">Start</string>
     <string name="notice_like">%1$s gefällt dein Lauf</string>
+    <string name="notice_like_comment">%1$s gefällt dein Kommentar</string>
     <string name="notice_comment">%1$s hat deinen Lauf kommentiert</string>
     <string name="notice_reply">%1$s hat dir geantwortet</string>
     <string name="notice_accepted">Du darfst %1$s jetzt folgen</string>

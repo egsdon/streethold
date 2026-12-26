@@ -15,6 +15,7 @@ import io.streethold.shared.resources.follow_new
 import io.streethold.shared.resources.notice_accepted
 import io.streethold.shared.resources.notice_comment
 import io.streethold.shared.resources.notice_like
+import io.streethold.shared.resources.notice_like_comment
 import io.streethold.shared.resources.notice_more
 import io.streethold.shared.resources.notice_reply
 import io.streethold.shared.uiText
@@ -25,7 +26,7 @@ import kotlinx.datetime.toLocalDateTime
 /** What someone did, in one sentence. */
 internal fun NoticeDto.words(): UiText = uiText(
     when (kind) {
-        NoticeKind.LIKE -> Res.string.notice_like
+        NoticeKind.LIKE -> if (text == null) Res.string.notice_like else Res.string.notice_like_comment
         NoticeKind.COMMENT -> Res.string.notice_comment
         NoticeKind.REPLY -> Res.string.notice_reply
         NoticeKind.FOLLOW -> Res.string.follow_new

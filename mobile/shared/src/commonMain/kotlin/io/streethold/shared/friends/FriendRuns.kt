@@ -98,14 +98,14 @@ internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, t
 
 /** An icon to touch with how many there are, once there are any. */
 @Composable
-private fun IconCount(icon: ImageVector, name: String, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = FitColors.White, enabled: Boolean = true) {
+internal fun IconCount(icon: ImageVector, name: String, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = FitColors.White, enabled: Boolean = true, small: Boolean = false) {
     val said = if (count == 0) name else "$name, $count"
     Row(
         modifier.clip(CircleShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick).heightIn(min = 48.dp).widthIn(min = 48.dp).padding(horizontal = 11.dp).semantics(mergeDescendants = true) { contentDescription = said },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = if (small) Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(7.dp),
     ) {
-        Icon(icon, null, Modifier.size(26.dp), tint = tint)
-        if (count > 0) Text("$count", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleMedium, color = tint)
+        Icon(icon, null, Modifier.size(if (small) 18.dp else 26.dp), tint = tint)
+        if (count > 0) Text("$count", Modifier.clearAndSetSemantics { }, style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.titleMedium, color = tint)
     }
 }
 

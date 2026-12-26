@@ -197,8 +197,49 @@ class FriendsTogetherApiTest : IntegrationTest() {
         assertTrue(friends(me).crews.isEmpty())
     }
 
-    private fun say(who: TokenResponse, run: String, text: String) = perform(post(ApiPaths.friendsRunComments(run), CommentRequest(text), who.accessToken))
+    private fun say(who: TokenResponse, run: String, text: String, to: String? = null) = perform(post(ApiPaths.friendsRunComments(run), CommentRequest(text, to), who.accessToken))
     private fun share(who: TokenResponse, racing: Boolean?) = perform(put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(true, racing), who.accessToken)).decode<FriendsDto>()
+
+    @Test
+    fun `comments are liked, and answers stand under the one they answer`() {
+        val ana = register(displayName = "Ana")
+        val me = register(displayName = "Me")
+        val ben = register(displayName = "Ben")
+        befriend(ana, me)
+        befriend(ana, ben)
+        run(ana, Clock.System.now(), 5_000.0)
+        share(ana, null)
+        val run = friends(me).runs.single().id
+        fun all(who: TokenResponse) = if (who === ana) friends(ana).cheers.single().comments else friends(who).runs.single().comments
+        say(me, run, "Well run")
+        say(ben, run, "Fast")
+        val (mine, bens) = all(ana)
+        say(ana, run, "Thank you", to = mine.id)
+        val thanks = all(ana).last()
+        assertEquals(mine.id, thanks.to)
+        say(me, run, "See you", to = thanks.id)
+        assertEquals(mine.id, all(ana).last().to, "one level")
+        assertEquals(listOf(null, mine.id, mine.id), all(me).map { it.to })
+
+        // Ben doesn't read my words: he can't answer or like them, and hers to me stand alone for him.
+        say(ben, run, "Hm", to = mine.id).problem(404)
+        fun like(who: TokenResponse, comment: String, on: Boolean = true) = perform(put(ApiPaths.friendsCommentCheer(comment), CheerRequest(on), who.accessToken))
+        like(ben, mine.id).problem(404)
+        like(register(displayName = "Stranger"), mine.id).problem(404)
+        assertEquals(listOf("Fast" to null, "Thank you" to null), all(ben).map { it.text to it.to })
+
+        like(ana, mine.id)
+        like(ana, mine.id)
+        like(me, mine.id)
+        assertEquals(2 to true, all(ana).first().let { it.likes to it.liked })
+        like(me, mine.id, on = false)
+        assertEquals(1 to false, all(me).first().let { it.likes to it.liked })
+        say(ana, run, "Under another run", to = run).problem(404)
+
+        // Gone with the one they answer, whoever wrote them.
+        perform(delete(ApiPaths.friendsComment(mine.id), me.accessToken))
+        assertEquals(listOf(bens.id), all(ana).map { it.id })
+    }
 
     @Test
     fun `comments are read by friends only, and the runner can take any away`() {

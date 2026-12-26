@@ -132,6 +132,8 @@ object ApiPaths {
     fun friendsRunComments(id: String) = "$FRIENDS/runs/$id/comments"
     const val FRIENDS_COMMENT = "$FRIENDS/comments/{id}"
     fun friendsComment(id: String) = "$FRIENDS/comments/$id"
+    const val FRIENDS_COMMENT_CHEER = "$FRIENDS/comments/{id}/cheer"
+    fun friendsCommentCheer(id: String) = "$FRIENDS/comments/$id/cheer"
 
     /** `GET` a friend's run to race. */
     const val FRIENDS_GHOST = "$FRIENDS/runs/{id}/ghost"

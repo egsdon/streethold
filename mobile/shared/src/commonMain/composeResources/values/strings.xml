@@ -1595,6 +1595,14 @@
     <string name="friends_say_edit">Edit comment</string>
     <!-- "Ana: Nice one" -->
     <string name="friends_said">%1$s: %2$s</string>
+    <string name="friends_answer">Reply</string>
+    <string name="friends_answer_to">Reply to %1$s…</string>
+    <plurals name="friends_answers">
+        <item quantity="one">See %1$d reply</item>
+        <item quantity="other">See %1$d replies</item>
+    </plurals>
+    <string name="friends_answers_less">Hide replies</string>
+    <string name="friends_like_comment">Like this comment</string>
     <string name="friends_said_all">See all %1$d comments</string>
     <string name="friends_said_less">Show less</string>
     <string name="friends_say_add">Add a comment…</string>
@@ -1843,8 +1851,9 @@
     </plurals>
     <string name="tab_home">Home</string>
     <string name="notice_like">%1$s liked your run</string>
+    <string name="notice_like_comment">%1$s liked your comment</string>
     <string name="notice_comment">%1$s commented on your run</string>
-    <string name="notice_reply">%1$s answered your comment</string>
+    <string name="notice_reply">%1$s replied to your comment</string>
     <string name="notice_accepted">%1$s let you follow them</string>
     <string name="notice_more">%1$s, and %2$d more</string>
     <string name="notices_title">Notifications</string>

@@ -1409,6 +1409,14 @@
     <string name="friends_say">Komento</string>
     <string name="friends_say_send">Dërgo</string>
     <string name="friends_say_edit">Ndrysho komentin</string>
+    <string name="friends_answer">Përgjigju</string>
+    <string name="friends_answer_to">Përgjigju %1$s…</string>
+    <plurals name="friends_answers">
+        <item quantity="one">Shiko %1$d përgjigje</item>
+        <item quantity="other">Shiko %1$d përgjigje</item>
+    </plurals>
+    <string name="friends_answers_less">Fshih përgjigjet</string>
+    <string name="friends_like_comment">Pëlqe komentin</string>
     <string name="friends_said_all">Shiko të gjitha %1$d komentet</string>
     <string name="friends_said_less">Shfaq më pak</string>
     <string name="friends_say_add">Shto një koment…</string>
@@ -1638,6 +1646,7 @@
     </plurals>
     <string name="tab_home">Kreu</string>
     <string name="notice_like">%1$s e pëlqeu vrapimin tënd</string>
+    <string name="notice_like_comment">%1$s e pëlqeu komentin tënd</string>
     <string name="notice_comment">%1$s komentoi vrapimin tënd</string>
     <string name="notice_reply">%1$s të ktheu përgjigje</string>
     <string name="notice_accepted">%1$s të lejoi ta ndjekësh</string>

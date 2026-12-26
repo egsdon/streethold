@@ -59,6 +59,8 @@ class SafetyService(private val jdbc: JdbcClient, private val clock: Clock) {
             jdbc.sql("delete from $table c using activity a where a.id = c.activity_id and ((c.user_id = :o and a.user_id = :u) or (c.user_id = :u and a.user_id = :o))")
                 .param("u", userId).param("o", other).update()
         }
+        jdbc.sql("delete from comment_cheer l using run_comment c where c.id = l.comment_id and ((l.user_id = :o and c.user_id = :u) or (l.user_id = :u and c.user_id = :o))")
+            .param("u", userId).param("o", other).update()
         return blocked(userId)
     }
 

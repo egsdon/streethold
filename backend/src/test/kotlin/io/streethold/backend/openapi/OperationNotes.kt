@@ -576,7 +576,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     ),
     "friendsSay" to OperationNotes(
         summary = "Write a few words under a run",
-        description = "Under a friend's shared run, or your own. At most 140 characters. Only the runner, you and your own friends are shown to you.",
+        description = "Under a friend's shared run, or your own. At most 140 characters. With `to` it answers a comment there. Only the runner, you, your own friends and answers to you are shown to you.",
         params = mapOf("id" to ParamNote("The run's id.")),
     ),
     "friendsResay" to OperationNotes(
@@ -587,6 +587,11 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "friendsUnsay" to OperationNotes(
         summary = "Take a comment away",
         description = "Your own, or anyone's under your own run.",
+        params = mapOf("id" to ParamNote("The comment's id.")),
+    ),
+    "friendsCheerComment" to OperationNotes(
+        summary = "Like a comment",
+        description = "Any comment you can read. `on: false` takes it back.",
         params = mapOf("id" to ParamNote("The comment's id.")),
     ),
     "friendsGhost" to OperationNotes(

@@ -1,5 +1,8 @@
 package io.streethold.shared
 
+import io.streethold.contracts.api.friends.CheeredRunDto
+import io.streethold.contracts.api.friends.FriendRunDto
+import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.NoticeDto
 import io.streethold.contracts.api.friends.NoticeKind
 import io.streethold.contracts.api.friends.NoticesDto
@@ -13,7 +16,9 @@ import io.streethold.domain.Outcome
 import io.streethold.domain.PeopleRepository
 import io.streethold.domain.ReminderSettings
 import io.streethold.domain.RunNewsSettings
+import io.streethold.shared.friends.NoticeOpens
 import io.streethold.shared.friends.NoticesViewModel
+import io.streethold.shared.friends.opens
 import io.streethold.shared.home.HomeNews
 import io.streethold.shared.reminders.NoticeNews
 import io.streethold.shared.reminders.Notifier
@@ -140,5 +145,19 @@ class NoticesTest {
         assertEquals(listOf("1" to true), vm.state.value.notices!!.map { it.id to it.new })
         home.look()
         assertEquals(0, home.unread.value)
+    }
+
+    @Test
+    fun aNotificationLeadsToTheWords() {
+        val at = Instant.parse("2026-12-23T07:00:00Z")
+        val friends = FriendsDto(runs = listOf(FriendRunDto("theirs", "Ana", at, by = "ana")), cheers = listOf(CheeredRunDto("mine", at, null, null, emptyList())))
+        fun of(kind: NoticeKind, run: String?, text: String? = null) = NoticeDto("n", kind, PersonRowDto("ben", "Ben"), at, run, text).opens(friends)
+        assertEquals(NoticeOpens.Run("mine", talking = false), of(NoticeKind.LIKE, "mine"))
+        assertEquals(NoticeOpens.Run("mine", talking = true), of(NoticeKind.LIKE, "mine", "Thanks"))
+        assertEquals(NoticeOpens.Run("mine", talking = true), of(NoticeKind.REPLY, "mine", "Again?"))
+        assertEquals(NoticeOpens.Person("ana", "theirs"), of(NoticeKind.LIKE, "theirs", "Well run"))
+        assertEquals(NoticeOpens.Person("ana", "theirs"), of(NoticeKind.REPLY, "theirs", "Thanks"))
+        assertEquals(NoticeOpens.Person("ben"), of(NoticeKind.REPLY, "gone", "Thanks"))
+        assertEquals(NoticeOpens.Person("ben"), of(NoticeKind.FOLLOW, null))
     }
 }

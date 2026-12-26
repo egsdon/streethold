@@ -27,6 +27,7 @@ import io.streethold.shared.auth.WelcomeChoice
 import io.streethold.shared.friends.CommentDoing
 import io.streethold.shared.friends.FriendsViewModel
 import io.streethold.shared.friends.Said
+import io.streethold.shared.friends.Thread
 import io.streethold.shared.friends.Unsent
 import io.streethold.shared.friends.Writing
 import io.streethold.shared.friends.placeOf
@@ -68,12 +69,22 @@ class FriendsTest {
         override suspend fun add(code: String) = added
         override suspend fun remove(id: String) = get()
         override suspend fun shareRuns(on: Boolean, racing: Boolean?) = get()
-        override suspend fun say(runId: String, text: String): Outcome<FriendsDto> =
-            if (text == "Nice one") get() else Outcome.Failure(AppError.Validation(mapOf("text" to "Write a few words")))
+        val answered = mutableListOf<String?>()
+        val liked = mutableListOf<Pair<String, Boolean>>()
+        override suspend fun cheerComment(commentId: String, on: Boolean): Outcome<FriendsDto> {
+            liked += commentId to on
+            return get()
+        }
+        override suspend fun say(runId: String, text: String, to: String?): Outcome<FriendsDto> {
+            answered += to
+            return words(text)
+        }
+        private fun words(text: String): Outcome<FriendsDto> =
+            if (text == "Nice one") Outcome.Success(FriendsDto(listOf(you), opensAccounts = false)) else Outcome.Failure(AppError.Validation(mapOf("text" to "Write a few words")))
         val changed = mutableListOf<Pair<String, String>>()
         override suspend fun resay(commentId: String, text: String): Outcome<FriendsDto> {
             changed += commentId to text
-            return say("run", text)
+            return words(text)
         }
         override suspend fun unsay(commentId: String) = get()
         override suspend fun ghost(runId: String): Outcome<GhostDto> = Outcome.Failure(AppError.Network)
@@ -159,6 +170,28 @@ class FriendsTest {
         val new = said.with(Writing("run", "And again"), you)
         assertEquals(listOf("2", "1", ""), new.map { it.id }, "what is on its way stands at the end")
         assertEquals(listOf("Nice one", "Thank you"), said.with(Writing("run", "Thank you", comment = "1"), you).map { it.text })
+    }
+
+    @Test
+    fun answersStandUnderTheirComment() {
+        fun c(id: String, to: String? = null) = RunCommentDto(id, "Ana", id, to = to)
+        val all = listOf(c("a"), c("b"), c("a1", "a"), c("lost", "gone"), c("a2", "a"))
+        assertEquals(listOf("a" to listOf("a1", "a2"), "b" to emptyList(), "lost" to emptyList()), Thread.of(all).map { t -> t.top.id to t.answers.map { it.id } })
+        val sending = Said(all, own = false).with(Writing("run", "Me too", to = "a1"), you)
+        assertEquals(listOf("a1", "a2", ""), Thread.of(sending).first().answers.map { it.id }, "an answer to an answer, on its way")
+    }
+
+    @Test
+    fun aCommentIsAnsweredAndLiked() = runTest {
+        val repo = Fake()
+        val vm = FriendsViewModel(repo)
+        vm.say("run", "?", to = "c")
+        assertEquals("c", vm.state.value.unsent?.what?.to)
+        vm.say("run", "Nice one", to = "c")
+        assertEquals(listOf<String?>("c", "c"), repo.answered)
+        vm.cheer(RunCommentDto("c", "Ana", "Hi"))
+        vm.cheer(RunCommentDto("c", "Ana", "Hi", liked = true))
+        assertEquals(listOf("c" to true, "c" to false), repo.liked)
     }
 
     @Test

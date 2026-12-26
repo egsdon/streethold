@@ -12,6 +12,7 @@ import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.auth.TokenResponse
 import io.streethold.contracts.api.friends.CheerRequest
 import io.streethold.contracts.api.friends.CommentRequest
+import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.NoticeKind
 import io.streethold.contracts.api.friends.NoticesDto
 import io.streethold.contracts.api.friends.NoticesSeenRequest
@@ -30,7 +31,7 @@ class NoticesTest : IntegrationTest() {
     private fun follow(who: TokenResponse, whom: TokenResponse) = assertEquals(200, perform(putAction(ApiPaths.personFollow(whom.userId), who.accessToken)).response.status)
     private fun accept(who: TokenResponse, whom: TokenResponse) = assertEquals(200, perform(putAction(ApiPaths.peopleRequest(whom.userId), who.accessToken)).response.status)
     private fun like(who: TokenResponse, run: String, on: Boolean = true) = assertEquals(200, perform(put(ApiPaths.friendsCheer(run), CheerRequest(on), who.accessToken)).response.status)
-    private fun say(who: TokenResponse, run: String, text: String) = assertEquals(200, perform(post(ApiPaths.friendsRunComments(run), CommentRequest(text), who.accessToken)).response.status)
+    private fun say(who: TokenResponse, run: String, text: String, to: String? = null) = assertEquals(200, perform(post(ApiPaths.friendsRunComments(run), CommentRequest(text, to), who.accessToken)).response.status)
     private fun run(who: TokenResponse) =
         importFit(who.accessToken, FitFixtures.activity(FitFixtures.Spec(start = Instant.now().minus(3, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS))))
 
@@ -72,6 +73,31 @@ class NoticesTest : IntegrationTest() {
 
         like(ben, run, on = false)
         assertEquals(listOf(NoticeKind.COMMENT to "Ben"), told(ana), "taken back")
+    }
+
+    @Test
+    fun `who is answered or liked is told, once and nobody else`() {
+        val (ana, ben, eva) = listOf("Ana", "Ben", "Eva").map { register(displayName = it) }
+        for (who in listOf(ben, eva)) {
+            follow(who, ana)
+            accept(ana, who)
+        }
+        val run = run(ana)
+        fun comments() = perform(get(ApiPaths.FRIENDS, ana.accessToken)).decode<FriendsDto>().cheers.single().comments
+        fun likes(who: TokenResponse, comment: String) = assertEquals(200, perform(put(ApiPaths.friendsCommentCheer(comment), CheerRequest(true), who.accessToken)).response.status)
+        say(ben, run, "Hello")
+        say(eva, run, "Hey")
+        val hello = comments().first().id
+        say(ana, run, "Hi Ben", to = hello)
+        assertEquals(NoticeKind.REPLY to "Ana", told(ben).first())
+        assertEquals(listOf(NoticeKind.ACCEPTED to "Ana"), told(eva), "not to her")
+        say(ben, run, "Again?", to = comments().last().id)
+        assertEquals(NoticeKind.REPLY to "Ben", told(ana).first())
+        assertEquals(1, notices(ana).count { it.text == "Again?" })
+        likes(ana, hello)
+        likes(ben, hello)
+        notices(ben).first().let { assertEquals(listOf<Any?>(NoticeKind.LIKE, "Ana", "Hello", run), listOf(it.kind, it.person.name, it.text, it.run)) }
+        assertEquals(1, notices(ben).count { it.kind == NoticeKind.LIKE }, "one's own like is no news")
     }
 
     @Test

@@ -18,7 +18,9 @@ class FriendsRepositoryImpl(private val api: FitApi) : FriendsRepository {
 
     override suspend fun shareRuns(on: Boolean, racing: Boolean?): Outcome<FriendsDto> = apiCall { api.shareRuns(on, racing) }
 
-    override suspend fun say(runId: String, text: String): Outcome<FriendsDto> = apiCall { api.sayUnderRun(runId, text) }
+    override suspend fun say(runId: String, text: String, to: String?): Outcome<FriendsDto> = apiCall { api.sayUnderRun(runId, text, to) }
+
+    override suspend fun cheerComment(commentId: String, on: Boolean): Outcome<FriendsDto> = apiCall { api.cheerComment(commentId, on) }
 
     override suspend fun resay(commentId: String, text: String): Outcome<FriendsDto> = apiCall { api.changeComment(commentId, text) }
 

@@ -25,6 +25,7 @@ import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.InviteDto
 import io.streethold.contracts.api.friends.LiveCheer
 import io.streethold.contracts.api.friends.LiveRunDto
+import io.streethold.contracts.api.friends.RunCommentDto
 import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.designsystem.FieldError
 import io.streethold.designsystem.FitColors
@@ -159,15 +160,16 @@ class FriendsViewModel(private val repo: FriendsRepository, profiles: ProfileRep
     fun remove(id: String) = ask({ repo.remove(id) }) { copy(friends = it) }
     fun shareRuns(on: Boolean, racing: Boolean? = null) = ask({ repo.shareRuns(on, racing) }) { copy(friends = it) }
     fun unsay(comment: String) = ask({ repo.unsay(comment) }) { copy(friends = it) }
+    fun cheer(comment: RunCommentDto) = ask({ repo.cheerComment(comment.id, !comment.liked) }) { copy(friends = it) }
     fun saying() = _state.update { it.copy(unsent = null) }
 
-    /** Writes [text] under a run, or in place of one's own [comment]. Whether it is on its way: it shows at once, and comes back as [FriendsState.unsent] when it fails. */
-    fun say(runId: String, text: String, comment: String? = null): Boolean {
+    /** Writes [text] under a run, there in answer to the comment [to], or in place of one's own [comment]. Whether it is on its way: it shows at once, and comes back as [FriendsState.unsent] when it fails. */
+    fun say(runId: String, text: String, comment: String? = null, to: String? = null): Boolean {
         if (_state.value.busy || text.isBlank()) return false
-        val what = Writing(runId, text.trim(), comment)
+        val what = Writing(runId, text.trim(), comment, to)
         _state.update { it.copy(busy = true, sending = what, unsent = null) }
         viewModelScope.launch {
-            val r = if (comment == null) repo.say(runId, what.text) else repo.resay(comment, what.text)
+            val r = if (comment == null) repo.say(runId, what.text, to) else repo.resay(comment, what.text)
             _state.update { s ->
                 when (r) {
                     is Outcome.Success -> s.copy(busy = false, sending = null, friends = r.value)

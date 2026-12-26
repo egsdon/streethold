@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
@@ -365,6 +366,18 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.COMMENT + "-delete").performClick()
         awaitGone(hasText("Thanks, Mila", substring = true), "your comment")
         await(hasTestTag(add), "Mila's comment alone")
+
+        // Hers is liked, and answered right under it.
+        compose.onAllNodesWithTag(TestTags.COMMENT + "-like").onFirst().performClick()
+        await(hasTestTag(TestTags.COMMENT + "-like") and isSelected(), "the like on her comment")
+        compose.onAllNodesWithTag(TestTags.COMMENT + "-answer").onFirst().performClick()
+        await(hasTestTag(field), "the field to answer in")
+        compose.onNodeWithTag(field).performTextReplacement("See you Sunday")
+        compose.onNodeWithTag(field).performImeAction()
+        await(hasText("See you Sunday", substring = true) and hasTestTag(field).not(), "your answer")
+        awaitGone(hasTestTag(field), "the field to go once more")
+        compose.waitForIdle()
+        audit.check("the answer")
     }
 
     private fun signOut() {

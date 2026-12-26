@@ -2218,6 +2218,62 @@
         }
       }
     },
+    "/api/v1/friends/comments/{id}/cheer": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Like a comment",
+        "description": "Any comment you can read. `on: false` takes it back.",
+        "operationId": "friendsCheerComment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The comment's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/friends/crew": {
       "put": {
         "tags": [
@@ -2735,7 +2791,7 @@
           "Friends"
         ],
         "summary": "Write a few words under a run",
-        "description": "Under a friend's shared run, or your own. At most 140 characters. Only the runner, you and your own friends are shown to you.",
+        "description": "Under a friend's shared run, or your own. At most 140 characters. With `to` it answers a comment there. Only the runner, you, your own friends and answers to you are shown to you.",
         "operationId": "friendsSay",
         "parameters": [
           {
@@ -9712,6 +9768,12 @@
         "properties": {
           "text": {
             "type": "string"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -13679,7 +13741,9 @@
           "name",
           "text",
           "you",
-          "by"
+          "by",
+          "likes",
+          "liked"
         ],
         "properties": {
           "id": {
@@ -13705,6 +13769,19 @@
             "format": "date-time"
           },
           "photo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "likes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "liked": {
+            "type": "boolean"
+          },
+          "to": {
             "type": [
               "string",
               "null"

@@ -112,6 +112,11 @@ data class RunCommentDto(
     @Serializable(with = IsoInstantSerializer::class) val at: Instant? = null,
     /** See [PersonRowDto.photo]. */
     val photo: String? = null,
+    /** How many like it, and whether you do. */
+    val likes: Int = 0,
+    val liked: Boolean = false,
+    /** The comment it stands under, when it answers one. Never itself an answer: there is one level. */
+    val to: String? = null,
 ) {
     companion object {
         const val MAX_LENGTH = 140
@@ -212,9 +217,9 @@ data class BattleRequest(val crewId: String)
 @Serializable
 data class BattleAnswerRequest(val yes: Boolean)
 
-/** `POST /friends/runs/{id}/comments` and `PUT /friends/comments/{id}`. */
+/** `POST /friends/runs/{id}/comments` and `PUT /friends/comments/{id}`. [to]: the comment a new one answers, itself an answer or not. */
 @Serializable
-data class CommentRequest(val text: String)
+data class CommentRequest(val text: String, val to: String? = null)
 
 /** `PUT /friends/rival`: a friend's id, or null for none. */
 @Serializable

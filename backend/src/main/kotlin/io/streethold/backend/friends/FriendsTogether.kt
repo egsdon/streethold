@@ -144,12 +144,14 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         )
     }.list()
 
-    /** What was written under these runs: under one's own everything, under others' the runner's words, one's own and those of people one follows. */
+    /** What was written under these runs: under one's own everything, under others' the runner's words, one's own, answers to them, and those of people one follows. */
     private fun comments(userId: UUID, runs: List<String>): Map<String, List<RunCommentDto>> = if (runs.isEmpty()) emptyMap() else jdbc.sql(
         """
-        select c.id, c.activity_id, c.user_id, c.text, c.at, p.display_name, ${ProfilePhotos.SHOWN}
+        select c.id, c.activity_id, c.user_id, c.text, c.at, c.thread_id, p.display_name, ${ProfilePhotos.SHOWN},
+               (select count(*) from comment_cheer l where l.comment_id = c.id) as likes,
+               exists (select 1 from comment_cheer l where l.comment_id = c.id and l.user_id = :u) as liked
         from run_comment c join activity a on a.id = c.activity_id join user_profile p on p.user_id = c.user_id
-        where c.activity_id in (:runs) and (:u = a.user_id or c.user_id in (:u, a.user_id) or exists (select 1 from follow f where f.user_id = :u and f.followed_id = c.user_id and f.accepted))
+        where c.activity_id in (:runs) and (:u in (a.user_id, c.to_user_id) or c.user_id in (:u, a.user_id) or exists (select 1 from follow f where f.user_id = :u and f.followed_id = c.user_id and f.accepted))
           and not exists (select 1 from user_block b where (b.user_id = :u and b.blocked_id = c.user_id) or (b.user_id = c.user_id and b.blocked_id = :u))
         order by c.at, c.id
         """,
@@ -157,8 +159,13 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         rs.uuid("activity_id").toString() to RunCommentDto(
             rs.uuid("id").toString(), rs.getString("display_name"), rs.getString("text"), you = rs.uuid("user_id") == userId, by = rs.uuid("user_id").toString(),
             at = rs.instant("at"), photo = rs.getString("photo_key")?.let(ProfilePhotos::tag),
+            likes = rs.getInt("likes"), liked = rs.getBoolean("liked"), to = (rs.getObject("thread_id") as UUID?)?.toString(),
         )
-    }.list().groupBy({ it.first }, { it.second })
+    }.list().let { all ->
+        // An answer to what isn't shown stands alone.
+        val shown = all.mapTo(HashSet()) { it.second.id }
+        all.groupBy({ it.first }, { (_, c) -> if (c.to in shown) c else c.copy(to = null) })
+    }
 
     /** The runner's own runs that others cheered or wrote about. */
     fun cheered(userId: UUID): List<CheeredRunDto> {
@@ -202,17 +209,46 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     private fun sees(userId: UUID, activity: UUID): Boolean =
         jdbc.sql("select 1 $SEEN and a.id = :a").param("u", userId).param("from", from().toOffsetDateTime()).param("a", activity).query(Int::class.java).optional().isPresent
 
-    /** Under a friend's run, or an answer under one's own. */
+    private fun owns(userId: UUID, activity: UUID): Boolean =
+        jdbc.sql("select 1 from activity where id = :a and user_id = :u and deleted_at is null").param("a", activity).param("u", userId).query(Int::class.java).optional().isPresent
+
+    /** Whether [comment] is among what [userId] reads under [activity]. */
+    private fun reads(userId: UUID, activity: UUID, comment: UUID): Boolean =
+        (owns(userId, activity) || sees(userId, activity)) && comments(userId, listOf(activity.toString()))[activity.toString()].orEmpty().any { it.id == comment.toString() }
+
+    /** Likes what someone wrote, or takes that back. */
     @Transactional
-    fun say(userId: UUID, activity: UUID, text: String) {
-        val own = jdbc.sql("select 1 from activity where id = :a and user_id = :u and deleted_at is null").param("a", activity).param("u", userId).query(Int::class.java).optional().isPresent
+    fun cheerComment(userId: UUID, comment: UUID, on: Boolean) {
+        val (activity, author) = jdbc.sql("select activity_id, user_id from run_comment where id = :c for key share").param("c", comment)
+            .query { rs, _ -> rs.uuid("activity_id") to rs.uuid("user_id") }.optional().orElseThrow { missing("Comment") }
+        if (!reads(userId, activity, comment)) throw missing("Comment")
+        if (on) {
+            val new = jdbc.sql("insert into comment_cheer (comment_id, user_id, at) values (:c, :u, :now) on conflict do nothing")
+                .param("c", comment).param("u", userId).param("now", clock.instant().toKotlinInstant().toOffsetDateTime()).update()
+            if (new > 0 && author != userId) events.publishEvent(Noticed(author))
+        } else {
+            jdbc.sql("delete from comment_cheer where comment_id = :c and user_id = :u").param("c", comment).param("u", userId).update()
+        }
+    }
+
+    /** Under a friend's run or one's own, or an answer to the comment [to] there. */
+    @Transactional
+    fun say(userId: UUID, activity: UUID, text: String, to: UUID? = null) {
+        val own = owns(userId, activity)
         if (!own && !sees(userId, activity)) throw missing("Run")
         val plain = words(text)
+        // An answer to an answer stands under the same comment.
+        val (thread, answered) = to?.let {
+            if (!reads(userId, activity, it)) throw missing("Comment")
+            jdbc.sql("select t.id, c.user_id from run_comment c join run_comment t on t.id = coalesce(c.thread_id, c.id) where c.id = :c for key share of t").param("c", it)
+                .query { rs, _ -> rs.uuid("id") to rs.uuid("user_id") }.optional().orElseThrow { missing("Comment") }
+        } ?: (null to null)
         val said = jdbc.sql("select count(*) from run_comment where activity_id = :a and user_id = :u").param("a", activity).param("u", userId).query(Int::class.java).single()
         if (said >= EACH) throw ApiException.validation(listOf(FieldError("text", "TOO_MANY", "That's enough under one run")))
-        jdbc.sql("insert into run_comment (id, activity_id, user_id, text, at) values (:c, :a, :u, :t, :now)")
+        jdbc.sql("insert into run_comment (id, activity_id, user_id, text, at, thread_id, to_user_id) values (:c, :a, :u, :t, :now, :thread, :to)")
+            .param("thread", thread, java.sql.Types.OTHER).param("to", answered, java.sql.Types.OTHER)
             .param("c", UUID.randomUUID()).param("a", activity).param("u", userId).param("t", plain).param("now", clock.instant().toKotlinInstant().toOffsetDateTime()).update()
-        val others = if (own) jdbc.sql("select distinct user_id from run_comment where activity_id = :a and user_id <> :u").param("a", activity).param("u", userId).query { rs, _ -> rs.uuid("user_id") }.list() else listOf(runner(activity))
+        val others = if (answered != null) setOf(answered, runner(activity)) - userId else if (own) jdbc.sql("select distinct user_id from run_comment where activity_id = :a and user_id <> :u").param("a", activity).param("u", userId).query { rs, _ -> rs.uuid("user_id") }.list() else listOf(runner(activity))
         others.forEach { events.publishEvent(Noticed(it)) }
     }
 

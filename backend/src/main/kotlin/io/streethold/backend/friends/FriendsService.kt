@@ -253,13 +253,16 @@ class FriendsController(
     fun cheer(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CheerRequest): FriendsDto = after(jwt) { runs.cheer(it, id, request.on) }
 
     @PostMapping(ApiPaths.FRIENDS_RUN_COMMENTS)
-    fun say(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CommentRequest): FriendsDto = after(jwt) { runs.say(it, id, request.text) }
+    fun say(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CommentRequest): FriendsDto = after(jwt) { runs.say(it, id, request.text, request.to?.let { to -> id(to, "Comment") }) }
 
     @PutMapping(ApiPaths.FRIENDS_COMMENT)
     fun resay(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CommentRequest): FriendsDto = after(jwt) { runs.resay(it, id, request.text) }
 
     @DeleteMapping(ApiPaths.FRIENDS_COMMENT)
     fun unsay(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): FriendsDto = after(jwt) { runs.unsay(it, id) }
+
+    @PutMapping(ApiPaths.FRIENDS_COMMENT_CHEER)
+    fun cheerComment(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody request: CheerRequest): FriendsDto = after(jwt) { runs.cheerComment(it, id, request.on) }
 
     @GetMapping(ApiPaths.FRIENDS_GHOST)
     fun ghost(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID): GhostDto = runs.ghost(jwt.userId(), id)

@@ -236,6 +236,7 @@ The connection tables follow the sketch above, with these changes:
 - **`V46__username.sql`** gives an account a username (`user_account.username`, in lower case, one of a kind; null until one is chosen).
 - **`V47__run_feeling.sql`** gives a workout how it felt (`scheduled_workout.feeling`: `EASY`, `RIGHT` or `HARD`; null until said, and only while completed). A plan's purpose and wishes are in its `inputs`.
 - **`V48__whose_run.sql`** adds an index on when a run started, to find the same run in someone else's log.
+- **`V51__comment_likes_replies.sql`** keeps who likes a comment (`comment_cheer`), and for an answer the comment it stands under (`thread_id`, gone with it) and whom it answers (`to_user_id`).
 
 ## 2.4 Mobile cache (SQLDelight)
 

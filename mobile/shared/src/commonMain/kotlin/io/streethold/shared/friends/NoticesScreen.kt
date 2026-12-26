@@ -27,6 +27,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.NoticeDto
 import io.streethold.contracts.api.friends.NoticeKind
 import io.streethold.designsystem.EmptyState
@@ -117,6 +118,28 @@ class NoticesViewModel(private val repo: NewsRepository, private val people: Peo
     }
 }
 
+/** Where a notification leads. */
+internal sealed interface NoticeOpens {
+    /** Your own run, with its comments open when it is about words. */
+    data class Run(val id: String, val talking: Boolean) : NoticeOpens
+
+    /** Someone's page, with the comments of one of their runs open. */
+    data class Person(val id: String, val run: String? = null) : NoticeOpens
+}
+
+/** Someone else's run is on the page of whoever ran it. */
+internal fun NoticeDto.opens(friends: FriendsDto?): NoticeOpens {
+    val run = run ?: return NoticeOpens.Person(person.id)
+    val theirs = friends?.runs?.firstOrNull { it.id == run }
+    val words = text != null
+    return when {
+        theirs != null && theirs.by.isNotEmpty() -> NoticeOpens.Person(theirs.by, run)
+        // What you wrote may be under anyone's run: only what is known to be yours opens as yours.
+        (kind == NoticeKind.REPLY || kind == NoticeKind.LIKE && words) && friends?.cheers?.none { it.id == run } != false -> NoticeOpens.Person(person.id)
+        else -> NoticeOpens.Run(run, words)
+    }
+}
+
 /** The way to the notifications, with how many are new. */
 @Composable
 internal fun NoticesBell(onOpen: () -> Unit) {
@@ -166,13 +189,9 @@ fun NoticesScreen(onBack: () -> Unit, onOpenPerson: (id: String, run: String?) -
                     notices.map { n ->
                         @Composable {
                             NoticeRow(n, ActivityFormat.feedTime(n.at, null, zone, now).resolve(), s.busy, vm::answer) {
-                                val run = n.run
-                                // An answer is under someone's run, on the page of whoever ran it.
-                                val theirs = f.friends?.runs?.firstOrNull { it.id == run }
-                                when {
-                                    run == null -> onOpenPerson(n.person.id, null)
-                                    n.kind == NoticeKind.REPLY -> if (theirs != null && theirs.by.isNotEmpty()) onOpenPerson(theirs.by, run) else onOpenPerson(n.person.id, null)
-                                    else -> onOpenRun(run, n.kind == NoticeKind.COMMENT)
+                                when (val to = n.opens(f.friends)) {
+                                    is NoticeOpens.Run -> onOpenRun(to.id, to.talking)
+                                    is NoticeOpens.Person -> onOpenPerson(to.id, to.run)
                                 }
                             }
                         }

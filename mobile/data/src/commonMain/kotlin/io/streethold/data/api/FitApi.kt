@@ -398,7 +398,9 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun shareRuns(on: Boolean, racing: Boolean?): FriendsDto = client.put(ApiPaths.FRIENDS_SHARING) { setBody(RunSharingRequest(on, racing)) }.bodyOrThrow()
 
-    suspend fun sayUnderRun(runId: String, text: String): FriendsDto = client.post(ApiPaths.friendsRunComments(runId)) { setBody(CommentRequest(text)) }.bodyOrThrow()
+    suspend fun sayUnderRun(runId: String, text: String, to: String?): FriendsDto = client.post(ApiPaths.friendsRunComments(runId)) { setBody(CommentRequest(text, to)) }.bodyOrThrow()
+
+    suspend fun cheerComment(id: String, on: Boolean): FriendsDto = client.put(ApiPaths.friendsCommentCheer(id)) { setBody(CheerRequest(on)) }.bodyOrThrow()
 
     suspend fun changeComment(id: String, text: String): FriendsDto = client.put(ApiPaths.friendsComment(id)) { setBody(CommentRequest(text)) }.bodyOrThrow()
 

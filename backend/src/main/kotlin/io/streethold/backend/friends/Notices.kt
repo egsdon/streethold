@@ -52,6 +52,8 @@ class Notices(private val jdbc: JdbcClient, private val clock: Clock) {
     private fun asked(userId: UUID, sql: String) = jdbc.sql(sql).param("u", userId).param("from", (now() - FriendRuns.LOOKS_BACK).toOffsetDateTime())
 
     private companion object {
+        const val MINE = "exists (select 1 from activity o where o.id = c.activity_id and o.user_id = :u and o.deleted_at is null)"
+
         /** An invite joins two at the same moment: nobody let the other in. */
         const val FROM = """
             from (
@@ -59,11 +61,17 @@ class Notices(private val jdbc: JdbcClient, private val clock: Clock) {
                 from cheer c join activity a on a.id = c.activity_id where a.user_id = :u and c.user_id <> :u and a.deleted_at is null
                 union all
                 select 'COMMENT', 'comment-' || c.id, c.user_id, c.at, cast(c.activity_id as text), c.text
-                from run_comment c join activity a on a.id = c.activity_id where a.user_id = :u and c.user_id <> :u and a.deleted_at is null
+                from run_comment c join activity a on a.id = c.activity_id where a.user_id = :u and c.user_id <> :u and a.deleted_at is null and c.to_user_id is distinct from :u
                 union all
                 select 'REPLY', 'comment-' || c.id, c.user_id, c.at, cast(c.activity_id as text), c.text
                 from run_comment c join activity r on r.id = c.activity_id and r.user_id = c.user_id
-                where exists (select 1 from run_comment m where m.activity_id = c.activity_id and m.user_id = :u and m.at <= c.at) and c.activity_id in (select a.id ${FriendRuns.SEEN})
+                where c.to_user_id is null and exists (select 1 from run_comment m where m.activity_id = c.activity_id and m.user_id = :u and m.at <= c.at) and c.activity_id in (select a.id ${FriendRuns.SEEN})
+                union all
+                select 'REPLY', 'comment-' || c.id, c.user_id, c.at, cast(c.activity_id as text), c.text
+                from run_comment c where c.to_user_id = :u and c.user_id <> :u and ($MINE or c.activity_id in (select a.id ${FriendRuns.SEEN}))
+                union all
+                select 'LIKE', 'liked-' || c.id || '-' || l.user_id, l.user_id, l.at, cast(c.activity_id as text), c.text
+                from comment_cheer l join run_comment c on c.id = l.comment_id where c.user_id = :u and l.user_id <> :u and ($MINE or c.activity_id in (select a.id ${FriendRuns.SEEN}))
                 union all
                 select case when f.accepted then 'FOLLOW' else 'ASK' end, 'follow-' || f.user_id, f.user_id, f.since, null, null
                 from follow f where f.followed_id = :u and not (f.accepted and f.known)

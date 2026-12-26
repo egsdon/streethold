@@ -6,11 +6,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class NoticeKind {
-    /** Of your run. */
+    /** Of your run, or of what you wrote: then [NoticeDto.text] has it. */
     LIKE,
     /** Under your run. */
     COMMENT,
-    /** The runner wrote under a run you wrote about. */
+    /** To your comment, or by the runner under a run you wrote about. */
     REPLY,
     /** They follow you now. */
     FOLLOW,
@@ -29,7 +29,7 @@ data class NoticeDto(
     @Serializable(with = IsoInstantSerializer::class) val at: Instant,
     /** The run it is about. */
     val run: String? = null,
-    /** What they wrote. */
+    /** What they wrote, or what of yours they like. */
     val text: String? = null,
     /** Not seen yet. */
     val new: Boolean = false,

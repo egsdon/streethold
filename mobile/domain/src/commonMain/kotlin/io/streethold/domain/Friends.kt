@@ -19,8 +19,9 @@ interface FriendsRepository {
     suspend fun shareRuns(on: Boolean, racing: Boolean? = null): Outcome<FriendsDto>
     suspend fun cheer(runId: String, on: Boolean): Outcome<FriendsDto>
 
-    /** A few words under a run. */
-    suspend fun say(runId: String, text: String): Outcome<FriendsDto>
+    /** A few words under a run, or in answer to the comment [to] there. */
+    suspend fun say(runId: String, text: String, to: String? = null): Outcome<FriendsDto>
+    suspend fun cheerComment(commentId: String, on: Boolean): Outcome<FriendsDto>
     /** Your own, in other words. */
     suspend fun resay(commentId: String, text: String): Outcome<FriendsDto>
     suspend fun unsay(commentId: String): Outcome<FriendsDto>

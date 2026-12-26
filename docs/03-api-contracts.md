@@ -83,7 +83,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/people?q=` | People by the start of any word of their name, at least 2 letters. Only those who let themselves be found, and those you have to do with |
 | GET, PUT | `/people/privacy` | `{runs, follow, map}`: who may follow you (`ANYONE` at once, `ASK` first, `NOBODY` new), who sees your runs (`EVERYONE`, `FOLLOWERS`, `ME`), and whether followers see the map of your runs, never near where one starts or ends (on, once you agreed to terms 5) |
 | GET | `/people/requests` | Who asks to follow you, and in `newFollowers` who began to by themselves in the last 14 days. `PUT /people/requests/{id}` lets them, `DELETE` says no; they aren't told |
-| GET | `/notices` | What others did that concerns you in the last 28 days, the newest first: likes, comments, answers, followers, those who ask, and who let you follow them. `PUT` marks all up to `until` as seen; `GET /news` counts those that aren't |
+| GET | `/notices` | What others did that concerns you in the last 28 days, the newest first: likes of your runs and comments (a comment's has its `text`), comments, answers, followers, those who ask, and who let you follow them. `PUT` marks all up to `until` as seen; `GET /news` counts those that aren't |
 | GET | `/people/{id}` | Someone's page: the name for anyone, the counts too unless the account is `private`; points and runs for those who may see them (`open`) |
 | GET | `/people/{id}/photo` | Their picture; `404` without one, or when either blocked the other |
 | PUT, DELETE | `/people/{id}/follow` | Follow, at once or by asking, or stop. Two who follow each other are friends |
@@ -98,7 +98,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | GET | `/friends/season` | The season that ended last: you and your friends by the most points each had on a day of it |
 | GET | `/friends/awards` | What you won among your friends in seasons that are over |
 | PUT | `/friends/runs/{id}/cheer` | `{on}`: cheer a friend's run, or take it back |
-| POST | `/friends/runs/{id}/comments` | `{text}`: up to 140 characters under a friend's run or your own. `PUT /friends/comments/{id}` changes your own. `DELETE /friends/comments/{id}` takes away your own, or any under your run |
+| POST | `/friends/runs/{id}/comments` | `{text, to?}`: up to 140 characters under a friend's run or your own; `to` is the comment it answers, and all answers stand one level under the first. `PUT /friends/comments/{id}/cheer` with `{on}` likes a comment. `PUT /friends/comments/{id}` changes your own. `DELETE /friends/comments/{id}` takes away your own, or any under your run |
 | GET | `/friends/runs/{id}/ghost` | A friend's run to race: the way with both ends cut off, and the seconds at each of its points without the pauses |
 | GET | `/activities/{id}/replays` | Your run beside those of friends you may race, from the last 28 days: the longest stretch of at least 1 km you both ran in one direction, each with its line and seconds, one per friend. Theirs is cut at both ends as for a race |
 | POST | `/friends/crew/battles` | `{crewId}`: ask another crew for a battle, over the next whole week. `PUT /friends/crew/battles/{id}` `{yes}` accepts, refuses or takes back |
