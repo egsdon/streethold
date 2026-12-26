@@ -89,6 +89,7 @@ import io.streethold.shared.calendar.monthState
 import io.streethold.shared.calendar.upTheRoad
 import io.streethold.shared.calendar.weekLine
 import io.streethold.shared.calendar.workoutLine
+import io.streethold.shared.home.HomePlan
 import io.streethold.shared.home.HomeViewModel
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.editor_conflict
@@ -1304,6 +1305,20 @@ class HomeViewModelTest {
         assertNull(fetched.currentPlan)
         assertEquals(emptyList(), fetched.todayDay?.workouts)
         assertNull(fetched.next, "a done workout isn't next")
+    }
+
+    @Test
+    fun homeHasTodaysWorkoutOrTheNextAndOffersAPlanOnlyWhenThereIsNone() = runTest {
+        val today = LocalDate(2026, 12, 9)
+        val training = FakeTraining()
+        assertEquals(HomePlan.Unknown, HomePlan.of(HomeViewModel(FakeProfiles(), training, FakeIntegrations(), FakeActivities(), FixedClock).state.value), "nothing is known yet")
+        training.saved[monday] = week(monday, workout("done", today, ScheduledWorkoutStatus.COMPLETED), workout("today", today), workout("friday", LocalDate(2026, 12, 11)))
+        val s = HomeViewModel(FakeProfiles(), training, FakeIntegrations(), FakeActivities(), FixedClock).state.value
+        val now = HomePlan.of(s) as HomePlan.Running
+        assertEquals(listOf("today", "done") to null, now.today.map { it.id } to now.next)
+        val rest = HomePlan.of(s.copy(week = week(monday, workout("friday", LocalDate(2026, 12, 11))))) as HomePlan.Running
+        assertEquals("friday", rest.next?.id)
+        assertEquals(HomePlan.None, HomePlan.of(s.copy(currentPlan = null)))
     }
 
     @Test

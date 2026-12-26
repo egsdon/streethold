@@ -147,14 +147,17 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
     /** What was written under these runs: under one's own everything, under others' the runner's words, one's own and those of people one follows. */
     private fun comments(userId: UUID, runs: List<String>): Map<String, List<RunCommentDto>> = if (runs.isEmpty()) emptyMap() else jdbc.sql(
         """
-        select c.id, c.activity_id, c.user_id, c.text, p.display_name
+        select c.id, c.activity_id, c.user_id, c.text, c.at, p.display_name, ${ProfilePhotos.SHOWN}
         from run_comment c join activity a on a.id = c.activity_id join user_profile p on p.user_id = c.user_id
         where c.activity_id in (:runs) and (:u = a.user_id or c.user_id in (:u, a.user_id) or exists (select 1 from follow f where f.user_id = :u and f.followed_id = c.user_id and f.accepted))
           and not exists (select 1 from user_block b where (b.user_id = :u and b.blocked_id = c.user_id) or (b.user_id = c.user_id and b.blocked_id = :u))
         order by c.at, c.id
         """,
     ).param("runs", runs.map(UUID::fromString)).param("u", userId).query { rs, _ ->
-        rs.uuid("activity_id").toString() to RunCommentDto(rs.uuid("id").toString(), rs.getString("display_name"), rs.getString("text"), you = rs.uuid("user_id") == userId, by = rs.uuid("user_id").toString())
+        rs.uuid("activity_id").toString() to RunCommentDto(
+            rs.uuid("id").toString(), rs.getString("display_name"), rs.getString("text"), you = rs.uuid("user_id") == userId, by = rs.uuid("user_id").toString(),
+            at = rs.instant("at"), photo = rs.getString("photo_key")?.let(ProfilePhotos::tag),
+        )
     }.list().groupBy({ it.first }, { it.second })
 
     /** The runner's own runs that others cheered or wrote about. */

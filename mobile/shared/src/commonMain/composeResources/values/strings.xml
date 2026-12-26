@@ -1593,7 +1593,6 @@
     <string name="friends_say">Comment</string>
     <string name="friends_say_send">Send</string>
     <string name="friends_say_edit">Edit comment</string>
-    <string name="friends_said_less">Show less</string>
     <string name="friends_comments">Comments</string>
     <!-- "Ana: Nice one" -->
     <string name="friends_said">%1$s: %2$s</string>
@@ -1831,6 +1830,9 @@
     </plurals>
 
     <!-- Who asks to follow you: %1$s a name, %2$d how many more -->
+    <string name="tab_feed">Feed</string>
+    <string name="home_latest">Latest activity</string>
+    <string name="home_your_plan">Your plan</string>
     <string name="tab_home">Home</string>
     <string name="notice_like">%1$s liked your run</string>
     <string name="notice_comment">%1$s commented on your run</string>

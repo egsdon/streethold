@@ -74,8 +74,7 @@ data class CalendarUiState(
 
     /** Today's workouts: what is still to do first, and a run before strength. */
     val todays: List<PlannedWorkout>
-        get() = weeks[TrainingFormat.monday(today)]?.days?.firstOrNull { it.date == today }?.workouts.orEmpty()
-            .sortedWith(compareBy({ TrainingFormat.state(it, today) != WorkoutState.PLANNED }, { it.isStrength }))
+        get() = weeks[TrainingFormat.monday(today)]?.days?.firstOrNull { it.date == today }?.workouts.orEmpty().toDoFirst(today)
     val toDo: PlannedWorkout? get() = todays.firstOrNull()?.takeIf { TrainingFormat.state(it, today) == WorkoutState.PLANNED }
 
     /** The plan's last hard or long run, for as long as you still know how it felt and haven't said. */
@@ -295,3 +294,6 @@ class CalendarViewModel(
         val OFFLINE: UiText = uiText(Res.string.calendar_offline)
     }
 }
+
+/** What is still to do comes first, and a run before strength. */
+internal fun List<PlannedWorkout>.toDoFirst(today: LocalDate): List<PlannedWorkout> = sortedWith(compareBy({ TrainingFormat.state(it, today) != WorkoutState.PLANNED }, { it.isStrength }))

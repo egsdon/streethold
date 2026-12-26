@@ -59,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** A friend's run in the feed: who, when, its numbers, and what friends say to it. */
 @Composable
-internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, busy: Boolean, onCheer: () -> Unit, talk: Talk, onRace: () -> Unit, onWho: (() -> Unit)? = null) {
+internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, busy: Boolean, onCheer: () -> Unit, onTalk: () -> Unit, onRace: () -> Unit, onWho: (() -> Unit)? = null) {
     val route = rememberRoute(run.line)
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.FRIEND_RUN), padding = PaddingValues(0.dp), color = FitColors.Top) {
         Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp)) {
@@ -83,11 +83,11 @@ internal fun FriendRunCard(run: FriendRunDto, units: UnitSystem, over: UiText, b
                 if (run.cheered) FitIcons.HeartFull else FitIcons.Heart, stringResource(Res.string.friends_cheer), run.cheers, onCheer,
                 Modifier.semantics { selected = run.cheered }.testTag(TestTags.CHEER), tint = if (run.cheered) FitColors.Accent else FitColors.White, enabled = !busy,
             )
-            IconCount(FitIcons.Comment, stringResource(Res.string.friends_say), run.comments.size, { talk.toggle(run.id) }, Modifier.semantics { selected = talk.open == run.id }.testTag(TestTags.COMMENT))
+            IconCount(FitIcons.Comment, stringResource(Res.string.friends_say), run.comments.size, onTalk, Modifier.testTag(TestTags.COMMENT))
             Spacer(Modifier.weight(1f))
             if (run.canRace) FitChip(stringResource(Res.string.friends_race), false, onRace, Modifier.testTag(TestTags.RACE_FRIEND), enabled = !busy)
         }
-        if (run.comments.isNotEmpty() || talk.open == run.id) talk.Of(run.id, run.comments, own = false, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp))
+        LastComment(run.comments, onTalk, Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp))
     }
 }
 
@@ -106,9 +106,9 @@ private fun IconCount(icon: ImageVector, name: String, count: Int, onClick: () -
 
 /** Under one's own run: who cheered, and what they wrote. */
 @Composable
-internal fun FriendsUnderRun(r: CheeredRunDto, talk: Talk) {
-    Column(Modifier.padding(horizontal = 18.dp).padding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (r.names.isNotEmpty()) Text(stringResource(Res.string.friends_cheered, r.names.joinToString()), style = MaterialTheme.typography.bodyMedium, color = FitColors.Accent)
-        talk.Of(r.id, r.comments, own = true)
+internal fun FriendsUnderRun(r: CheeredRunDto, onTalk: () -> Unit) {
+    Column(Modifier.padding(top = 12.dp, bottom = 14.dp)) {
+        if (r.names.isNotEmpty()) Text(stringResource(Res.string.friends_cheered, r.names.joinToString()), Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Accent)
+        LastComment(r.comments, onTalk, Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp))
     }
 }

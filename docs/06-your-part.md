@@ -145,7 +145,7 @@ Nothing here is needed for you and your friends.
 
 ## Optional
 
-- **Pushes:** these make the app refresh the moment an activity arrives, instead of when you open it.
+- **Pushes:** these make the app refresh the moment an activity arrives, and on Android tell of a like, a comment or a follower at once, instead of when you open it.
   - Android: a free [Firebase](https://console.firebase.google.com) project with an Android app `io.streethold.app`. Its service-account key (JSON) goes on the server (`FCM_CREDENTIALS_FILE`), and its `google-services.json` goes at `mobile/androidApp/google-services.json` when building (git ignores it).
   - iPhone: an APNs key (`.p8`) from the Apple Developer account (item 3), with its Key ID and your Team ID (`APNS_KEY_FILE`, `APNS_KEY_ID`, `APNS_TEAM_ID`), and Push Notifications turned on for the App ID.
 - **FIT files from your watch:** real files make good test fixtures. Garmin Connect: an activity's ⚙ menu → Export Original. They hold your GPS tracks and this repository is public, so I'd cut the start and end before committing any, and show you first.

@@ -340,7 +340,7 @@ private fun LazyListScope.weekParts(
 ) {
     val plan = s.currentPlan ?: return
     val todays = if (week.days.any { it.date == s.today }) s.todays else emptyList()
-    todays.firstOrNull()?.let { now -> part(key = "today", top = 4.dp) { TodayCard(now, s, hint, { onOpenWorkout(now.id) }, onRecord) } }
+    todays.firstOrNull()?.let { now -> part(key = "today", top = 4.dp) { TodayCard(now, s.today, s.units, hint, { onOpenWorkout(now.id) }, onRecord) } }
     if (todays.size > 1) part(key = "also", top = CARD_GAP) { RowsCard(todays.drop(1).map { w -> { AlsoRow(w, s.today, s.units) { onOpenWorkout(w.id) } } }) }
     after?.invoke(this)
     if (!stands) part(key = "starts", top = 12.dp) {
@@ -357,16 +357,16 @@ private fun LazyListScope.weekParts(
 
 /** What today asks for, one tap from its start. */
 @Composable
-private fun TodayCard(w: PlannedWorkout, s: CalendarUiState, hint: String?, onOpen: () -> Unit, onRecord: () -> Unit) = FitCard(Modifier.testTag(TestTags.WORKOUT_CARD), onClick = onOpen) {
+internal fun TodayCard(w: PlannedWorkout, today: LocalDate, units: UnitSystem, hint: String?, onOpen: () -> Unit, onRecord: () -> Unit) = FitCard(Modifier.testTag(TestTags.WORKOUT_CARD), onClick = onOpen) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.plan_today, w.title.resolve()), style = MaterialTheme.typography.titleMedium)
-            workoutLine(w, s.units).resolve().takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
+            workoutLine(w, units).resolve().takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
         }
-        if (TrainingFormat.state(w, s.today) != WorkoutState.PLANNED) DayStateMark(DayState.DONE.takeIf { TrainingFormat.state(w, s.today) == WorkoutState.DONE } ?: DayState.SKIPPED)
+        if (TrainingFormat.state(w, today) != WorkoutState.PLANNED) DayStateMark(DayState.DONE.takeIf { TrainingFormat.state(w, today) == WorkoutState.DONE } ?: DayState.SKIPPED)
         else if (w.definition.sport in RecordSports) FitPrimaryButton(stringResource(Res.string.record_start), onRecord)
     }
-    if (hint != null && TrainingFormat.state(w, s.today) == WorkoutState.PLANNED) Text(hint, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium)
+    if (hint != null && TrainingFormat.state(w, today) == WorkoutState.PLANNED) Text(hint, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium)
 }
 
 /** What is on a day, or a workout to put there. */
@@ -390,7 +390,7 @@ internal fun planWeek(plan: PlanSummary, monday: LocalDate): Pair<Int, Int> {
 }
 
 @Composable
-private fun PlanCard(plan: PlanSummary, week: CalendarWeek, today: LocalDate, onOpenPlan: (String) -> Unit) {
+internal fun PlanCard(plan: PlanSummary, week: CalendarWeek, today: LocalDate, onOpenPlan: (String) -> Unit) {
     val title = TrainingFormat.planTitle(plan.goal, plan.focus).resolve()
     val ends = plan.raceDate?.let { uiText(Res.string.plan_race_on, Dates.dayMonthLong(it, today.year)) } ?: uiText(Res.string.calendar_plan_until, Dates.dayMonthLong(plan.endDate, today.year))
     val phase = week.phase?.takeIf { week.planId == plan.id }?.let { uiText(Res.string.calendar_phase, TrainingFormat.phase(it)) }

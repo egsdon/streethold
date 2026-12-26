@@ -1,5 +1,6 @@
 package io.streethold.designsystem
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,9 +32,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +89,7 @@ fun FitSheet(
     onDismiss: () -> Unit,
     subtitle: String? = null,
     draggable: Boolean = true,
+    scroll: ScrollState = rememberScrollState(),
     buttons: (@Composable RowScope.(SheetScope) -> Unit)? = null,
     content: @Composable ColumnScope.(SheetScope) -> Unit,
 ) {
@@ -119,10 +122,10 @@ fun FitSheet(
             )
         },
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp).padding(bottom = 20.dp)) {
+        Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 22.dp).padding(bottom = 20.dp)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 14.dp)) { content(sheet) }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(top = 14.dp)) { content(sheet) }
             if (buttons != null) {
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(sheet) }
             }

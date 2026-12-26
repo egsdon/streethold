@@ -15,20 +15,6 @@ import io.streethold.contracts.api.auth.LogoutRequest
 import io.streethold.contracts.api.error.ErrorCodes
 import io.streethold.contracts.api.push.PushDeviceDto
 import io.streethold.contracts.api.push.PushPlatform
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
-import kotlinx.serialization.json.put
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import java.io.ByteArrayInputStream
 import java.net.InetSocketAddress
 import java.net.URLDecoder
@@ -47,6 +33,20 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
 
 /**
  * Pushes against stand-ins for Google's and Apple's servers, which check what each documents: Google's JWT bearer
@@ -148,6 +148,21 @@ class PushTest : IntegrationTest() {
         assertNotNull(fcmMessages.poll(10, TimeUnit.SECONDS))
         push.changed(userId)
         assertNull(fcmMessages.poll(2, TimeUnit.SECONDS), "One push for the three; the fourth waits ten minutes")
+    }
+
+    @Test
+    fun `what someone else did goes out at once, also right after a change of one's own`() {
+        val me = register()
+        val other = register()
+        perform(put(ApiPaths.ME_PUSH_DEVICES, PushDeviceDto(PushPlatform.ANDROID, FCM_OK), me.accessToken)).expect(204)
+        push.changed(UUID.fromString(me.userId))
+        assertNull(assertNotNull(fcmMessages.poll(10, TimeUnit.SECONDS)).body["android"]?.jsonObject?.get("priority"), "no hurry")
+        perform(putAction(ApiPaths.personFollow(me.userId), other.accessToken)).expect(200)
+        val asked = assertNotNull(fcmMessages.poll(5, TimeUnit.SECONDS), "it doesn't wait ten minutes")
+        assertEquals("HIGH", asked.body["android"]?.jsonObject?.get("priority")?.jsonPrimitive?.content)
+        assertNull(asked.body["notification"], "the phone words it itself")
+        push.noticed(UUID.fromString(me.userId))
+        assertNull(fcmMessages.poll(2, TimeUnit.SECONDS), "not again within ten seconds")
     }
 
     @Test

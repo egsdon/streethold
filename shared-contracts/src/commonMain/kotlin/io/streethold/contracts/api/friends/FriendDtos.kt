@@ -101,7 +101,18 @@ data class FriendRunDto(
 
 /** A few words under a run. Who wrote them, and whose run it is, can take them away. */
 @Serializable
-data class RunCommentDto(val id: String, val name: String, val text: String, val you: Boolean = false, /** Who wrote it. */ val by: String = "") {
+data class RunCommentDto(
+    val id: String,
+    val name: String,
+    val text: String,
+    val you: Boolean = false,
+    /** Who wrote it. */
+    val by: String = "",
+    /** When it was written. */
+    @Serializable(with = IsoInstantSerializer::class) val at: Instant? = null,
+    /** See [PersonRowDto.photo]. */
+    val photo: String? = null,
+) {
     companion object {
         const val MAX_LENGTH = 140
     }

@@ -1,12 +1,12 @@
 package io.streethold.backend.push
 
 import io.streethold.contracts.api.push.PushPlatform
-import kotlinx.serialization.json.JsonObject
 import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.Signature
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Base64
+import kotlinx.serialization.json.JsonObject
 
 /** What sending to one phone came to. */
 enum class SendResult {
@@ -22,7 +22,8 @@ interface PushTransport {
     val platform: PushPlatform
     /** False until this server has the platform's keys. */
     val enabled: Boolean
-    fun send(token: String): SendResult
+    /** [urgent]: also to a phone that sleeps, where the platform has that. */
+    fun send(token: String, urgent: Boolean): SendResult
 }
 
 /** The signed tokens both services ask for (RFC 7519): Google's in RS256, Apple's in ES256. */

@@ -1384,7 +1384,6 @@
     <string name="friends_say">Kommentieren</string>
     <string name="friends_say_send">Senden</string>
     <string name="friends_say_edit">Kommentar bearbeiten</string>
-    <string name="friends_said_less">Weniger zeigen</string>
     <string name="friends_comments">Kommentare</string>
     <string name="friends_said_all">Alle %1$d Kommentare</string>
     <string name="friends_race">Antreten</string>
@@ -1600,6 +1599,9 @@
         <item quantity="one">%1$d Person möchte dir folgen</item>
         <item quantity="other">%1$d Personen möchten dir folgen</item>
     </plurals>
+    <string name="tab_feed">Feed</string>
+    <string name="home_latest">Letzte Aktivität</string>
+    <string name="home_your_plan">Dein Plan</string>
     <string name="tab_home">Start</string>
     <string name="notice_like">%1$s gefällt dein Lauf</string>
     <string name="notice_comment">%1$s hat deinen Lauf kommentiert</string>

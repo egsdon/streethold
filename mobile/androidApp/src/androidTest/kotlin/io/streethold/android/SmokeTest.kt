@@ -3,8 +3,6 @@ package io.streethold.android
 import android.Manifest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -14,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -28,11 +27,11 @@ import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.streethold.shared.ui.TestTags
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.math.roundToInt
 
 /**
  * End-to-end smoke test of the real app against a real backend: the UI test server
@@ -83,6 +82,8 @@ class SmokeTest {
         await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run on Home")
         audit.check("Home")
         comments()
+        // Below it the plan: there is none, so the way to make one.
+        waitUntilListHolds(TestTags.HOME_PLAN, "the way to a plan on Home")
 
         // What others did, behind the bell.
         compose.onNodeWithTag(TestTags.NOTICES).performClick()
@@ -105,7 +106,7 @@ class SmokeTest {
         audit.check("today on Town")
 
         // A run starts from every tab, whatever today holds. Nothing is recorded here.
-        for (tab in listOf("Home", "Plan", "Town", "You")) {
+        for (tab in listOf("Home", "Feed", "Plan", "Town", "You")) {
             compose.onNodeWithTag(TestTags.tab(tab)).performClick()
             compose.onNodeWithTag(TestTags.RECORD).performClick()
             await(hasTestTag(TestTags.RECORD_OPTIONS), "the page a run starts on, from $tab")
@@ -113,13 +114,14 @@ class SmokeTest {
             await(hasTestTag(TestTags.tab(tab)), "$tab again")
         }
 
-        // Home: the way to your friends.
-        compose.onNodeWithTag(TestTags.tab("Home")).performClick()
-        await(hasTestTag(TestTags.ACTIVITY_CARD), "your run on Home again")
+        // Feed: everyone's runs, and the way to your friends.
+        compose.onNodeWithTag(TestTags.tab("Feed")).performClick()
+        await(hasTestTag(TestTags.ACTIVITY_CARD), "your run on Feed")
+        audit.check("Feed")
         compose.onNodeWithTag(TestTags.OPEN_PEOPLE).performClick()
         waitUntilListHolds(TestTags.OPEN_BOARD, "your friends' page")
         compose.onNodeWithTag(TestTags.BACK).performClick()
-        await(hasTestTag(TestTags.tab("Home")), "Home again")
+        await(hasTestTag(TestTags.tab("Feed")), "Feed again")
 
         // Your runs, from You: the seeded run and its detail screen.
         compose.onNodeWithTag(TestTags.tab("You")).performClick()
@@ -323,19 +325,16 @@ class SmokeTest {
         waitUntilListHolds(TestTags.EXPORT_DATA, "the account page")
     }
 
-    /** Under your run: one comment shows, all of them open in place. Yours is written, changed and deleted; closing them deletes nothing. */
+    /** Under your run: one comment shows, and a touch opens them all. Yours is written, changed and deleted; closing them deletes nothing. */
     private fun comments() {
         val last = TestTags.COMMENT + "-last"
         val field = TestTags.COMMENT + "-field"
         waitUntilListHolds(last, "the last comment")
         compose.onNodeWithTag(last).performClick()
         await(hasTestTag(field), "all the comments")
-        scrollTo(field)
         compose.waitForIdle()
         audit.check("the comments")
         compose.onNodeWithTag(field).performTextReplacement("Thank you")
-        Espresso.closeSoftKeyboard()
-        scrollTo(TestTags.COMMENT + "-send")
         compose.onNodeWithTag(TestTags.COMMENT + "-send").performClick()
         await(hasText("Thank you") and hasTestTag(field).not(), "your comment")
 
@@ -344,28 +343,26 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.COMMENT + "-edit").performClick()
         await(hasTestTag(field) and hasText("Thank you"), "your words to change")
         compose.onNodeWithTag(field).performTextReplacement("Thanks, Mila")
-        Espresso.closeSoftKeyboard()
-        scrollTo(TestTags.COMMENT + "-send")
         compose.onNodeWithTag(TestTags.COMMENT + "-send").performClick()
         await(hasText("Thanks, Mila") and hasTestTag(field).not(), "your changed comment")
 
         // Closed, it is still there.
-        scrollTo(TestTags.COMMENT + "-less")
-        compose.onNodeWithTag(TestTags.COMMENT + "-less").performClick()
-        await(hasTestTag(last), "one comment again")
+        closeComments()
         await(hasText("Thanks, Mila", substring = true), "your comment, not deleted")
         compose.onNodeWithTag(last).performClick()
         await(hasTestTag(field), "all the comments again")
-        // The menus come out from behind the tab bar.
-        scrollTo(TestTags.COMMENT + "-send")
         compose.onAllNodesWithTag(TestTags.COMMENT + "-menu").onLast().performClick()
         await(hasTestTag(TestTags.COMMENT + "-delete"), "the way to delete it")
         compose.onNodeWithTag(TestTags.COMMENT + "-delete").performClick()
-        awaitGone(hasText("Thanks, Mila"), "your comment")
-        scrollTo(TestTags.COMMENT + "-less")
-        compose.onNodeWithTag(TestTags.COMMENT + "-less").performClick()
+        awaitGone(hasText("Thanks, Mila", substring = true), "your comment")
+        closeComments()
         await(hasTestTag(last), "Mila's comment alone")
-        waitFor("the top of Home", TIMEOUT_MS) { runCatching { compose.onNodeWithTag(TestTags.NOTICES).assertIsDisplayed() }.isSuccess }
+    }
+
+    private fun closeComments() {
+        Espresso.closeSoftKeyboard()
+        Espresso.pressBack()
+        awaitGone(hasTestTag(TestTags.COMMENT + "-field"), "the comments to close")
     }
 
     private fun signOut() {

@@ -53,7 +53,7 @@ final class StorePictures: XCTestCase {
         tap("tab-You")
         wait("you-sky", 30)
         picture("7-year", after: 5)
-        tap("tab-Home")
+        tap("tab-Feed")
         tap("open-people")
         wait("friends", 30)
         picture("8-friends", after: 5)

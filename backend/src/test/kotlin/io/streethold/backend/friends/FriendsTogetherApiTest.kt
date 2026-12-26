@@ -10,6 +10,8 @@ import io.streethold.backend.post
 import io.streethold.backend.postAction
 import io.streethold.backend.put
 import io.streethold.contracts.api.ApiPaths
+import io.streethold.contracts.api.account.AgreeRequest
+import io.streethold.contracts.api.account.Terms
 import io.streethold.contracts.api.activity.ActivityDetailDto
 import io.streethold.contracts.api.auth.TokenResponse
 import io.streethold.contracts.api.friends.AddFriendRequest
@@ -25,13 +27,11 @@ import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.InviteDto
 import io.streethold.contracts.api.friends.NewCrewRequest
+import io.streethold.contracts.api.friends.PersonDto
 import io.streethold.contracts.api.friends.PrivacyDto
 import io.streethold.contracts.api.friends.ReplaysDto
 import io.streethold.contracts.api.friends.RivalRequest
 import io.streethold.contracts.api.friends.RunSharingRequest
-import io.streethold.contracts.api.account.AgreeRequest
-import io.streethold.contracts.api.account.Terms
-import io.streethold.contracts.api.friends.PersonDto
 import io.streethold.contracts.rank.Points
 import java.util.UUID
 import kotlin.math.abs
@@ -220,6 +220,8 @@ class FriendsTogetherApiTest : IntegrationTest() {
         assertEquals(listOf("Me", "Ben", "Ana"), friends(ana).cheers.single().comments.map { it.name })
         assertEquals(listOf("Me" to true, "Ana" to false), friends(me).runs.single().comments.map { it.name to it.you }, "Ben is a stranger to me")
 
+        val times = friends(ana).cheers.single().comments.map { assertNotNull(it.at, "when it was written") }
+        assertEquals(times.sorted(), times)
         val bens = friends(ana).cheers.single().comments[1].id
         // Only whoever said it can say it differently, and by the same rules.
         fun resay(who: TokenResponse, text: String) = perform(put(ApiPaths.friendsComment(bens), CommentRequest(text), who.accessToken))

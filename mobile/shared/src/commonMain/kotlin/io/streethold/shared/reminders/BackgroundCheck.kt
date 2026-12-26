@@ -39,6 +39,8 @@ class BackgroundCheck(
     /** True when something new came in. */
     suspend fun run(): Boolean = one.withLock {
         if (!signedIn()) return@withLock false
+        // What others did comes first: a push gives this little time.
+        quietly { notices?.tell() }
         quietly { recordings() }
         val synced = quietly { activities.sync() }
         val monday = TrainingFormat.monday(clock.todayIn(zone()))
@@ -48,7 +50,6 @@ class BackgroundCheck(
         quietly { news.tell() }
         quietly { streets?.tell() }
         quietly { widgets?.update() }
-        quietly { notices?.tell() }
         (synced as? Outcome.Success)?.value?.let { it > 0 } == true
     }
 

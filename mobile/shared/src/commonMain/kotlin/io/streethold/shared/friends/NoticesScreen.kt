@@ -52,7 +52,6 @@ import io.streethold.shared.reminders.AskAboutFollowers
 import io.streethold.shared.reminders.words
 import io.streethold.shared.resolve
 import io.streethold.shared.resources.Res
-import io.streethold.shared.resources.friends_comments
 import io.streethold.shared.resources.notices_new
 import io.streethold.shared.resources.notices_none
 import io.streethold.shared.resources.notices_none_text
@@ -186,9 +185,7 @@ fun NoticesScreen(onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpenRun:
         }
     }
     talk?.let { run ->
-        val theirs = f.friends?.runs?.firstOrNull { it.id == run }
-        val said = theirs?.comments ?: f.friends?.cheers?.firstOrNull { it.id == run }?.comments.orEmpty()
-        CommentsSheet(run, theirs?.name ?: stringResource(Res.string.friends_comments), said, own = theirs == null, f, friends) { talk = null }
+        CommentsSheet(run, Said.under(run, f.friends?.runs.orEmpty(), f.friends), f, friends) { talk = null }
     }
 }
 

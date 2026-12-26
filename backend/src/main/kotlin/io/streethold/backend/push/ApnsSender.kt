@@ -2,15 +2,6 @@ package io.streethold.backend.push
 
 import io.streethold.contracts.api.push.PushDeviceDto
 import io.streethold.contracts.api.push.PushPlatform
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
-import org.slf4j.LoggerFactory
-import org.springframework.stereotype.Component
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -21,6 +12,15 @@ import java.security.PrivateKey
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Component
 
 /**
  * Apple Push Notification service, for iOS: HTTP/2 with a provider token signed by the team's .p8 key (ES256).
@@ -45,7 +45,7 @@ class ApnsSender(props: PushProperties, private val clock: Clock) : PushTranspor
     override val platform = PushPlatform.IOS
     override val enabled = key != null
 
-    override fun send(token: String): SendResult {
+    override fun send(token: String, urgent: Boolean): SendResult {
         if (key == null) return SendResult.FAILED
         val body = buildJsonObject {
             putJsonObject("aps") { put("content-available", 1) }

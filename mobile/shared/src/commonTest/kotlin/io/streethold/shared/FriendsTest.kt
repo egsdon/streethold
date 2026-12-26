@@ -7,6 +7,7 @@ import io.streethold.contracts.api.friends.FriendRunDto
 import io.streethold.contracts.api.friends.FriendsDto
 import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.InviteDto
+import io.streethold.contracts.api.friends.RunCommentDto
 import io.streethold.contracts.api.streets.StreetRunDto
 import io.streethold.contracts.api.streets.StreetsStatus
 import io.streethold.contracts.api.streets.TerritoryDto
@@ -23,9 +24,9 @@ import io.streethold.shared.activities.Feed
 import io.streethold.shared.activities.Won
 import io.streethold.shared.auth.WelcomeBook
 import io.streethold.shared.auth.WelcomeChoice
-import io.streethold.shared.friends.FriendsState
+import io.streethold.shared.friends.CommentDoing
 import io.streethold.shared.friends.FriendsViewModel
-import io.streethold.shared.friends.Talk
+import io.streethold.shared.friends.Said
 import io.streethold.shared.friends.placeOf
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -144,15 +145,16 @@ class FriendsTest {
     }
 
     @Test
-    fun theCommentsOfOneRunAreOpenAtATime() {
-        var open: String? = null
-        fun talk() = Talk(open, FriendsState(), FriendsViewModel(Fake())) { open = it }
-        talk().toggle("a")
-        assertEquals("a", open)
-        talk().toggle("b")
-        assertEquals("b", open)
-        talk().toggle("b")
-        assertNull(open)
+    fun whatCanBeDoneWithACommentDependsOnWhoWroteItAndWhoseRunItIs() {
+        val mine = RunCommentDto("1", "Me", "Thanks", you = true, by = "me")
+        val hers = RunCommentDto("2", "Ana", "Nice one", by = "ana")
+        assertEquals(listOf(CommentDoing.EDIT, CommentDoing.DELETE), CommentDoing.of(mine, own = false))
+        assertEquals(listOf(CommentDoing.REPORT), CommentDoing.of(hers, own = false))
+        assertEquals(listOf(CommentDoing.DELETE, CommentDoing.REPORT), CommentDoing.of(hers, own = true))
+
+        val run = FriendRunDto("run", "Ana", Instant.parse("2026-12-23T07:00:00Z"), comments = listOf(mine))
+        assertEquals(Said(listOf(mine), own = false), Said.under("run", listOf(run), null))
+        assertEquals(Said(emptyList(), own = true), Said.under("other", listOf(run), null), "one of your own, with nothing under it yet")
     }
 
     @Test

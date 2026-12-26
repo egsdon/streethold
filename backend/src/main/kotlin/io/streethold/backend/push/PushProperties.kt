@@ -1,7 +1,7 @@
 package io.streethold.backend.push
 
-import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
+import org.springframework.boot.context.properties.ConfigurationProperties
 
 /**
  * Silent pushes that tell the app to refresh (docs/06-your-part.md, item 8). Each platform is off until its keys are
@@ -15,6 +15,10 @@ data class PushProperties(
     val coalesce: Duration = Duration.ofSeconds(30),
     /** At most one push per person in this time. Apple asks for no more than two or three background pushes an hour. */
     val minInterval: Duration = Duration.ofMinutes(20),
+    /** What someone else did reaches an Android phone this soon... */
+    val noticeWait: Duration = Duration.ofSeconds(1),
+    /** ...and at most this often. */
+    val noticeInterval: Duration = Duration.ofSeconds(10),
     /** A phone that hasn't registered again in this long gets no more pushes, and its address is removed. */
     val staleAfter: Duration = Duration.ofDays(60),
 ) {

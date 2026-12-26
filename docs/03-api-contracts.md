@@ -150,7 +150,7 @@ Every metric carries its provenance, so the UI never presents an estimate as a m
 - `nextSince` is the last change's sequence number, or `since` when nothing changed. The device stores it after applying the page.
 
 **Push (Phase 7, as built).** A push only says "refresh": the data `{"type": "sync"}`, nothing shown, no sound. The app then calls `/sync/changes` as it does on opening.
-- When: after an activity is imported or deleted. Changes within 30 seconds go out as one push, and a person gets at most one per 20 minutes; Apple asks for no more than two or three background pushes an hour.
+- When: after an activity is imported or deleted. Changes within 30 seconds go out as one push, and a person gets at most one per 20 minutes; Apple asks for no more than two or three background pushes an hour. What someone else did (a like, a comment, a follower) goes to Android within a second or so, with high priority and at most every 10 seconds; the phone then looks and words the notification itself.
 - Android: an FCM v1 data message with `collapse_key: "sync"` and a day's time to live. iOS: an APNs background notification (`apns-push-type: background`, priority 5, `content-available: 1`), expiring after a day.
 - An address Firebase calls `UNREGISTERED` (404), or Apple calls gone (410, `BadDeviceToken`, `DeviceTokenNotForTopic`), is deleted. One not registered again for 60 days gets no more pushes and is deleted. An account keeps its 10 most recent phones.
 - Signing out stops them: `POST /auth/logout` takes the phone's `pushToken` alongside the refresh token, as the app no longer has an access token by then. Only an address of that account is removed.

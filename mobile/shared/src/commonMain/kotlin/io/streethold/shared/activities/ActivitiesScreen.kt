@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -61,15 +60,13 @@ import io.streethold.shared.Dates
 import io.streethold.shared.UiText
 import io.streethold.shared.calendar.ConfirmDialog
 import io.streethold.shared.calendar.TrainingFormat
+import io.streethold.shared.friends.CommentsSheet
 import io.streethold.shared.friends.FriendRunCard
 import io.streethold.shared.friends.FriendsUnderRun
 import io.streethold.shared.friends.FriendsViewModel
 import io.streethold.shared.friends.KeepLooking
 import io.streethold.shared.friends.LiveCard
-import io.streethold.shared.friends.NoticesBell
-import io.streethold.shared.friends.Talk
-import io.streethold.shared.home.HomeViewModel
-import io.streethold.shared.home.firstWords
+import io.streethold.shared.friends.Said
 import io.streethold.shared.profile.Avatar
 import io.streethold.shared.profile.PhotoViewModel
 import io.streethold.shared.rank.RankMath
@@ -96,6 +93,7 @@ import io.streethold.shared.resources.run_delete_title
 import io.streethold.shared.resources.run_edit
 import io.streethold.shared.resources.run_menu
 import io.streethold.shared.resources.run_points
+import io.streethold.shared.resources.tab_feed
 import io.streethold.shared.resources.tab_people
 import io.streethold.shared.resources.taken_area
 import io.streethold.shared.resources.taken_areas
@@ -130,7 +128,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * [ActivitiesPanes]): the activity that pane shows, if any, is marked.
  */
 @Composable
-fun ActivitiesScreen(/** Null on Home. */ onBack: (() -> Unit)?, mine: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onOpenSettings: () -> Unit = {}, onOpenNotices: () -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}, onOpenPeople: () -> Unit = {}) {
+fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: Boolean, onOpen: (String) -> Unit, modifier: Modifier = Modifier, chosen: Chosen? = null, onRecord: () -> Unit = {}, onOpenPerson: (String) -> Unit = {}, onEdit: (String) -> Unit = {}, onOpenArea: (String) -> Unit = {}, onOpenPeople: () -> Unit = {}) {
     val vm = koinViewModel<ActivitiesViewModel>()
     val s by vm.state.collectAsStateWithLifecycle()
     val friendsVm = koinViewModel<FriendsViewModel>()
@@ -143,14 +141,10 @@ fun ActivitiesScreen(/** Null on Home. */ onBack: (() -> Unit)?, mine: Boolean, 
     var menu by remember { mutableStateOf<ActivitySummary?>(null) }
     var deleting by remember { mutableStateOf<ActivitySummary?>(null) }
 
-    // Home is what the app opens on, so it is where there is word for the runner.
-    val days = if (mine) null else koinViewModel<HomeViewModel>()
-    val words = days?.let { firstWords(it.state.collectAsStateWithLifecycle().value, onOpenSettings) }
     // Pull new activities whenever the tab comes back to the foreground.
     LifecycleResumeEffect(Unit) {
         vm.sync()
         friendsVm.refresh()
-        days?.refresh(calendar = false)
         onPauseOrDispose { }
     }
 
@@ -174,7 +168,6 @@ fun ActivitiesScreen(/** Null on Home. */ onBack: (() -> Unit)?, mine: Boolean, 
         }
     }
 
-    val open = Talk(talk, f, friendsVm) { talk = it }
     var picking by rememberSaveable { mutableStateOf(false) }
     KeepLooking(friendsVm, always = false)
 
@@ -184,18 +177,14 @@ fun ActivitiesScreen(/** Null on Home. */ onBack: (() -> Unit)?, mine: Boolean, 
         onRefresh = { vm.sync(); friendsVm.refresh() },
         bar = {
             if (onBack != null) BackButton(onBack)
-            // Home needs no name; what it is narrowed to does.
-            val title = if (s.hidden) stringResource(Res.string.feed_hidden) else s.filter?.let { ActivityFormat.sportsLabel(it).resolve() } ?: if (mine) stringResource(Res.string.you_runs) else null
-            if (title == null) Spacer(Modifier.weight(1f)) else PageTitle(title)
+            PageTitle(if (s.hidden) stringResource(Res.string.feed_hidden) else s.filter?.let { ActivityFormat.sportsLabel(it).resolve() } ?: stringResource(if (mine) Res.string.you_runs else Res.string.tab_feed))
             if (s.sports.size > 1 || s.anyHidden) RoundButton(FitIcons.Filter, stringResource(Res.string.activities_filter), { picking = true }, Modifier.testTag(TestTags.ACTIVITY_FILTER), content = if (s.filter != null || s.hidden) FitColors.Accent else FitColors.White)
             if (!mine) RoundButton(FitIcons.People, stringResource(Res.string.tab_people), onOpenPeople, Modifier.testTag(TestTags.OPEN_PEOPLE))
-            if (!mine) NoticesBell(onOpenNotices)
         },
         sky = true,
         top = { SkyTop(room = 104.dp) },
     ) {
         messagePart(s.message, s.messageIsError, vm::dismissMessage)
-        words?.invoke(this)
         // Without a connection the line above says it already.
         if (s.message == null) f.error?.let { messagePart(UiText.Plain(it), true, friendsVm::dismissError) }
         if (!mine) f.friends?.live.orEmpty().forEach { run -> part(key = "live-${run.id}") { LiveCard(run, f.units, f.busy, friendsVm::shout, Modifier.padding(bottom = 14.dp)) } }
@@ -217,12 +206,12 @@ fun ActivitiesScreen(/** Null on Home. */ onBack: (() -> Unit)?, mine: Boolean, 
                     // Some before the end, so the older ones are there by the time it is reached.
                     if (s.more && i == items.size - EARLY) LaunchedEffect(s.activities.size) { vm.more() }
                     PagePart(Modifier.padding(bottom = 14.dp)) {
-                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], open, onMenu = { menu = a }, won = won[a.id].orEmpty()) { onOpen(a.id) } }
+                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], { talk = a.id }, onMenu = { menu = a }, won = won[a.id].orEmpty()) { onOpen(a.id) } }
                         item.taken?.let { TakenCard(it, s.held, now.toLocalDateTime(zone).date, onOpenArea) }
                         item.theirs?.let { r ->
                             FriendRunCard(
                                 r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), f.busy,
-                                onCheer = { friendsVm.cheer(r) }, talk = open, onRace = { friendsVm.race(r) },
+                                onCheer = { friendsVm.cheer(r) }, onTalk = { talk = r.id }, onRace = { friendsVm.race(r) },
                                 onWho = r.by.takeIf { it.isNotEmpty() }?.let { who -> { onOpenPerson(who) } },
                             )
                         }
@@ -235,6 +224,7 @@ fun ActivitiesScreen(/** Null on Home. */ onBack: (() -> Unit)?, mine: Boolean, 
             Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), color = FitColors.Muted, strokeWidth = 2.dp) }
         }
     }
+    talk?.let { run -> CommentsSheet(run, Said.under(run, f.friends?.runs.orEmpty(), f.friends), f, friendsVm) { talk = null } }
     if (picking) FilterSheet(s, { picking = false }, onHidden = { vm.setFilter(null); vm.setHidden(true); picking = false }) { vm.setHidden(false); vm.setFilter(it); picking = false }
     menu?.let { a -> RunMenu(a, onEdit = { onEdit(a.id) }, onHide = { vm.hide(a, !a.hidden) }, onDelete = { deleting = a }) { menu = null } }
     deleting?.let { a ->
@@ -312,7 +302,7 @@ internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, modifier: 
 
 /** One of your activities in the feed: you and when, its name, your note, its numbers, and what it looked like. */
 @Composable
-internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, talk: Talk? = null, onMenu: (() -> Unit)? = null, won: List<WonAreaDto> = emptyList(), onClick: () -> Unit) {
+internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, onTalk: (() -> Unit)? = null, onMenu: (() -> Unit)? = null, won: List<WonAreaDto> = emptyList(), onClick: () -> Unit) {
     val marked = chosen?.let { it.id == a.id }
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked), onClick = onClick, padding = PaddingValues(0.dp), color = if (marked == true) FitColors.Raised else FitColors.Top) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
@@ -332,7 +322,7 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
         }
         // Without a photo or a way there is nothing to see.
         if (a.photos.isNotEmpty() || a.polyline != null) RunMedia(a, Modifier.fillMaxWidth().height(if (a.photos.isNotEmpty()) 240.dp else 180.dp))
-        if (friends != null && talk != null) FriendsUnderRun(friends, talk)
+        if (friends != null && onTalk != null) FriendsUnderRun(friends, onTalk)
     }
 }
 

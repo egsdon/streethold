@@ -116,8 +116,8 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "pushDeviceRegister" to OperationNotes(
         summary = "Receive pushes on this phone",
         description = "Registers the address Firebase (Android) or Apple (iOS) gave the app. The server sends it only " +
-            "silent messages that make the app refresh, at most one per 20 minutes, after an activity arrives or is " +
-            "deleted. Registering again keeps it current; an address registered by another account moves to this one. " +
+            "silent messages that make the app look: at most one per 20 minutes after an activity arrives or is " +
+            "deleted, and at once on Android when someone likes, comments or follows. Registering again keeps it current; an address registered by another account moves to this one. " +
             "Accepted but not kept while the server has no keys for that platform. `400 VALIDATION_FAILED` on `token` " +
             "if it isn't an address of that platform's form. Addresses not registered again for 60 days are dropped; " +
             "signing out with `pushToken` drops it at once.",

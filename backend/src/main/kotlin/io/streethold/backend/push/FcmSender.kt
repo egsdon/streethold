@@ -2,6 +2,15 @@ package io.streethold.backend.push
 
 import io.streethold.contracts.api.push.PushDeviceDto
 import io.streethold.contracts.api.push.PushPlatform
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.Files
+import java.nio.file.Path
+import java.security.PrivateKey
+import java.time.Clock
+import java.time.Duration
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -13,15 +22,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.nio.file.Files
-import java.nio.file.Path
-import java.security.PrivateKey
-import java.time.Clock
-import java.time.Duration
 
 /**
  * Firebase Cloud Messaging's HTTP v1 API, for Android. Signs in as the service account with a signed assertion
@@ -39,7 +39,7 @@ class FcmSender(props: PushProperties, clock: Clock) : PushTransport {
     override val platform = PushPlatform.ANDROID
     override val enabled = account != null
 
-    override fun send(token: String): SendResult {
+    override fun send(token: String, urgent: Boolean): SendResult {
         val account = account ?: return SendResult.FAILED
         val body = buildJsonObject {
             putJsonObject("message") {
@@ -49,6 +49,8 @@ class FcmSender(props: PushProperties, clock: Clock) : PushTransport {
                     // Only the newest waits on a phone that's offline, and not for longer than a day.
                     put("collapse_key", PushDeviceDto.DATA_SYNC)
                     put("ttl", "86400s")
+                    // Reaches a sleeping phone too.
+                    if (urgent) put("priority", "HIGH")
                 }
             }
         }

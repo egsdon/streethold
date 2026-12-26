@@ -9,6 +9,12 @@ import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.error.FieldError
 import io.streethold.contracts.api.push.PushDeviceDto
 import io.streethold.contracts.api.push.PushPlatform
+import java.time.Clock
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.time.toKotlinInstant
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.DisposableBean
 import org.springframework.http.HttpStatus
@@ -22,16 +28,10 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import java.time.Clock
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import kotlin.time.toKotlinInstant
 
 /**
  * Keeps each person's phones' push addresses, and tells their phones to refresh when something they sync changes.
- * Changes close together go out as one push, and a person gets at most one per [PushProperties.minInterval].
+ * Changes close together go out as one push, and a person gets at most one per [PushProperties.minInterval]; what others did goes at once, see [noticed].
  * This is per server: with several servers, each paces its own. A push that a restart drops is caught up
  * when the app next opens, as it always refreshes then.
  */
@@ -46,8 +46,10 @@ class PushService(
     private val transports = transports.filter { it.enabled }.associateBy { it.platform }
     private val scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("push-pacing").daemon().factory())
     private val sending = Executors.newVirtualThreadPerTaskExecutor()
-    private val scheduled = ConcurrentHashMap.newKeySet<UUID>()
-    private val lastSent = ConcurrentHashMap<UUID, Long>()
+    /** What waits to go out and what went last: each platform at its own pace, and what others did apart from the rest. */
+    private data class Lane(val userId: UUID, val platform: PushPlatform, val urgent: Boolean)
+    private val scheduled = ConcurrentHashMap.newKeySet<Lane>()
+    private val lastSent = ConcurrentHashMap<Lane, Long>()
 
     init {
         log.info("Push: Android {}, iOS {}", onOff(PushPlatform.ANDROID), onOff(PushPlatform.IOS))
@@ -63,25 +65,32 @@ class PushService(
     }
 
     /** Something [userId]'s phones sync has changed: they refresh soon. */
-    fun changed(userId: UUID) {
-        if (transports.isEmpty() || !scheduled.add(userId)) return
+    fun changed(userId: UUID) = transports.keys.forEach { later(Lane(userId, it, urgent = false)) }
+
+    /** Someone did something [userId] should hear of: at once on Android; Apple only takes few of these pushes, at their usual pace. */
+    fun noticed(userId: UUID) = transports.keys.forEach { later(Lane(userId, it, urgent = it == PushPlatform.ANDROID)) }
+
+    private fun every(lane: Lane) = (if (lane.urgent) props.noticeInterval else props.minInterval).toMillis()
+
+    private fun later(lane: Lane) {
+        if (!scheduled.add(lane)) return
         val now = clock.millis()
-        val earliest = (lastSent[userId] ?: Long.MIN_VALUE / 2) + props.minInterval.toMillis()
-        val delay = maxOf(props.coalesce.toMillis(), earliest - now)
-        scheduler.schedule({ sending.execute { sendNow(userId) } }, delay, TimeUnit.MILLISECONDS)
+        val earliest = (lastSent[lane] ?: Long.MIN_VALUE / 2) + every(lane)
+        val delay = maxOf((if (lane.urgent) props.noticeWait else props.coalesce).toMillis(), earliest - now)
+        scheduler.schedule({ sending.execute { sendNow(lane) } }, delay, TimeUnit.MILLISECONDS)
     }
 
-    private fun sendNow(userId: UUID) {
-        scheduled.remove(userId)
+    private fun sendNow(lane: Lane) {
+        scheduled.remove(lane)
         val now = clock.millis()
-        lastSent[userId] = now
-        lastSent.entries.removeIf { now - it.value > props.minInterval.toMillis() }
+        lastSent[lane] = now
+        lastSent.entries.removeIf { now - it.value > every(it.key) }
         val seenSince = clock.instant().minus(props.staleAfter).toKotlinInstant()
-        val targets = runCatching { devices.active(userId, seenSince) }
+        val targets = runCatching { devices.active(lane.userId, seenSince) }
             .getOrElse { log.warn("Couldn't read push addresses", it); return }
-        for (device in targets) {
-            val transport = transports[device.platform] ?: continue
-            val result = runCatching { transport.send(device.token) }
+        val transport = transports[lane.platform] ?: return
+        for (device in targets.filter { it.platform == lane.platform }) {
+            val result = runCatching { transport.send(device.token, lane.urgent) }
                 .getOrElse { log.warn("A {} push failed", device.platform, it); SendResult.FAILED }
             if (result == SendResult.GONE) devices.removeToken(device.token)
         }
@@ -120,7 +129,7 @@ class PushOnChanges(private val push: PushService, private val jdbc: JdbcClient)
     }
 
     @TransactionalEventListener(fallbackExecution = true)
-    fun on(event: Noticed) = push.changed(event.userId)
+    fun on(event: Noticed) = push.noticed(event.userId)
 
     @TransactionalEventListener(fallbackExecution = true)
     fun on(event: ActivityDeleted) = push.changed(event.userId)

@@ -112,6 +112,7 @@ import io.streethold.shared.friends.PrivacyScreen
 import io.streethold.shared.gym.GymEditScreen
 import io.streethold.shared.health.HealthBook
 import io.streethold.shared.home.HomeNews
+import io.streethold.shared.home.HomeScreen
 import io.streethold.shared.legal.AgreeScreen
 import io.streethold.shared.legal.CreditsScreen
 import io.streethold.shared.legal.LegalScreen
@@ -144,6 +145,7 @@ import io.streethold.shared.resources.error_signed_out
 import io.streethold.shared.resources.error_unknown
 import io.streethold.shared.resources.feed_new
 import io.streethold.shared.resources.record_run
+import io.streethold.shared.resources.tab_feed
 import io.streethold.shared.resources.tab_home
 import io.streethold.shared.resources.tab_plan
 import io.streethold.shared.resources.tab_town
@@ -177,6 +179,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Serializable data class ForgotRoute(val email: String)
 @Serializable data object TownRoute
 @Serializable data class StreetRoute(val name: String)
+@Serializable data object HomeRoute
 @Serializable data object FeedRoute
 /** Only your own. */
 @Serializable data object RunsRoute
@@ -232,7 +235,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** A tab: [title] is what it says, in the reader's language; [key] names it for the UI tests, in any language. */
 private enum class Tab(val route: Any, val routeClass: KClass<*>, val key: String, val title: StringResource, val icon: ImageVector) {
-    HOME(FeedRoute, FeedRoute::class, "Home", Res.string.tab_home, FitIcons.Home),
+    HOME(HomeRoute, HomeRoute::class, "Home", Res.string.tab_home, FitIcons.Home),
+    FEED(FeedRoute, FeedRoute::class, "Feed", Res.string.tab_feed, FitIcons.Activity),
     PLAN(CalendarRoute, CalendarRoute::class, "Plan", Res.string.tab_plan, FitIcons.Calendar),
     TOWN(TownRoute, TownRoute::class, "Town", Res.string.tab_town, FitIcons.Town),
     YOU(YouRoute, YouRoute::class, "You", Res.string.tab_you, FitIcons.Profile),
@@ -451,7 +455,6 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
             mine = mine, onBack = onBack, onOpenArea = openArea, onOpenPeople = { nav.showPeople() }, onOpenPerson = openPerson, onRecord = record, onOpenStreets = openTown,
             onEdit = { id -> nav.navigate(ActivityDetailRoute(id, edit = true)) }, onOpen = { id -> nav.navigate(ActivityDetailRoute(id)) },
             onWriteGym = { id -> nav.navigate(GymEditRoute(id)) { launchSingleTop = true } },
-            onOpenSettings = openSettings, onOpenNotices = { nav.navigate(NoticesRoute) { launchSingleTop = true } },
         )
     }
     val content: @Composable (Modifier) -> Unit = { modifier ->
@@ -470,6 +473,17 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                 )
             }
             composable<StreetRoute> { entry -> StreetScreen(entry.toRoute<StreetRoute>().name, onBack = { nav.popIfOn(StreetRoute::class) }, onWay = openWay) }
+            composable<HomeRoute> {
+                HomeScreen(
+                    onOpenActivity = { id -> nav.navigate(ActivityDetailRoute(id)) },
+                    onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
+                    onOpenPlan = { id -> nav.navigate(PlanRoute(id)) },
+                    onNewPlan = { nav.navigate(NewPlanRoute()) },
+                    onRecord = run,
+                    onOpenSettings = openSettings,
+                    onOpenNotices = { nav.navigate(NoticesRoute) { launchSingleTop = true } },
+                )
+            }
             composable<FeedRoute> {
                 val arrivals = koinInject<RunArrivals>()
                 val owner = LocalLifecycleOwner.current
@@ -741,10 +755,10 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
     }
 }
 
-/** Friends' runs not seen yet are counted on Home. */
+/** Friends' runs not seen yet are counted on Feed. */
 @Composable
 private fun TabIcon(tab: Tab, new: Int) {
-    if (tab == Tab.HOME && new > 0) {
+    if (tab == Tab.FEED && new > 0) {
         val words = pluralStringResource(Res.plurals.feed_new, new, new)
         BadgedBox({ Badge(Modifier.testTag(TestTags.FEED_NEW).clearAndSetSemantics { contentDescription = words }, containerColor = FitColors.Accent, contentColor = FitColors.OnAccent) { Text("$new") } }) { Icon(tab.icon, contentDescription = null) }
     } else {
