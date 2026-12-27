@@ -55,7 +55,7 @@ final class StorePictures: XCTestCase {
         wait("you-sky", 30)
         picture("8-year", after: 5)
         tap("tab-Feed")
-        wait("activity-card", 30)
+        wait("friend-run", 30)
         picture("6-feed", after: 8)
 
         // A real recording: the workflow moves the simulator's place along the streets.

@@ -124,6 +124,7 @@ class StoreTown(context: ApplicationContext, private val clock: TravelClock) {
         shown.say(mila, latest.getValue(me), "Strong finish!")
         listOf(me, jonas).forEach { shown.cheer(it, latest.getValue(mila), true) }
         shown.say(ines, latest.getValue(mila), "Sunday together?")
+        for (whose in listOf(jonas, ines)) listOf(me, mila).forEach { shown.cheer(it, latest.getValue(whose), true) }
         // Ines follows until she is one run away from having one of them, so that one is the first to go.
         val left = TerritoryDto.DAYS - 1 - ago.last().toInt()
         for (day in ago) if (streets.of(me).territory?.loose.orEmpty().none { it.daysLeft == left && it.threat != null }) run(others[2].first, today.minusDays(day), round, 2.8, hour = 7)
