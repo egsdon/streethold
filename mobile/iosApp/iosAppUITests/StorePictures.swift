@@ -49,7 +49,7 @@ final class StorePictures: XCTestCase {
         tap("home-town")
         wait("town-sign", 60)
         // The map with its houses is drawn once.
-        picture("7-town", after: 12)
+        picture("7-town", after: 25)
         tap("back")
         tap("tab-You")
         wait("you-sky", 30)
@@ -70,6 +70,11 @@ final class StorePictures: XCTestCase {
         Thread.sleep(forTimeInterval: Double(ProcessInfo.processInfo.environment["RUN_SECONDS"] ?? "") ?? 420)
         picture("2-run", after: 0)
         tap("record-pause")
+        // Once in CI this tap was lost on a busy simulator, as others were in SmokeUITests.
+        if !tagged("record-finish").waitForExistence(timeout: 10) {
+            print("LOST TAP record-pause")
+            tap("record-pause")
+        }
         tap("record-finish")
         wait("after-run", 60)
         picture("5-after", after: 12)
