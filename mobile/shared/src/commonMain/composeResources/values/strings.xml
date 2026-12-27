@@ -1691,6 +1691,7 @@
     <string name="plus_yearly">Yearly</string>
     <string name="plus_monthly">Monthly</string>
     <string name="plus_saves">Save %1$d%</string>
+    <string name="plus_best">Best deal</string>
     <string name="plus_free">Free for now</string>
     <string name="plus_until">Paid until %1$s</string>
     <string name="plus_ends">Until %1$s</string>

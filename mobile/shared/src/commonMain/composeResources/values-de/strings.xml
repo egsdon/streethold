@@ -1468,6 +1468,7 @@
     <string name="plus_yearly">Jährlich</string>
     <string name="plus_monthly">Monatlich</string>
     <string name="plus_saves">%1$d% sparen</string>
+    <string name="plus_best">Bestes Angebot</string>
     <string name="plus_free">Vorerst kostenlos</string>
     <string name="plus_until">Bezahlt bis %1$s</string>
     <string name="plus_ends">Bis %1$s</string>

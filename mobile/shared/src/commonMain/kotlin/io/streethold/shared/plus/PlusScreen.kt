@@ -56,6 +56,7 @@ import io.streethold.shared.resources.count_weeks
 import io.streethold.shared.resources.plus_a_month
 import io.streethold.shared.resources.plus_a_year
 import io.streethold.shared.resources.plus_after_trial
+import io.streethold.shared.resources.plus_best
 import io.streethold.shared.resources.plus_change
 import io.streethold.shared.resources.plus_ends
 import io.streethold.shared.resources.plus_failed
@@ -309,7 +310,15 @@ private fun PlanCard(offer: PlusOffer, on: Boolean, saves: Int?, onPick: () -> U
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(if (offer.plan == PlusPlan.YEARLY) Res.string.plus_yearly else Res.string.plus_monthly), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(if (offer.plan == PlusPlan.YEARLY) Res.string.plus_yearly else Res.string.plus_monthly), style = MaterialTheme.typography.titleMedium)
+                // Only while it is true of the store's own prices.
+                if (saves != null) Text(
+                    stringResource(Res.string.plus_best),
+                    Modifier.clip(MaterialTheme.shapes.small).background(FitColors.Accent).padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
             if (saves != null) Text(stringResource(Res.string.plus_saves, saves), style = MaterialTheme.typography.bodySmall, color = FitColors.Accent)
         }
         Text(offer.priceWords(), style = MaterialTheme.typography.titleMedium)
