@@ -74,6 +74,7 @@ At the end it prints the address the apps are built with.
     ```powershell
     powershell -ExecutionPolicy Bypass -File infra\server\watch-windows.ps1 -Install -Server <server IP> -Url https://<address>/
     ```
+- **A warning when it is down,** also while your computer is off: put `https://<address>` in this repository's secret `SERVER_URL` on GitHub. [server-check.yml](../../.github/workflows/server-check.yml) then asks every 15 minutes, and GitHub emails you when there is no answer. In a public repository everyone can see that a check failed, not the address.
 - **Restoring** from a backup, in Git Bash on your computer. It replaces what the server has now:
 
   ```bash
