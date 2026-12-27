@@ -13,6 +13,7 @@ import io.streethold.contracts.api.auth.TokenResponse
 import io.streethold.contracts.api.error.ErrorCodes
 import io.streethold.contracts.api.friends.GhostDto
 import io.streethold.contracts.api.friends.LiveUpdateRequest
+import io.streethold.contracts.api.plus.AppleNoticeRequest
 import io.streethold.contracts.api.plus.PlusDto
 import io.streethold.contracts.api.plus.PlusGiftRequest
 import io.streethold.contracts.api.plus.PlusPlan
@@ -56,6 +57,7 @@ import org.springframework.test.context.DynamicPropertySource
 class PlusTest : IntegrationTest() {
     @Autowired private lateinit var jdbc: JdbcClient
     @Autowired private lateinit var streets: StreetsService
+    @Autowired private lateinit var service: PlusService
 
     private fun plus(who: TokenResponse) = perform(get(ApiPaths.ME_PLUS, who.accessToken)).decode<PlusDto>()
     private fun buy(who: TokenResponse, token: String) = perform(post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, token), who.accessToken))
@@ -187,6 +189,33 @@ class PlusTest : IntegrationTest() {
     }
 
     @Test
+    fun `a refund by Apple ends Plus, and a renewal goes on`() {
+        val me = register()
+        val month = AppleTransaction("t1-${me.userId}", "o-${me.userId}", UUID.fromString(me.userId), now + 30.days, PlusPlan.MONTHLY, trial = false, refunded = false)
+        service.told(AppleNotice(month))
+        assertTrue(plus(me).let { it.active && it.store == PlusStore.APPLE })
+        val next = month.copy(id = "t2-${me.userId}", until = now + 60.days)
+        service.told(AppleNotice(next))
+        assertTrue(plus(me).until!! > now + 59.days)
+        service.told(AppleNotice(month))
+        assertTrue(plus(me).until!! > now + 59.days, "a late notice shortens nothing")
+        service.told(AppleNotice(month.copy(refunded = true)))
+        assertTrue(plus(me).active, "the month paid since goes on")
+        service.told(AppleNotice(next.copy(refunded = true)))
+        assertFalse(plus(me).active)
+        assertEquals(2, jdbc.sql("select count(*) from plus_refund where transaction_id like :t").param("t", "%${me.userId}").query(Int::class.java).single(), "kept, for a copy signed before")
+        service.told(AppleNotice(next))
+        assertFalse(plus(me).active, "word from before the refund, come late")
+        service.told(AppleNotice(next, refundTakenBack = true))
+        assertTrue(plus(me).active, "Apple took the refund back")
+        // An account that is gone, and a purchase without one.
+        service.told(AppleNotice(month.copy(id = "gone", original = "gone", account = UUID.randomUUID())))
+        service.told(AppleNotice(month.copy(id = "none", original = "none", account = null)))
+        perform(post(ApiPaths.PLUS_APPLE, AppleNoticeRequest("a.b.c"))).problem(422)
+        perform(post(ApiPaths.PLUS_APPLE, AppleNoticeRequest("nonsense"))).problem(422)
+    }
+
+    @Test
     fun `Apple's transactions count when Apple's chain signed them, for the account that paid`() {
         val account = UUID.randomUUID()
         val (chain, key) = chain("1.2.840.113635.100.6.11.1", "1.2.840.113635.100.6.2.1")
@@ -195,7 +224,7 @@ class PlusTest : IntegrationTest() {
         fun signed(certs: List<X509Certificate> = chain, by: PrivateKey = key, more: String = "", environment: String = "Production", product: String = PlusPlan.MONTHLY.product, who: UUID = account): String {
             val b64 = Base64.getUrlEncoder().withoutPadding()
             val header = """{"alg":"ES256","x5c":[${certs.joinToString(",") { "\"" + Base64.getEncoder().encodeToString(it.encoded) + "\"" }}]}"""
-            val body = """{"originalTransactionId":"200","bundleId":"io.streethold.app","productId":"$product","appAccountToken":"$who","expiresDate":$until,"signedDate":${now.toEpochMilliseconds()},"environment":"$environment"$more}"""
+            val body = """{"transactionId":"201","originalTransactionId":"200","bundleId":"io.streethold.app","productId":"$product","appAccountToken":"$who","expiresDate":$until,"signedDate":${now.toEpochMilliseconds()},"environment":"$environment"$more}"""
             val input = b64.encodeToString(header.toByteArray()) + "." + b64.encodeToString(body.toByteArray())
             val signature = Signature.getInstance("SHA256withECDSAinP1363Format").run { initSign(by); update(input.toByteArray()); sign() }
             return input + "." + b64.encodeToString(signature)
@@ -203,6 +232,14 @@ class PlusTest : IntegrationTest() {
         assertEquals(Subscription("200", Instant.fromEpochMilliseconds(until), PlusPlan.MONTHLY), store.check(signed(), account))
         assertEquals(PlusPlan.YEARLY, store.check(signed(product = "plus_yearly"), account).plan)
         assertTrue(store.check(signed(more = ""","offerType":1,"offerDiscountType":"FREE_TRIAL""""), account).trial)
+        // A notice carries the payment inside, signed too.
+        fun notice(inside: String, by: PrivateKey = key) = signed(by = by, more = ""","notificationType":"REFUND","data":{"signedTransactionInfo":"$inside"}""")
+        assertTrue(store.notice(notice(signed(more = ""","revocationDate":1""")))!!.paid.refunded)
+        assertEquals("201" to account, store.notice(notice(signed()))!!.paid.let { it.id to it.account })
+        assertNull(store.notice(signed()), "about no payment")
+        val stranger = KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair().private
+        assertFailsWith<PurchaseRefused> { store.notice(notice(signed(), by = stranger)) }
+        assertFailsWith<PurchaseRefused> { store.notice(notice(signed(by = stranger))) }
         fun refuses(text: String) = assertFailsWith<PurchaseRefused> { store.check(text, account) }
         refuses(signed(who = UUID.randomUUID()))
         refuses(signed(product = "other"))

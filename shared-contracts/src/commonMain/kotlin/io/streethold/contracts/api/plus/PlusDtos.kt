@@ -59,3 +59,7 @@ data class PlusGiftRequest(val friendId: String)
 /** `POST /me/plus`: Google's purchase token, or Apple's signed transaction. The server asks the store, or checks its signature. */
 @Serializable
 data class PlusPurchaseRequest(val store: PlusStore, val proof: String)
+
+/** `POST /plus/apple`: a notice the App Store sends (App Store Server Notifications, version 2), signed by Apple. */
+@Serializable
+data class AppleNoticeRequest(val signedPayload: String)

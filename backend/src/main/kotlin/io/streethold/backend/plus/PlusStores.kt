@@ -52,6 +52,11 @@ data class PlusProperties(
 /** What a store says about a subscription. [proof] stays the same as it renews. */
 data class Subscription(val proof: String, val until: Instant, val plan: PlusPlan, val trial: Boolean = false)
 
+/** One payment as Apple signed it. [id] is this period's own, [original] the same for all of a subscription. */
+data class AppleTransaction(val id: String, val original: String, val account: UUID?, val until: Instant, val plan: PlusPlan, val trial: Boolean, val refunded: Boolean)
+
+data class AppleNotice(val paid: AppleTransaction, val refundTakenBack: Boolean = false)
+
 /** It isn't one of ours, isn't this account's, or doesn't count any more. */
 class PurchaseRefused(message: String) : RuntimeException(message)
 
@@ -107,10 +112,42 @@ class GooglePlay(private val props: PlusProperties, clock: Clock) {
 
 /** The App Store: a StoreKit 2 transaction is signed by Apple, so it is checked here without asking anyone. */
 class AppStore(private val app: String, private val sandbox: Boolean, private val root: X509Certificate, private val clock: Clock) {
-    fun check(signed: String, account: UUID): Subscription {
+    fun check(signed: String, account: UUID): Subscription = check(transaction(signed), account)
+
+    fun check(paid: AppleTransaction, account: UUID): Subscription {
+        if (paid.account != account) throw PurchaseRefused("Bought for another account")
+        if (paid.refunded) throw PurchaseRefused("Apple gave the money back")
+        return Subscription(paid.original, paid.until, paid.plan, paid.trial)
+    }
+
+    /** The payment a notice from Apple is about; null when it is about none, as its test is. */
+    fun notice(signed: String): AppleNotice? {
+        val said = verified(signed)
+        val paid = (said["data"] as? JsonObject)?.text("signedTransactionInfo") ?: return null
+        return AppleNotice(transaction(paid), refundTakenBack = said.text("notificationType") == "REFUND_REVERSED")
+    }
+
+    fun transaction(signed: String): AppleTransaction {
+        val said = verified(signed)
+        val where = said.text("environment")
+        if (where != "Production" && !(sandbox && where == "Sandbox")) throw PurchaseRefused("Made in the store's $where")
+        val plan = PlusPlan.of(said.text("productId"))
+        if (said.text("bundleId") != app || plan == null) throw PurchaseRefused("Not a purchase of Plus")
+        val until = said.number("expiresDate") ?: throw PurchaseRefused("It has no end")
+        return AppleTransaction(
+            id = said.text("transactionId") ?: throw PurchaseRefused("It has no id"),
+            original = said.text("originalTransactionId") ?: throw PurchaseRefused("It has no id"),
+            account = said.text("appAccountToken")?.let { runCatching { UUID.fromString(it) }.getOrNull() },
+            until = Instant.fromEpochMilliseconds(until), plan = plan,
+            trial = said.text("offerDiscountType") == "FREE_TRIAL", refunded = said.number("revocationDate") != null,
+        )
+    }
+
+    /** What Apple signed, once its signature holds. */
+    private fun verified(signed: String): JsonObject {
         val parts = signed.split('.')
         if (parts.size != 3) throw PurchaseRefused("Not a signed transaction")
-        val said = try {
+        return try {
             val header = Json.parseToJsonElement(text(parts[0])).jsonObject
             if (header.text("alg") != "ES256") throw PurchaseRefused("Signed in another way")
             val chain = header["x5c"]?.jsonArray?.map { certificate(Base64.getDecoder().decode(it.jsonPrimitive.content)) }.orEmpty()
@@ -128,14 +165,6 @@ class AppStore(private val app: String, private val sandbox: Boolean, private va
         } catch (e: IllegalArgumentException) { // no JSON, no Base64
             throw PurchaseRefused("Not a signed transaction")
         }
-        val where = said.text("environment")
-        if (where != "Production" && !(sandbox && where == "Sandbox")) throw PurchaseRefused("Made in the store's $where")
-        val plan = PlusPlan.of(said.text("productId"))
-        if (said.text("bundleId") != app || plan == null) throw PurchaseRefused("Not a purchase of Plus")
-        if (!said.text("appAccountToken").equals(account.toString(), ignoreCase = true)) throw PurchaseRefused("Bought for another account")
-        if (said.number("revocationDate") != null) throw PurchaseRefused("Apple gave the money back")
-        val until = said.number("expiresDate") ?: throw PurchaseRefused("It has no end")
-        return Subscription(said.text("originalTransactionId") ?: throw PurchaseRefused("It has no id"), Instant.fromEpochMilliseconds(until), plan, trial = said.text("offerDiscountType") == "FREE_TRIAL")
     }
 
     /** Leaf, Apple's intermediate and root, each made for this: an ordinary certificate of Apple's isn't enough. */

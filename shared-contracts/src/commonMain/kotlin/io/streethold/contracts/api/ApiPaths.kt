@@ -85,6 +85,9 @@ object ApiPaths {
     /** `GET` whether Plus is unlocked, `POST` a purchase. */
     const val ME_PLUS = "$BASE/me/plus"
     const val ME_PLUS_GIFTS = "$ME_PLUS/gifts"
+
+    /** Where Apple tells of renewals and refunds. */
+    const val PLUS_APPLE = "$BASE/plus/apple"
     const val NEWS = "$BASE/news"
     /** `DELETE`: you read what an admin told you. */
     const val NEWS_WORD = "$NEWS/{id}"

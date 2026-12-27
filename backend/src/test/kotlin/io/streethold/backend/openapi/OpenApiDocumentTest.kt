@@ -61,6 +61,7 @@ import io.streethold.contracts.api.plan.ReshapePlanRequest
 import io.streethold.contracts.api.plan.RunFeeling
 import io.streethold.contracts.api.plan.SetFeelingRequest
 import io.streethold.contracts.api.plan.SetPlanStrengthRequest
+import io.streethold.contracts.api.plus.AppleNoticeRequest
 import io.streethold.contracts.api.plus.PlusGiftRequest
 import io.streethold.contracts.api.plus.PlusPurchaseRequest
 import io.streethold.contracts.api.plus.PlusStore
@@ -476,6 +477,7 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("plusPlus", 200, get(ApiPaths.ME_PLUS, token))
         api.call("plusBought", 422, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.APPLE, "nothing"), token))
         api.call("plusBought", 503, post(ApiPaths.ME_PLUS, PlusPurchaseRequest(PlusStore.GOOGLE, "nothing"), token))
+        api.call("plusApple", 422, post(ApiPaths.PLUS_APPLE, AppleNoticeRequest("nothing")))
         api.call("plusGive", 409, post(ApiPaths.ME_PLUS_GIFTS, PlusGiftRequest("nobody"), token))
         api.call("newsNews", 200, get(ApiPaths.NEWS, token))
         api.call("noticesNotices", 200, get(ApiPaths.NOTICES, token))

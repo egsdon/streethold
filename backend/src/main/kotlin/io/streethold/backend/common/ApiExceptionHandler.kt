@@ -60,6 +60,8 @@ class ApiExceptionHandler(
     @ExceptionHandler(DateTimeException::class, IllegalArgumentException::class)
     fun badValue(e: RuntimeException, req: HttpServletRequest): ResponseEntity<ApiProblem> {
         if (e is DateTimeException || generateSequence(e.cause) { it.cause }.any { it is DateTimeException }) {
+            // Said in the log too: a date the server itself got wrong would look the same.
+            log.warn("A date or time that doesn't parse on {} {}: {}", req.method, req.requestURI, e.javaClass.name)
             return respond(
                 ApiProblem(
                     title = "Malformed request",

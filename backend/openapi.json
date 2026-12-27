@@ -6446,6 +6446,38 @@
         }
       }
     },
+    "/api/v1/plus/apple": {
+      "post": {
+        "tags": [
+          "Plus"
+        ],
+        "summary": "Apple tells of a renewal or a refund",
+        "description": "Called by the App Store (Server Notifications, version 2). `422` for what Apple didn't sign, or isn't about Plus.",
+        "operationId": "plusApple",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleNoticeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
     "/api/v1/progress": {
       "get": {
         "tags": [
@@ -9612,6 +9644,17 @@
               "null"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "AppleNoticeRequest": {
+        "type": "object",
+        "required": [
+          "signedPayload"
+        ],
+        "properties": {
+          "signedPayload": {
+            "type": "string"
           }
         }
       },

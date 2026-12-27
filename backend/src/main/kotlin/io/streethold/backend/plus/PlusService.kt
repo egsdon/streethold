@@ -10,6 +10,7 @@ import io.streethold.backend.common.uuid
 import io.streethold.backend.identity.SignUpRule
 import io.streethold.contracts.api.ApiPaths
 import io.streethold.contracts.api.error.ErrorCodes
+import io.streethold.contracts.api.plus.AppleNoticeRequest
 import io.streethold.contracts.api.plus.PlusDto
 import io.streethold.contracts.api.plus.PlusGiftRequest
 import io.streethold.contracts.api.plus.PlusPurchaseRequest
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 /** Who has Plus: everyone while it isn't asked for, the server's owner, and whoever a store says paid. */
@@ -128,12 +130,48 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
 
     private fun ask(userId: UUID, store: PlusStore, proof: String): Subscription = when (store) {
         PlusStore.GOOGLE -> google.check(proof, userId)
-        PlusStore.APPLE -> apple.check(proof, userId)
+        PlusStore.APPLE -> apple.transaction(proof).let {
+            if (refunded(it)) throw PurchaseRefused("Apple gave the money back")
+            apple.check(it, userId)
+        }
+    }
+
+    private fun refunded(paid: AppleTransaction): Boolean =
+        jdbc.sql("select 1 from plus_refund where transaction_id = :t").param("t", paid.id).query(Int::class.java).optional().isPresent
+
+    /** What Apple says of a payment by itself: renewed, or given back. Only what it signed counts. */
+    @Transactional
+    fun told(signed: String) {
+        val notice = try {
+            apple.notice(signed) ?: return
+        } catch (e: PurchaseRefused) {
+            throw ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCodes.PURCHASE_REFUSED, "This notice doesn't count", e.message)
+        }
+        told(notice)
+    }
+
+    @Transactional
+    fun told(notice: AppleNotice) {
+        val paid = notice.paid
+        if (paid.refunded) {
+            jdbc.sql("insert into plus_refund (transaction_id, at) values (:t, :now) on conflict do nothing").param("t", paid.id).param("now", now().toOffsetDateTime()).update()
+            // A later period of the same subscription, paid since, goes on.
+            jdbc.sql("update plus set until = least(until, cast(:now as timestamptz) - interval '1 second'), checked_at = :now where store = 'APPLE' and proof = :p and until <= :end")
+                .param("now", now().toOffsetDateTime()).param("p", paid.original).param("end", paid.until.toOffsetDateTime()).update()
+            return
+        }
+        if (notice.refundTakenBack) jdbc.sql("delete from plus_refund where transaction_id = :t").param("t", paid.id).update()
+        // Word from before the refund, come late.
+        if (refunded(paid)) return
+        val account = paid.account ?: return
+        if (jdbc.sql("select 1 from user_account where id = :u").param("u", account).query(Int::class.java).optional().isEmpty) return
+        // Notices may come late, or about an earlier period: they never shorten what was paid.
+        if ((paid(account)?.until ?: Instant.DISTANT_PAST) < paid.until) save(account, PlusStore.APPLE, apple.check(paid, account))
     }
 
     /**
-     * Google is asked again once a day, and hourly after the end, for renewals and refunds. Apple's renewals come from the
-     * phone, which sends its newest transaction when the app opens.
+     * Google is asked again once a day, and hourly after the end, for renewals and refunds. Apple tells of them by itself
+     * ([told]), and the phone sends its newest transaction when the app opens.
      */
     private fun again(userId: UUID, paid: Paid): Paid {
         val wait = if (paid.until > now()) 1.days else 1.hours
@@ -190,6 +228,11 @@ class PlusController(private val plus: PlusService) {
 
     @PostMapping(ApiPaths.ME_PLUS)
     fun bought(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: PlusPurchaseRequest): PlusDto = plus.bought(jwt.userId(), request.store, request.proof)
+
+    /** Called by the App Store, without an account: the signature is what counts. */
+    @PostMapping(ApiPaths.PLUS_APPLE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun apple(@RequestBody request: AppleNoticeRequest) = plus.told(request.signedPayload)
 
     @PostMapping(ApiPaths.ME_PLUS_GIFTS)
     fun give(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: PlusGiftRequest): PlusDto = plus.give(jwt.userId(), request.friendId)

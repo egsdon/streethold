@@ -708,6 +708,10 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "newsNews" to OperationNotes(summary = "The message for everyone, if there is one, and how many notices are unread", description = "The app asks every minute while it is in front, which is also how the admin panel knows who is online."),
     "noticesNotices" to OperationNotes(summary = "What others did that concerns you", description = "Of the last 28 days, the newest first, at most 50. What is taken back is gone."),
     "noticesNoticesSeen" to OperationNotes(summary = "Mark notices as seen", description = "All up to `until`; what was seen stays so."),
+    "plusApple" to OperationNotes(
+        summary = "Apple tells of a renewal or a refund",
+        description = "Called by the App Store (Server Notifications, version 2). `422` for what Apple didn't sign, or isn't about Plus.",
+    ),
     "plusGive" to OperationNotes(summary = "Give a friend 30 days of Plus", description = "To one of `giveTo`: someone who pays can give one a month, to friends who never had it. `409` otherwise."),
     "plusPlus" to OperationNotes(
         summary = "Whether Streethold Plus is unlocked for you",
