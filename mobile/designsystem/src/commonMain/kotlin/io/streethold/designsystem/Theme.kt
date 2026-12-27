@@ -1,5 +1,7 @@
 package io.streethold.designsystem
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -201,8 +203,7 @@ fun FitTheme(content: @Composable () -> Unit) {
         colorScheme = FitColors.scheme,
         typography = remember(family) { typography(family) },
         shapes = FitShapes,
-        content = content,
-    )
+    ) { CompositionLocalProvider(LocalIndication provides Touch, content = content) }
 }
 
 /** A page's headline, smaller the longer it is, so a workout's full name still fits. */

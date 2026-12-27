@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -51,7 +52,7 @@ internal fun RecordingStrip(onClick: () -> Unit, modifier: Modifier = Modifier) 
     val units by koinInject<ProfileRepository>().let { repo -> remember(repo) { repo.observe().map { it?.unitSystem ?: UnitSystem.METRIC } } }.collectAsStateWithLifecycle(UnitSystem.METRIC)
     val distance = if (s.indoor) stringResource(Res.string.treadmill) else ActivityFormat.distance(s.distanceM, units)!!.resolve()
     Row(
-        Modifier.fillMaxWidth().background(FitColors.Accent).clickable(role = Role.Button, onClick = onClick).testTag(TestTags.RECORDING).then(modifier).heightIn(min = 48.dp).padding(horizontal = 22.dp),
+        Modifier.fillMaxWidth().background(FitColors.Accent).clipToBounds().clickable(role = Role.Button, onClick = onClick).testTag(TestTags.RECORDING).then(modifier).heightIn(min = 48.dp).padding(horizontal = 22.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(if (s.phase == RecordPhase.PAUSED) FitIcons.Pause else FitIcons.Record, null, Modifier.size(20.dp), tint = FitColors.OnAccent)
