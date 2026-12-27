@@ -14,6 +14,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.util.unit.DataSize
 import org.springframework.web.HttpMediaTypeNotSupportedException
 import org.springframework.web.HttpRequestMethodNotSupportedException
+import org.springframework.web.bind.ServletRequestBindingException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.servlet.resource.NoResourceFoundException
@@ -23,6 +24,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.multipart.MultipartException
 import org.springframework.web.multipart.support.MissingServletRequestPartException
 import io.streethold.contracts.api.error.FieldError
+import java.time.DateTimeException
 
 @RestControllerAdvice
 class ApiExceptionHandler(
@@ -46,6 +48,39 @@ class ApiExceptionHandler(
             status = 400,
             code = ErrorCodes.MALFORMED_REQUEST,
             detail = "The request body is missing, not valid JSON, or has fields of the wrong type.",
+            instance = req.requestURI,
+        ),
+    )
+
+    /**
+     * A date or time in the body that doesn't parse is a malformed request (400), not a server error. The kotlinx
+     * date/time types throw an internal [IllegalArgumentException] subclass wrapping a [DateTimeException], so the cause
+     * chain is checked; any other [IllegalArgumentException] keeps the unexpected-error behaviour (500, logged).
+     */
+    @ExceptionHandler(DateTimeException::class, IllegalArgumentException::class)
+    fun badValue(e: RuntimeException, req: HttpServletRequest): ResponseEntity<ApiProblem> {
+        if (e is DateTimeException || generateSequence(e.cause) { it.cause }.any { it is DateTimeException }) {
+            return respond(
+                ApiProblem(
+                    title = "Malformed request",
+                    status = 400,
+                    code = ErrorCodes.MALFORMED_REQUEST,
+                    detail = "A date or time in the request body is not in the expected format.",
+                    instance = req.requestURI,
+                ),
+            )
+        }
+        return unexpected(e, req)
+    }
+
+    /** A missing or unbindable query parameter, header or cookie: a malformed request (400), not a server error. */
+    @ExceptionHandler(ServletRequestBindingException::class)
+    fun binding(req: HttpServletRequest) = respond(
+        ApiProblem(
+            title = "Malformed request",
+            status = 400,
+            code = ErrorCodes.MALFORMED_REQUEST,
+            detail = "A required query parameter or header is missing or has the wrong type.",
             instance = req.requestURI,
         ),
     )

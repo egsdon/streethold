@@ -1,6 +1,7 @@
 package io.streethold.contracts.api
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -23,5 +24,13 @@ object IsoInstantSerializer : KSerializer<Instant> {
 
     override fun serialize(encoder: Encoder, value: Instant) = encoder.encodeString(value.toString())
 
-    override fun deserialize(decoder: Decoder): Instant = Instant.parse(decoder.decodeString())
+    override fun deserialize(decoder: Decoder): Instant {
+        val text = decoder.decodeString()
+        // A bad value is a malformed request (400), not a server error: SerializationException is mapped to it.
+        return try {
+            Instant.parse(text)
+        } catch (e: IllegalArgumentException) {
+            throw SerializationException("Not an ISO-8601 instant: '$text'", e)
+        }
+    }
 }
