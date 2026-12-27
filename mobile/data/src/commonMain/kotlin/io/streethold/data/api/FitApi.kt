@@ -130,6 +130,7 @@ import io.streethold.contracts.api.plan.WorkoutComparisonDto
 import io.streethold.contracts.api.plus.PlusDto
 import io.streethold.contracts.api.plus.PlusGiftRequest
 import io.streethold.contracts.api.plus.PlusPurchaseRequest
+import io.streethold.contracts.api.plus.PlusStore
 import io.streethold.contracts.api.profile.ProfileDto
 import io.streethold.contracts.api.profile.UpdateProfileRequest
 import io.streethold.contracts.api.progress.ProgressDto
@@ -449,7 +450,7 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
 
     suspend fun givePlus(friendId: String): PlusDto = client.post(ApiPaths.ME_PLUS_GIFTS) { setBody(PlusGiftRequest(friendId)) }.bodyOrThrow()
 
-    suspend fun plus(): PlusDto = client.get(ApiPaths.ME_PLUS).bodyOrThrow()
+    suspend fun plus(phone: PlusStore?): PlusDto = client.get(ApiPaths.ME_PLUS) { parameter("phone", phone?.name) }.bodyOrThrow()
 
     suspend fun bought(purchase: PlusPurchaseRequest): PlusDto = client.post(ApiPaths.ME_PLUS) { setBody(purchase) }.bodyOrThrow()
 

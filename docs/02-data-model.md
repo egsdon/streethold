@@ -238,6 +238,8 @@ The connection tables follow the sketch above, with these changes:
 - **`V48__whose_run.sql`** adds an index on when a run started, to find the same run in someone else's log.
 - **`V51__comment_likes_replies.sql`** keeps who likes a comment (`comment_cheer`), and for an answer the comment it stands under (`thread_id`, gone with it) and whom it answers (`to_user_id`).
 - **`V52__bans_and_words.sql`** adds to `user_account` until when a banned account is banned (`banned_until`, null for good) and why (`ban_reason`), and keeps what an admin told one person until they close it (`admin_word`).
+- **`V53__plus_refunds.sql`** keeps which purchases Apple gave the money back for (`plus_refund`).
+- **`V54__plus_by_phone.sql`** adds to `user_account` whose store the phone used last has, and makes the switch for Plus two: iPhone and Android.
 
 ## 2.4 Mobile cache (SQLDelight)
 

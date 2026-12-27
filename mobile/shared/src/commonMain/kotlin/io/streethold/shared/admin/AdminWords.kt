@@ -10,7 +10,8 @@ import io.streethold.contracts.api.admin.Used
 internal object AdminWords {
     fun title(s: Switch) = when (s) {
         Switch.OPEN_SIGN_UP -> "Open sign-up"
-        Switch.PLUS_REQUIRED -> "Plus costs money"
+        Switch.PLUS_IPHONE -> "Plus costs money on iPhone"
+        Switch.PLUS_ANDROID -> "Plus costs money on Android"
         Switch.ALL_INVITE -> "Everyone can invite"
         Switch.COMMENTS -> "Comments"
         Switch.PICTURES -> "Pictures"
@@ -19,7 +20,7 @@ internal object AdminWords {
 
     fun text(s: Switch) = when (s) {
         Switch.OPEN_SIGN_UP -> "Anyone can make an account"
-        Switch.PLUS_REQUIRED -> "Off: everyone has every feature"
+        Switch.PLUS_IPHONE, Switch.PLUS_ANDROID -> "Off: free for whoever uses one"
         Switch.ALL_INVITE -> "Off: only the owner's codes let someone new in"
         Switch.COMMENTS -> "Friends can write under runs"
         Switch.PICTURES -> "People can add new ones"

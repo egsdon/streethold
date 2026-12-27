@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
@@ -42,9 +43,13 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
 
     private data class Paid(val store: PlusStore, val proof: String, val until: Instant, val checkedAt: Instant, val trial: Boolean)
 
-    fun of(userId: UUID): PlusDto {
+    /** [phone]: the store of the phone that asks, which counts from now on. */
+    fun of(userId: UUID, phone: PlusStore? = null): PlusDto {
+        if (phone != null) {
+            jdbc.sql("update user_account set phone_store = :s where id = :u and phone_store is distinct from :s").param("s", phone.name).param("u", userId).update()
+        }
         val account = userId.toString()
-        if (!required) {
+        if (!required(userId)) {
             // A subscription goes on in its store, and has to be found to be cancelled.
             val runs = paid(userId)?.takeIf { it.until > now() }
             return PlusDto(active = true, free = true, until = runs?.until, store = runs?.store, account = account, trial = runs?.trial == true, off = true)
@@ -101,14 +106,14 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
 
     /** Those of [users] who have it, with one question to the database however many they are. */
     fun among(users: Collection<UUID>): Set<UUID> {
-        if (!required || users.isEmpty()) return users.toSet()
+        if (nowhere() || users.isEmpty()) return users.toSet()
         return jdbc.sql(
             """
-            select u.id, u.email, coalesce(u.plus_gift_until > :now, false) or coalesce(p.until > :now, false) as has
+            select u.id, u.email, u.phone_store, coalesce(u.plus_gift_until > :now, false) or coalesce(p.until > :now, false) as has
             from user_account u left join plus p on p.user_id = u.id where u.id = any(cast(:of as uuid[]))
             """,
         ).param("now", now().toOffsetDateTime()).param("of", users.joinToString(",", "{", "}"))
-            .query { rs, _ -> rs.uuid("id").takeIf { rs.getBoolean("has") || signUp.lists(rs.getString("email")) } }.list().filterNotNull().toSet()
+            .query { rs, _ -> rs.uuid("id").takeIf { rs.getBoolean("has") || !asked(rs.getString("phone_store")) || signUp.lists(rs.getString("email")) } }.list().filterNotNull().toSet()
     }
 
     /** Throws for who doesn't have it. */
@@ -131,6 +136,8 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
     private fun ask(userId: UUID, store: PlusStore, proof: String): Subscription = when (store) {
         PlusStore.GOOGLE -> google.check(proof, userId)
         PlusStore.APPLE -> apple.transaction(proof).let {
+            // Signed by Apple, so it says so for sure, also without its notice.
+            if (it.refunded) told(AppleNotice(it))
             if (refunded(it)) throw PurchaseRefused("Apple gave the money back")
             apple.check(it, userId)
         }
@@ -205,13 +212,21 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
         .query { rs, _ -> Paid(PlusStore.valueOf(rs.getString("store")), rs.getString("proof"), rs.instant("until"), rs.instant("checked_at"), rs.getBoolean("trial")) }.optional().orElse(null)
 
     private fun gift(userId: UUID): Boolean =
-        !required || jdbc.sql("select email, plus_gift_until > :now as given from user_account where id = :u").param("now", now().toOffsetDateTime()).param("u", userId)
+        !required(userId) || jdbc.sql("select email, plus_gift_until > :now as given from user_account where id = :u").param("now", now().toOffsetDateTime()).param("u", userId)
             .query { rs, _ -> rs.getBoolean("given") || signUp.lists(rs.getString("email")) }.optional().orElse(false)
 
     private fun owner(userId: UUID): Boolean = signUp.lists(jdbc.sql("select email from user_account where id = :u").param("u", userId).query(String::class.java).single())
 
-    /** Whether Plus is asked for at all. */
-    val required: Boolean get() = switches.of(Switch.PLUS_REQUIRED) ?: props.required
+    /** Whether Plus costs money on the phones of [store]. */
+    fun costs(store: PlusStore): Boolean = switches.of(if (store == PlusStore.APPLE) Switch.PLUS_IPHONE else Switch.PLUS_ANDROID) ?: props.required
+
+    private fun nowhere() = PlusStore.entries.none(::costs)
+
+    /** Whether someone with this phone is asked to pay. An older app doesn't say which it is: then only when every phone is, so that nobody is asked who can't pay. */
+    private fun asked(phone: String?): Boolean = PlusStore.entries.firstOrNull { it.name == phone }?.let(::costs) ?: PlusStore.entries.all(::costs)
+
+    private fun required(userId: UUID): Boolean =
+        !nowhere() && asked(jdbc.sql("select phone_store from user_account where id = :u").param("u", userId).query { rs, _ -> rs.getString(1).orEmpty() }.optional().orElse(null))
 
     private fun now() = clock.instant().toKotlinInstant()
 
@@ -224,7 +239,7 @@ class PlusService(private val jdbc: JdbcClient, private val props: PlusPropertie
 @RestController
 class PlusController(private val plus: PlusService) {
     @GetMapping(ApiPaths.ME_PLUS)
-    fun plus(@AuthenticationPrincipal jwt: Jwt): PlusDto = plus.of(jwt.userId())
+    fun plus(@AuthenticationPrincipal jwt: Jwt, @RequestParam(required = false) phone: PlusStore?): PlusDto = plus.of(jwt.userId(), phone)
 
     @PostMapping(ApiPaths.ME_PLUS)
     fun bought(@AuthenticationPrincipal jwt: Jwt, @RequestBody request: PlusPurchaseRequest): PlusDto = plus.bought(jwt.userId(), request.store, request.proof)

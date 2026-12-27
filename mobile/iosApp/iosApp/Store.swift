@@ -7,10 +7,13 @@ final class Store: StoreKitShop {
     private var updates: Task<Void, Never>?
 
     init() {
-        // Renewals and purchases approved later: the app finds them with `owned` when it opens; here they are only taken note of.
+        // Renewals, purchases approved later and refunds: the server hears of them while the app runs, else when it opens.
         updates = Task.detached {
             for await result in Transaction.updates {
-                if case .verified(let transaction) = result { await transaction.finish() }
+                if case .verified(let transaction) = result {
+                    IosShop.companion.hear(proof: result.jwsRepresentation)
+                    await transaction.finish()
+                }
             }
         }
     }

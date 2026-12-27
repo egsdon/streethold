@@ -10,9 +10,11 @@ import io.streethold.domain.ReminderSettings
 import io.streethold.shared.reminders.MorningReminders
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -77,6 +79,9 @@ interface PlusShop {
     /** The proof of a subscription that runs, whichever phone it was bought on; null without one. */
     suspend fun owned(): String?
 
+    /** Proofs the store brings by itself while the app runs: it renewed, was approved later, or the money went back. */
+    val news: Flow<String> get() = emptyFlow()
+
     /** Where it is cancelled. */
     val manageUrl: String
 }
@@ -124,9 +129,14 @@ class PlusBook(
 
     /** Asks the server; one that ran out may have been renewed, which the store knows first. */
     suspend fun refresh() {
-        val now = (repo.get() as? Outcome.Success)?.value ?: return
+        val now = (repo.get(shop?.store) as? Outcome.Success)?.value ?: return
         set(now)
         if (!now.active) restore()
+    }
+
+    /** Tells the server at once what the store brings by itself. What it refuses may have ended Plus. */
+    suspend fun follow() {
+        shop?.news?.collect { proof -> if (bought(proof) != null) refresh() }
     }
 
     /** Looks for a subscription in the store. Null when it is on now, else why it isn't. */

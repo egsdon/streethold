@@ -281,9 +281,20 @@ class AdminTest : IntegrationTest() {
         val who = register()
         fun now() = perform(get(ApiPaths.ME_PLUS, who.accessToken)).decode<PlusDto>()
         fun plus() = now().active
-        fun turn(on: Boolean) = perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(Switch.PLUS_REQUIRED, on), owner.accessToken)).decode<AdminOverviewDto>()
+        fun turn(switch: Switch, on: Boolean) = perform(put(AdminPaths.SWITCHES, AdminSwitchRequest(switch, on), owner.accessToken)).decode<AdminOverviewDto>()
+        fun turn(on: Boolean) = listOf(Switch.PLUS_IPHONE, Switch.PLUS_ANDROID).map { turn(it, on) }.last()
+        fun with(phone: PlusStore) = perform(get(ApiPaths.ME_PLUS, who.accessToken).param("phone", phone.name)).decode<PlusDto>()
         try {
-            assertTrue(turn(true).switches.single { it.name == Switch.PLUS_REQUIRED }.on)
+            // On iPhone alone: whoever has an Android phone can't pay there, and has it all.
+            assertTrue(turn(Switch.PLUS_IPHONE, true).switches.let { all -> all.single { it.name == Switch.PLUS_IPHONE }.on && !all.single { it.name == Switch.PLUS_ANDROID }.on })
+            assertTrue(plus(), "an app that doesn't say which phone it is on")
+            assertFalse(with(PlusStore.APPLE).active)
+            assertFalse(plus(), "it is remembered, for what the app doesn't say it with")
+            perform(get(ApiPaths.RANK_TOWN, who.accessToken)).problem(402)
+            assertTrue(with(PlusStore.GOOGLE).let { it.active && it.off })
+            assertEquals(200, perform(get(ApiPaths.RANK_TOWN, who.accessToken)).response.status)
+            jdbc.sql("update user_account set phone_store = null where id = cast(:u as uuid)").param("u", who.userId).update()
+            assertTrue(turn(true).switches.filter { it.name == Switch.PLUS_IPHONE || it.name == Switch.PLUS_ANDROID }.all { it.on })
             assertFalse(plus())
             assertTrue(now().shows)
             act(owner, who, PersonAction.GIVE_PLUS)

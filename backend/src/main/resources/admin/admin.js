@@ -93,7 +93,8 @@ const SWITCHES = {
   COMMENTS: ['Comments', 'Friends can write under runs'],
   PICTURES: ['Pictures', 'People can add new ones'],
   PAUSED: ['Pause the app', 'On: only admins get in, everyone else reads that it is back soon'],
-  PLUS_REQUIRED: ['Plus costs money', 'Off: everyone has every feature'],
+  PLUS_IPHONE: ['Plus costs money on iPhone', 'Off: free for whoever uses one'],
+  PLUS_ANDROID: ['Plus costs money on Android', 'Off: free for whoever uses one'],
 };
 const CANT = {
   OPEN_SIGN_UP: on => on ? 'The server has no list of emails, so anyone can' : 'Needs a mail account on the server',

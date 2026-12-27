@@ -34,7 +34,7 @@ import kotlinx.serialization.json.longOrNull
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.stereotype.Component
 
-/** Streethold Plus. Until [required] is set, everyone has everything and nobody can pay. */
+/** Streethold Plus. Until [required] is set, or an admin turns it on for a kind of phone, everyone has everything and nobody can pay. */
 @ConfigurationProperties("streethold.plus")
 data class PlusProperties(
     val required: Boolean = false,

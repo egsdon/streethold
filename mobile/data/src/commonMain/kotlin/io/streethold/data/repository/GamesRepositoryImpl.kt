@@ -22,7 +22,7 @@ class FriendGamesRepositoryImpl(private val api: FitApi) : FriendGamesRepository
 }
 
 class PlusRepositoryImpl(private val api: FitApi) : PlusRepository {
-    override suspend fun get() = apiCall { api.plus() }
+    override suspend fun get(phone: PlusStore?) = apiCall { api.plus(phone) }
 
     override suspend fun bought(store: PlusStore, proof: String) = apiCall { api.bought(PlusPurchaseRequest(store, proof)) }
 

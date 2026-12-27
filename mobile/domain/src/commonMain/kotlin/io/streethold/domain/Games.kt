@@ -26,7 +26,8 @@ interface FriendGamesRepository {
 }
 
 interface PlusRepository {
-    suspend fun get(): Outcome<PlusDto>
+    /** [phone]: the store of this phone, since Plus can cost money on one kind alone. */
+    suspend fun get(phone: PlusStore? = null): Outcome<PlusDto>
 
     /** Bought in the phone's store: the server checks [proof] with it. */
     suspend fun bought(store: PlusStore, proof: String): Outcome<PlusDto>

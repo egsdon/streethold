@@ -1,6 +1,7 @@
 package io.streethold.backend.admin
 
 import io.streethold.backend.news.AdminWords
+import io.streethold.contracts.api.plus.PlusStore
 import io.streethold.contracts.api.admin.AdminCommentDto
 import kotlin.time.Instant
 import io.streethold.backend.identity.Bans
@@ -119,7 +120,8 @@ class AdminService(
                 AdminSwitchDto(Switch.ALL_INVITE, signUp.open || switches.of(Switch.ALL_INVITE) == true, works = !signUp.open),
                 AdminSwitchDto(Switch.COMMENTS, switches.of(Switch.COMMENTS) != false),
                 AdminSwitchDto(Switch.PICTURES, switches.of(Switch.PICTURES) != false),
-                AdminSwitchDto(Switch.PLUS_REQUIRED, plus.required),
+                AdminSwitchDto(Switch.PLUS_IPHONE, plus.costs(PlusStore.APPLE)),
+                AdminSwitchDto(Switch.PLUS_ANDROID, plus.costs(PlusStore.GOOGLE)),
                 AdminSwitchDto(Switch.PAUSED, switches.of(Switch.PAUSED) == true),
             ),
             message = announcements.current()?.let { AdminMessageDto(it.text, it.until) },

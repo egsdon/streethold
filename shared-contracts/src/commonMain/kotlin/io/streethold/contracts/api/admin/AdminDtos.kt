@@ -74,7 +74,8 @@ data class AdminMessageRequest(val text: String, val days: Int = 7) {
 /** What an admin can turn on and off while the server runs. */
 enum class Switch {
     OPEN_SIGN_UP,
-    PLUS_REQUIRED,
+    PLUS_IPHONE,
+    PLUS_ANDROID,
 
     /** Everyone's codes let someone new in, not only the owner's. */
     ALL_INVITE,

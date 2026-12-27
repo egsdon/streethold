@@ -348,6 +348,7 @@ private fun MainShell() {
     // Whatever needs Plus leads to its page.
     val plus = koinInject<PlusBook>()
     LaunchedEffect(plus, owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { plus.refresh() } }
+    LaunchedEffect(plus) { plus.follow() }
     val crashes = koinInject<CrashReports>()
     LaunchedEffect(crashes) { crashes.send() }
     val news = koinInject<HomeNews>()

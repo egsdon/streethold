@@ -4,6 +4,8 @@ import io.streethold.contracts.api.plus.PlusPlan
 import io.streethold.contracts.api.plus.PlusStore
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
@@ -22,6 +24,8 @@ interface StoreKitShop {
 class IosShop(private val kit: StoreKitShop) : PlusShop {
     override val store = PlusStore.APPLE
     override val manageUrl = "https://apps.apple.com/account/subscriptions"
+
+    override val news = heard.receiveAsFlow()
 
     override suspend fun offers(): List<PlusOffer> = PlusPlan.entries.mapNotNull { plan ->
         ask<PlusOffer?> { done ->
@@ -54,5 +58,11 @@ class IosShop(private val kit: StoreKitShop) : PlusShop {
     companion object {
         /** `IosShop.companion.kit` in Swift. */
         var kit: StoreKitShop? = null
+
+        /** Kept until someone is signed in and the app listens. */
+        private val heard = Channel<String>(Channel.UNLIMITED)
+
+        /** A signed transaction Apple brought by itself. From any thread. */
+        fun hear(proof: String) { heard.trySend(proof) }
     }
 }

@@ -30,6 +30,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -38,8 +39,9 @@ import kotlinx.datetime.TimeZone
 class PlusTest {
     private var server = PlusDto(active = false, account = "a")
     private val sent = mutableListOf<String>()
+    private val phones = mutableListOf<PlusStore?>()
     private val repo = object : PlusRepository {
-        override suspend fun get() = Outcome.Success(server)
+        override suspend fun get(phone: PlusStore?) = Outcome.Success(server).also { phones += phone }
         override suspend fun bought(store: PlusStore, proof: String): Outcome<PlusDto> {
             sent += proof
             if (proof != "good") return Outcome.Failure(AppError.Server(422, "This purchase doesn't count"))
@@ -71,6 +73,7 @@ class PlusTest {
         override suspend fun offers() = emptyList<PlusOffer>()
         override suspend fun buy(plan: PlusPlan, account: String) = Purchase.Cancelled
         override suspend fun owned() = owns
+        override val news = flowOf("good")
     }
 
     @Test
@@ -112,6 +115,17 @@ class PlusTest {
         next.refresh()
         next.forget()
         assertFalse(next.locked.value || kept.locked, "someone else may sign in here")
+    }
+
+    @Test
+    fun what_the_store_brings_by_itself_goes_to_the_server_at_once() = runTest {
+        val book = PlusBook(repo, shop)
+        book.refresh()
+        assertEquals(listOf<PlusStore?>(PlusStore.GOOGLE), phones, "it says which phone this is")
+        assertFalse(book.state.value!!.active)
+        book.follow()
+        assertEquals(listOf("good"), sent)
+        assertTrue(book.state.value!!.active)
     }
 
     @Test

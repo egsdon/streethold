@@ -716,6 +716,7 @@ val operationNotes: Map<String, OperationNotes> = mapOf(
     "plusPlus" to OperationNotes(
         summary = "Whether Streethold Plus is unlocked for you",
         description = "`free` on a server that doesn't ask for it, and for its owner. `account` goes to the store with a purchase.",
+        params = mapOf("phone" to ParamNote("The store of the phone that asks: Plus can cost money on one kind and be free on the other.")),
     ),
     "plusBought" to OperationNotes(
         summary = "Unlock Plus with a purchase",
