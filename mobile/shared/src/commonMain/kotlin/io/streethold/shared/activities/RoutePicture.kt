@@ -96,10 +96,11 @@ fun RoutePicture(
     size: DpSize? = null,
     /** Whether [route] is a run, which starts somewhere; not for a set of streets. */
     startDot: Boolean = true,
+    lineColor: Color = FitColors.Accent,
 ) {
     val shown = bounds ?: remember(route, others) { MapBounds.around(listOfNotNull(route) + others) } ?: return
     val picture: @Composable BoxScope.(DpSize) -> Unit = { of ->
-        Picture(of, shown, route, others, rivals, padding, lineWidth, marks, cursor, streets, creditBottom, onTap, description, small = size != null, startDot = startDot)
+        Picture(of, shown, route, others, rivals, padding, lineWidth, marks, cursor, streets, creditBottom, onTap, description, small = size != null, startDot = startDot, lineColor = lineColor)
     }
     val ground = modifier.clipToBounds().background(MapColors.Block)
     if (size != null) Box(ground.size(size)) { picture(size) } else BoxWithConstraints(ground) { picture(DpSize(maxWidth, maxHeight)) }
@@ -122,6 +123,7 @@ private fun BoxScope.Picture(
     description: String?,
     small: Boolean,
     startDot: Boolean,
+    lineColor: Color,
 ) {
     val ltr = LocalLayoutDirection.current
     val frame = remember(shown, size, padding, ltr) {
@@ -142,7 +144,7 @@ private fun BoxScope.Picture(
     ) {
         Box(Modifier.fillMaxSize().keptAsPicture(unless = if (small) LocalPageMoving.current else Never)) {
             if (picture != null) MapPicture(picture)
-            RouteLines(frame, route, others, rivals, lineWidth, drawn)
+            RouteLines(frame, route, others, rivals, lineWidth, lineColor, drawn)
             if (startDot) RouteMarks(frame, route, marks, lineWidth, Modifier.graphicsLayer { alpha = ((drawn() - 0.75f) / 0.25f).coerceIn(0f, 1f) })
         }
         if (cursor != null) Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
@@ -219,7 +221,7 @@ private fun RouteGeometry.measured(frame: MapFrame, density: Density): List<Path
 }
 
 @Composable
-private fun RouteLines(frame: MapFrame, route: RouteGeometry?, others: List<RouteGeometry>, rivals: RouteGeometry?, width: Dp, drawn: () -> Float) {
+private fun RouteLines(frame: MapFrame, route: RouteGeometry?, others: List<RouteGeometry>, rivals: RouteGeometry?, width: Dp, color: Color, drawn: () -> Float) {
     // Measured only while the route is still being drawn: true until it is whole, then false for good.
     val drawing by remember(drawn) { derivedStateOf { drawn() < 1f } }
     Box(
@@ -251,7 +253,7 @@ private fun RouteLines(frame: MapFrame, route: RouteGeometry?, others: List<Rout
                         part
                     }
                     drawPath(shown, MapColors.Block, style = casing)
-                    drawPath(shown, FitColors.Accent, style = stroke)
+                    drawPath(shown, color, style = stroke)
                 }
             }
         },

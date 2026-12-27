@@ -373,6 +373,17 @@ object FitIcons {
         }
     }
 
+    /** A new best: a cup with two handles. */
+    val Trophy: ImageVector by lazy {
+        line("Trophy") {
+            moveTo(7f, 4f); horizontalLineTo(17f); verticalLineTo(9.5f); curveTo(17f, 12.6f, 14.8f, 14.5f, 12f, 14.5f); curveTo(9.2f, 14.5f, 7f, 12.6f, 7f, 9.5f); close()
+            moveTo(7f, 5.8f); horizontalLineTo(3.8f); curveTo(3.8f, 9f, 5f, 10.8f, 7.4f, 11.2f)
+            moveTo(17f, 5.8f); horizontalLineTo(20.2f); curveTo(20.2f, 9f, 19f, 10.8f, 16.6f, 11.2f)
+            moveTo(12f, 14.5f); verticalLineTo(19.5f)
+            moveTo(8f, 20f); horizontalLineTo(16f)
+        }
+    }
+
     /** Something extra: a large star with a small one. */
     val Sparkle: ImageVector by lazy {
         line("Sparkle") {

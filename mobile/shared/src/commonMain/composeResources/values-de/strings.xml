@@ -1379,14 +1379,9 @@
     <string name="crew_done">Geschafft. %1$s diese Woche</string>
     <string name="crew_note">In einer Crew seht ihr voneinander Namen und Distanz.</string>
     <string name="friends_cheer">Gefällt mir</string>
-    <string name="friends_cheered">Gefällt %1$s</string>
+    <string name="run_new_best">Neue Bestzeit: %1$s</string>
     <string name="friends_share_race">Freunde können gegen meine Läufe antreten</string>
     <string name="friends_share_race_text">Sie sehen den Weg, aber nicht nahe Start und Ziel</string>
-    <string name="friends_cheered_two">Gefällt %1$s und %2$s</string>
-    <plurals name="friends_cheered_more">
-        <item quantity="one">Gefällt %1$s und %2$d weiteren Person</item>
-        <item quantity="other">Gefällt %1$s und %2$d weiteren</item>
-    </plurals>
     <plurals name="friends_likes">
         <item quantity="one">%1$d Like</item>
         <item quantity="other">%1$d Likes</item>
@@ -1623,7 +1618,6 @@
         <item quantity="other">%1$d Personen möchten dir folgen</item>
     </plurals>
     <string name="tab_feed">Feed</string>
-    <string name="home_latest">Letzte Aktivität</string>
     <string name="home_your_plan">Dein Plan</string>
     <string name="home_open_plan">Plan öffnen</string>
     <string name="home_your_town">Deine Stadt</string>

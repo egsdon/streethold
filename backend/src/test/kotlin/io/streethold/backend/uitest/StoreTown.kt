@@ -118,6 +118,8 @@ class StoreTown(context: ApplicationContext, private val clock: TravelClock) {
         streets.share(me, true)
         // What they say to each other under their last runs.
         val (mila, jonas, ines) = others.map { it.first }
+        // Only a friend's run can be liked or commented on.
+        listOf(jonas, ines).forEach { friends.join(mila, it, Instant.now().minus(Duration.ofDays(40)).toKotlinInstant()) }
         listOf(mila, jonas, ines).forEach { shown.cheer(it, latest.getValue(me), true) }
         shown.say(mila, latest.getValue(me), "Strong finish!")
         listOf(me, jonas).forEach { shown.cheer(it, latest.getValue(mila), true) }

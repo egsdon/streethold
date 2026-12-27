@@ -1588,14 +1588,9 @@
     <string name="crew_done">Done. %1$s this week</string>
     <string name="crew_note">A crew sees each other's name and distance.</string>
     <string name="friends_cheer">Like</string>
-    <string name="friends_cheered">%1$s liked it</string>
+    <string name="run_new_best">New best: %1$s</string>
     <string name="friends_share_race">Friends can race my runs</string>
     <string name="friends_share_race_text">They see the way, but not near where it starts or ends</string>
-    <string name="friends_cheered_two">%1$s and %2$s liked it</string>
-    <plurals name="friends_cheered_more">
-        <item quantity="one">%1$s and %2$d other liked it</item>
-        <item quantity="other">%1$s and %2$d others liked it</item>
-    </plurals>
     <plurals name="friends_likes">
         <item quantity="one">%1$d like</item>
         <item quantity="other">%1$d likes</item>
@@ -1854,7 +1849,6 @@
 
     <!-- Who asks to follow you: %1$s a name, %2$d how many more -->
     <string name="tab_feed">Feed</string>
-    <string name="home_latest">Latest activity</string>
     <string name="home_your_plan">Your plan</string>
     <string name="home_open_plan">Open your plan</string>
     <string name="home_your_town">Your town</string>

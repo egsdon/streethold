@@ -1,5 +1,6 @@
 package io.streethold.shared.activities
 
+import io.streethold.contracts.api.activity.EffortType
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -161,6 +162,7 @@ fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: B
     }
     val items = remember(weeks) { weeks.flatMap { it.second } }
     val won = remember(s.taken) { s.taken.filter { it.runId != null }.associate { it.runId!! to it.areas } }
+    val bests = remember(f.friends?.bests) { f.friends?.bests.orEmpty().associate { it.id to it.bests } }
     val social = remember(f.friends?.cheers) { f.friends?.cheers.orEmpty().associateBy { it.id } }
     LaunchedEffect(f.raceReady) {
         if (f.raceReady) {
@@ -206,8 +208,8 @@ fun ActivitiesScreen(/** Null on the Feed tab. */ onBack: (() -> Unit)?, mine: B
                 itemsIndexed(items, key = { _, it -> it.id }, contentType = { _, it -> if (it.own != null) "card" else if (it.taken != null) "taken" else "friend" }) { i, item ->
                     // Some before the end, so the older ones are there by the time it is reached.
                     if (s.more && i == items.size - EARLY) LaunchedEffect(s.activities.size) { vm.more() }
-                    PagePart(Modifier.padding(bottom = 14.dp)) {
-                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], talk, onMenu = { menu = a }, won = won[a.id].orEmpty()) { onOpen(a.id) } }
+                    PagePart(Modifier.padding(bottom = FEED_GAP)) {
+                        item.own?.let { a -> ActivityCard(a, me?.displayName.orEmpty(), photo.photo, s.units, ActivityFormat.feedTime(a.startAt, a.utcOffsetS, zone, now), s.trophies[a.id], chosen, social[a.id], talk, onMenu = { menu = a }, won = won[a.id].orEmpty(), bests = bests[a.id].orEmpty()) { onOpen(a.id) } }
                         item.taken?.let { TakenCard(it, s.held, now.toLocalDateTime(zone).date, onOpenArea) }
                         item.theirs?.let { r ->
                             FriendRunCard(
@@ -304,7 +306,7 @@ internal fun FeedWho(name: String, photo: ImageBitmap?, over: UiText, onWho: (()
 
 /** One of your activities in the feed: you and when, its name, your note, its numbers, and what it looked like. */
 @Composable
-internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, talk: Talk? = null, onMenu: (() -> Unit)? = null, won: List<WonAreaDto> = emptyList(), onClick: () -> Unit) {
+internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, units: UnitSystem, over: UiText, trophy: Trophy? = null, chosen: Chosen? = null, friends: CheeredRunDto? = null, talk: Talk? = null, onMenu: (() -> Unit)? = null, won: List<WonAreaDto> = emptyList(), bests: List<EffortType> = emptyList(), onClick: () -> Unit) {
     val marked = chosen?.let { it.id == a.id }
     FitCard(Modifier.fillMaxWidth().testTag(TestTags.ACTIVITY_CARD).marked(marked), onClick = onClick, padding = PaddingValues(0.dp), color = if (marked == true) FitColors.Raised else FitColors.Top) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
@@ -317,6 +319,7 @@ internal fun ActivityCard(a: ActivitySummary, me: String, photo: ImageBitmap?, u
                 Text(a.name.ifBlank { ActivityFormat.sportLabel(a.sport).resolve() }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (points > 0) Text(pluralStringResource(Res.plurals.run_points, points, points), Modifier.testTag(TestTags.RUN_POINTS), style = MaterialTheme.typography.titleMedium, color = FitColors.Accent)
             }
+            RunBests(bests, units, Modifier.padding(top = 6.dp))
             if (won.isNotEmpty()) Text(if (won.size == 1) stringResource(Res.string.won_area, won.single().name ?: stringResource(Res.string.area_none)) else pluralStringResource(Res.plurals.won_areas, won.size, won.size), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Accent)
             a.note?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             val size = ActivityFormat.size(a, units)?.let { StatValue(it.resolve(), stringResource(if ((a.distanceM ?: 0.0) > 0) Res.string.detail_distance else Res.string.detail_time)) }
@@ -344,6 +347,9 @@ private fun TakenCard(t: TerritoryNewsDto, held: Set<String>, today: LocalDate, 
         else FitPrimaryButton(stringResource(Res.string.taken_win), { onOpenArea(left.first().id) }, Modifier.fillMaxWidth().padding(top = 14.dp).testTag(TestTags.AREA_BACK))
     }
 }
+
+/** Between two runs, so that each stands for itself. */
+internal val FEED_GAP = 30.dp
 
 /** How many cards before the end the older ones are asked for. */
 private const val EARLY = 12

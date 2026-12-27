@@ -1404,14 +1404,9 @@
     <string name="crew_done">U krye. %1$s këtë javë</string>
     <string name="crew_note">Në ekip shihni emrin dhe distancën e njëri-tjetrit.</string>
     <string name="friends_cheer">Pëlqe</string>
-    <string name="friends_cheered">%1$s e pëlqeu</string>
+    <string name="run_new_best">Rekord i ri: %1$s</string>
     <string name="friends_share_race">Shokët mund të garojnë me vrapimet e mia</string>
     <string name="friends_share_race_text">Shohin rrugën, por jo afër nisjes a fundit</string>
-    <string name="friends_cheered_two">%1$s dhe %2$s e pëlqyen</string>
-    <plurals name="friends_cheered_more">
-        <item quantity="one">%1$s dhe %2$d tjetër e pëlqyen</item>
-        <item quantity="other">%1$s dhe %2$d të tjerë e pëlqyen</item>
-    </plurals>
     <plurals name="friends_likes">
         <item quantity="one">%1$d pëlqim</item>
         <item quantity="other">%1$d pëlqime</item>
@@ -1649,7 +1644,6 @@
         <item quantity="other">%1$d persona duan të të ndjekin</item>
     </plurals>
     <string name="tab_feed">Lajme</string>
-    <string name="home_latest">Aktiviteti i fundit</string>
     <string name="home_your_plan">Plani yt</string>
     <string name="home_open_plan">Hap planin</string>
     <string name="home_your_town">Qyteti yt</string>

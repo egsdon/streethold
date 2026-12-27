@@ -1,4 +1,3 @@
-import XCTest
 
 /// Not a test: takes the screens for the App Store's pictures, of the made-up runners of StoreTown.kt (the UI test
 /// server with STORE=1). The workflow "Store pictures" runs it; everywhere else it is skipped.
@@ -43,7 +42,7 @@ final class StorePictures: XCTestCase {
         wait("calendar-week", 60)
         picture("1-plan")
         tap("tab-Home")
-        wait("activity-card", 30)
+        wait("home-plan", 30)
         picture("3-home", after: 8)
         reveal("home-town")
         tap("home-town")

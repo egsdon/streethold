@@ -9961,7 +9961,8 @@
           "id",
           "startAt",
           "names",
-          "comments"
+          "comments",
+          "likers"
         ],
         "properties": {
           "id": {
@@ -9995,6 +9996,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RunCommentDto"
+            }
+          },
+          "likers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LikerDto"
             }
           }
         }
@@ -10724,7 +10731,9 @@
           "cheered",
           "comments",
           "canRace",
-          "by"
+          "by",
+          "bests",
+          "likers"
         ],
         "properties": {
           "id": {
@@ -10788,6 +10797,18 @@
               "string",
               "null"
             ]
+          },
+          "bests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffortType"
+            }
+          },
+          "likers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LikerDto"
+            }
           }
         }
       },
@@ -10803,7 +10824,8 @@
           "crews",
           "battles",
           "opponents",
-          "live"
+          "live",
+          "bests"
         ],
         "properties": {
           "runners": {
@@ -10886,6 +10908,12 @@
                 "type": "null"
               }
             ]
+          },
+          "bests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunBestsDto"
+            }
           }
         }
       },
@@ -11778,6 +11806,31 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "LikerDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "you"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "you": {
+            "type": "boolean"
           }
         }
       },
@@ -14036,6 +14089,24 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "RunBestsDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "bests"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "bests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffortType"
+            }
           }
         }
       },

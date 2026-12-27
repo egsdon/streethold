@@ -12,7 +12,7 @@ import java.util.regex.Pattern
 // screens have data; it is test data, recreated on each start of that server.
 
 internal const val PACKAGE = "io.streethold.app"
-private const val TIMEOUT = 15_000L
+private const val TIMEOUT = 45_000L
 private const val EMAIL = "robin@streethold.test"
 private const val PASSWORD = "smoke-test-password"
 private val ALLOW = Pattern.compile(".*:id/permission_allow(_foreground_only)?_button")

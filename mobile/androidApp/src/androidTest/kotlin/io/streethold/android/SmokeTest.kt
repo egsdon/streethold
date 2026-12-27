@@ -79,12 +79,10 @@ class SmokeTest {
         scrollTo(TestTags.ALLOW_GO)
         compose.onNodeWithTag(TestTags.ALLOW_GO).performClick()
 
-        // The app opens on Home: your own run, with what a friend wrote under it.
-        await(hasTestTag(TestTags.ACTIVITY_CARD), "the seeded run on Home")
-        audit.check("Home")
-        comments()
-        // The plan: there is none, so the way to make one.
+        // The app opens on Home. Nothing was run today and there is no plan: the way to make one.
         waitUntilListHolds(TestTags.HOME_PLAN, "the way to a plan on Home")
+        compose.waitForIdle()
+        audit.check("Home")
 
         // What others did, behind the bell.
         compose.onNodeWithTag(TestTags.NOTICES).performClick()
@@ -123,6 +121,8 @@ class SmokeTest {
         compose.onNodeWithTag(TestTags.tab("Feed")).performClick()
         await(hasTestTag(TestTags.ACTIVITY_CARD), "your run on Feed")
         audit.check("Feed")
+        // Your own run, with what a friend wrote under it.
+        comments()
         compose.onNodeWithTag(TestTags.OPEN_PEOPLE).performClick()
         waitUntilListHolds(TestTags.OPEN_BOARD, "your friends' page")
         compose.onNodeWithTag(TestTags.BACK).performClick()

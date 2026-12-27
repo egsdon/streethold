@@ -396,7 +396,7 @@ internal fun mainStats(a: ActivitySummary, units: UnitSystem): List<StatValue> =
     // A strength session's size is its time already.
     if ((a.distanceM ?: 0.0) > 0) {
         ActivityFormat.duration(a.movingS ?: a.elapsedS)?.let { add(StatValue(it, stringResource(Res.string.detail_time))) }
-        ActivityFormat.paceOrSpeedNumber(a.sport, a.avgSpeedMps, units)?.let { add(StatValue(it.resolve(), ActivityFormat.paceOrSpeedUnit(a.sport, units).resolve(), color = ChartMetric.PACE.tone.text)) }
+        ActivityFormat.paceOrSpeedNumber(a.sport, a.avgSpeedMps, units)?.let { add(StatValue(it.resolve(), ActivityFormat.paceOrSpeedUnit(a.sport, units).resolve(), color = PaceColor.of(a.sport, a.avgSpeedMps) ?: ChartMetric.PACE.tone.text)) }
     }
     a.avgHr?.let { add(StatValue("$it", stringResource(Res.string.detail_average_bpm), color = ChartMetric.HEART_RATE.tone.text)) }
 }

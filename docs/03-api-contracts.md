@@ -98,7 +98,7 @@ Names, comments and crew names with a word from `rude-words.txt` are refused.
 | PUT | `/friends/sharing` | `{sharing, racing}`: let followers see your runs of the last 28 days, and friends race them. Racing is off at first; the route goes out only for a race |
 | GET | `/friends/season` | The season that ended last: you and your friends by the most points each had on a day of it |
 | GET | `/friends/awards` | What you won among your friends in seasons that are over |
-| PUT | `/friends/runs/{id}/cheer` | `{on}`: cheer a friend's run, or take it back |
+| PUT | `/friends/runs/{id}/cheer` | `{on}`: cheer a friend's run, or take it back. A run in `/friends` has up to three who like it (`likers`) and the distances it was a new best over (`bests`); those of your own runs are in `bests` beside them |
 | POST | `/friends/runs/{id}/comments` | `{text, to?}`: up to 140 characters under a friend's run or your own; `to` is the comment it answers, and all answers stand one level under the first. `PUT /friends/comments/{id}/cheer` with `{on}` likes a comment. `GET` on either `cheer` path tells who likes it: everyone to whose it is, to others those they follow. `PUT /friends/comments/{id}` changes your own. `DELETE /friends/comments/{id}` takes away your own, or any under your run |
 | GET | `/friends/runs/{id}/ghost` | A friend's run to race: the way with both ends cut off, and the seconds at each of its points without the pauses |
 | GET | `/activities/{id}/replays` | Your run beside those of friends you may race, from the last 28 days: the longest stretch of at least 1 km you both ran in one direction, each with its line and seconds, one per friend. Theirs is cut at both ends as for a race |

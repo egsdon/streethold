@@ -23,9 +23,11 @@ import io.streethold.contracts.api.friends.CrewDto
 import io.streethold.contracts.api.friends.CrewMemberDto
 import io.streethold.contracts.api.friends.FriendRunDto
 import io.streethold.contracts.api.friends.GhostDto
+import io.streethold.contracts.api.friends.LikerDto
 import io.streethold.contracts.api.friends.ReplayDto
 import io.streethold.contracts.api.friends.ReplaysDto
 import io.streethold.contracts.api.friends.RivalDto
+import io.streethold.contracts.api.friends.RunBestsDto
 import io.streethold.contracts.api.friends.RunCommentDto
 import io.streethold.contracts.api.friends.TrackDto
 import io.streethold.contracts.rank.PointRun
@@ -124,8 +126,28 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
 
     private fun seen(userId: UUID, runner: UUID?): List<FriendRunDto> = read(userId, runner).let { runs ->
         val said = comments(userId, runs.map { it.id })
-        runs.map { it.copy(comments = said[it.id].orEmpty()) }
+        val bests = activities.bests(runs.map { UUID.fromString(it.id) }).mapKeys { "${it.key}" }
+        val likers = likers(userId, runs.filter { it.cheers > 0 }.map { it.id })
+        runs.map { it.copy(comments = said[it.id].orEmpty(), bests = bests[it.id].orEmpty(), likers = likers[it.id].orEmpty()) }
     }
+
+    /** One's own runs that were a record when they were run. */
+    fun bests(userId: UUID): List<RunBestsDto> = activities.bestsOf(userId).map { (id, types) -> RunBestsDto("$id", types) }
+
+    /** Some of those who like each of these runs: all may be shown under one's own, and under others' oneself, the runner and those one follows, as in [People.likers]. */
+    private fun likers(userId: UUID, runs: List<String>): Map<String, List<LikerDto>> = if (runs.isEmpty()) emptyMap() else jdbc.sql(
+        """
+        select * from (
+            select c.activity_id, p.user_id, p.display_name, ${ProfilePhotos.SHOWN},
+                   row_number() over (partition by c.activity_id order by p.user_id = :u desc, c.at desc, p.user_id) as place
+            from cheer c join activity a on a.id = c.activity_id join user_profile p on p.user_id = c.user_id
+            where c.activity_id in (:runs) and (a.user_id = :u or p.user_id in (:u, a.user_id) or exists (select 1 from follow f where f.user_id = :u and f.followed_id = p.user_id and f.accepted))
+              and not exists (select 1 from user_block b where (b.user_id = :u and b.blocked_id = p.user_id) or (b.user_id = p.user_id and b.blocked_id = :u))
+        ) l where l.place <= ${LikerDto.SHOWN} order by l.activity_id, l.place
+        """,
+    ).param("runs", runs.map(UUID::fromString)).param("u", userId).query { rs, _ ->
+        rs.uuid("activity_id").toString() to LikerDto(rs.uuid("user_id").toString(), rs.getString("display_name"), rs.getString("photo_key")?.let(ProfilePhotos::tag), you = rs.uuid("user_id") == userId)
+    }.list().groupBy({ it.first }, { it.second })
 
     private fun read(userId: UUID, runner: UUID?): List<FriendRunDto> = jdbc.sql(
         """
@@ -181,7 +203,8 @@ class FriendRuns(private val jdbc: JdbcClient, private val activities: ActivityR
         }.list()
         val names = cheers(userId)
         val said = comments(userId, runs.map { it.id })
-        return runs.map { it.copy(names = names[it.id].orEmpty(), comments = said[it.id].orEmpty()) }.filter { it.names.isNotEmpty() || it.comments.isNotEmpty() }
+        val likers = likers(userId, names.keys.toList())
+        return runs.map { it.copy(names = names[it.id].orEmpty(), comments = said[it.id].orEmpty(), likers = likers[it.id].orEmpty()) }.filter { it.names.isNotEmpty() || it.comments.isNotEmpty() }
     }
 
     private fun cheers(userId: UUID): Map<String, List<String>> = jdbc.sql(

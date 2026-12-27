@@ -366,6 +366,24 @@ class ActivityRepository(private val jdbc: JdbcClient) {
                 )
             }.list().sortedBy { it.type.ordinal }
 
+    /** Which of [runs] beat the runner's best over a distance when they were run, and over which, the longest first. */
+    fun bests(runs: List<UUID>): Map<UUID, List<EffortType>> = if (runs.isEmpty()) emptyMap() else beaten("e.activity_id in (:runs)", mapOf("runs" to runs))
+
+    /** The same of all runs of [userId]. */
+    fun bestsOf(userId: UUID): Map<UUID, List<EffortType>> = beaten("e.user_id = :u", mapOf("u" to userId))
+
+    /** Only what was there to beat counts: the first run over a distance is no record. */
+    private fun beaten(whose: String, params: Map<String, Any>): Map<UUID, List<EffortType>> =
+        jdbc.sql(
+            """
+            select e.activity_id, e.effort_type from activity_best_effort e join activity a on a.id = e.activity_id
+            where $whose and a.deleted_at is null and ${measuredOutdoors("a")}
+              and exists (${earlier("")}) and not exists (${earlier("and o.elapsed_s <= e.elapsed_s")})
+            order by a.start_at desc
+            """,
+        ).params(params).query { rs, _ -> rs.uuid("activity_id") to EffortType.valueOf(rs.getString("effort_type")) }.list()
+            .groupBy({ it.first }, { it.second }).mapValues { (_, types) -> types.sortedByDescending { it.distanceM } }
+
     fun streamMetrics(activityId: UUID): List<StreamMetric> =
         jdbc.sql("select metric from activity_stream where activity_id = :a")
             .param("a", activityId)
@@ -591,6 +609,11 @@ class ActivityRepository(private val jdbc: JdbcClient) {
 
     companion object {
         const val TRAINING_LOAD_METHOD = "edwards-trimp"
+
+        /** The efforts of earlier runs over the same distance as e, of the run a. */
+        private fun earlier(how: String) =
+            "select 1 from activity_best_effort o join activity oa on oa.id = o.activity_id where o.user_id = e.user_id and o.effort_type = e.effort_type $how " +
+                "and oa.start_at < a.start_at and oa.deleted_at is null and ${measuredOutdoors("oa")}"
 
         /**
          * Whether the activity row [alias] has a distance to hold a record or say how fit you are: measured by GPS,

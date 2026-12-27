@@ -2,6 +2,7 @@ package io.streethold.backend.friends
 
 import io.streethold.contracts.api.activity.ActivityChangeRequest
 import io.streethold.contracts.api.activity.ActivitySummaryDto
+import io.streethold.contracts.api.activity.EffortType
 import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.fit.FitWriter
 import io.streethold.contracts.fit.Track
@@ -143,6 +144,40 @@ class FriendsTogetherApiTest : IntegrationTest() {
         perform(put(ApiPaths.FRIENDS_SHARING, RunSharingRequest(false), ana.accessToken))
         assertTrue(friends(me).runs.isEmpty())
         cheer(me, seen.id, true).problem(404)
+    }
+
+    @Test
+    fun `a run faster than any before shows its records to friends, and who likes it comes with it`() {
+        val me = register(displayName = "Me")
+        val ana = register(displayName = "Ana")
+        val ben = register(displayName = "Ben")
+        befriend(me, ana)
+        befriend(ana, ben)
+        val now = Clock.System.now()
+        fun ran(at: Instant, meters: Double, mps: Double) =
+            importFit(ana.accessToken, FitFixtures.activity(FitFixtures.Spec(start = at.toJavaInstant(), distanceM = meters, speedMps = mps)))
+        ran(now - 5.days, 6_000.0, 3.0)
+        ran(now - 3.days, 3_000.0, 3.5)
+        ran(now - 2.days, 6_000.0, 3.2)
+        ran(now - 1.days, 6_000.0, 3.1)
+
+        val runs = friends(me).runs.sortedBy { it.startAt }
+        assertEquals(4, runs.size)
+        assertTrue(runs[0].bests.isEmpty(), "nothing was there to beat")
+        assertEquals(listOf(EffortType.MILE_1, EffortType.KM_1), runs[1].bests)
+        assertEquals(listOf(EffortType.KM_5), runs[2].bests, "slower over a kilometre than the short one")
+        assertTrue(runs[3].bests.isEmpty())
+        val own = friends(ana)
+        assertEquals(mapOf(runs[1].id to runs[1].bests, runs[2].id to runs[2].bests), own.bests.associate { it.id to it.bests })
+        assertTrue(friends(me).bests.isEmpty(), "only one's own")
+
+        val run = runs[2].id
+        cheer(ben, run, true)
+        cheer(me, run, true)
+        val seen = friends(me).runs.single { it.id == run }
+        assertEquals(2, seen.cheers)
+        assertEquals(listOf("Me" to true), seen.likers.map { it.name to it.you }, "Ben is a stranger to me")
+        assertEquals(setOf("Me", "Ben"), friends(ana).cheers.single().likers.map { it.name }.toSet())
     }
 
     @Test

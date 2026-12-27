@@ -192,7 +192,7 @@ class FriendsService(
             invites.opensAccounts(userId),
             rivals.of(userId), runs.shares(userId), runs.of(userId), cheers = runs.cheered(userId), crew = crew, crews = if (crew == null) crews.open(userId) else emptyList(),
             racing = runs.racing(userId), battles = battles.of(userId), opponents = battles.opponents(userId),
-            live = live.of(userId), relay = relays.of(userId),
+            live = live.of(userId), relay = relays.of(userId), bests = runs.bests(userId),
         )
     }
 

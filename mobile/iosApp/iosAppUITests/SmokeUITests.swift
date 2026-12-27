@@ -63,8 +63,8 @@ final class SmokeUITests: XCTestCase {
         tap(allow)
         for title in ["Allow While Using App", "Allow"] { answer(title, within: 20) }
 
-        // The app opens on Home, with the seeded run.
-        waitFor(tagged("activity-card"), "the seeded run on Home", timeout: firstSignInTimeout, audit: true)
+        // The app opens on Home. There is no plan: the way to make one.
+        waitFor(tagged("home-plan"), "the way to a plan on Home", timeout: firstSignInTimeout, audit: true)
 
         // The town, from its card on Home: the seeded run was two days ago, so today's card offers a plan.
         reveal(tagged("home-town"), "the town on Home")

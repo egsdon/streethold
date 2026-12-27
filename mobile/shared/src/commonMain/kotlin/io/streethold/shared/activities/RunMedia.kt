@@ -1,5 +1,6 @@
 package io.streethold.shared.activities
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ private val CardHills = SkyHills.plain(0.36f)
 internal fun RunMedia(a: ActivitySummary, modifier: Modifier = Modifier) {
     val route = rememberRoute(a.polyline)
     val photos = a.photos
+    val line = PaceColor.of(a.sport, a.avgSpeedMps) ?: FitColors.Accent
     val pages = photos.size + if (route != null) 1 else 0
     Box(modifier) {
         when {
@@ -47,12 +49,12 @@ internal fun RunMedia(a: ActivitySummary, modifier: Modifier = Modifier) {
                 val time = remember(a.id, a.startAt) { sky.timeOf(a) }
                 SkyScene(CardHills, Modifier.fillMaxSize(), time, SkyWeather.CLEAR, living = false)
             }
-            pages == 1 && route != null -> RunMap(route)
+            pages == 1 && route != null -> RunMap(route, color = line)
             pages == 1 -> RunPhoto(a.id, photos.first(), Modifier.fillMaxSize())
             else -> {
                 val pager = rememberPagerState { pages }
                 HorizontalPager(pager, Modifier.fillMaxSize(), key = { photos.getOrNull(it) ?: "map" }) { page ->
-                    photos.getOrNull(page)?.let { RunPhoto(a.id, it, Modifier.fillMaxSize()) } ?: route?.let { RunMap(it) }
+                    photos.getOrNull(page)?.let { RunPhoto(a.id, it, Modifier.fillMaxSize()) } ?: route?.let { RunMap(it, color = line) }
                 }
                 Dots(pager, pages)
             }
@@ -60,10 +62,10 @@ internal fun RunMedia(a: ActivitySummary, modifier: Modifier = Modifier) {
     }
 }
 
-/** Where a run went, across a card. [whole]: with the place it started; not where the ends are cut off. */
+/** Where a run went, across a card, in the [color] of its pace. [whole]: with the place it started; not where the ends are cut off. */
 @Composable
-internal fun RunMap(route: RouteGeometry, modifier: Modifier = Modifier.fillMaxSize(), whole: Boolean = true) = RoutePicture(
-    route, modifier, startDot = whole, padding = PaddingValues(start = 28.dp, top = 28.dp, end = 28.dp, bottom = 36.dp), lineWidth = 4.dp, creditBottom = 8.dp,
+internal fun RunMap(route: RouteGeometry, modifier: Modifier = Modifier.fillMaxSize(), whole: Boolean = true, color: Color = FitColors.Accent) = RoutePicture(
+    route, modifier, startDot = whole, padding = PaddingValues(start = 28.dp, top = 28.dp, end = 28.dp, bottom = 36.dp), lineWidth = 4.dp, creditBottom = 8.dp, lineColor = color,
 )
 
 @Composable

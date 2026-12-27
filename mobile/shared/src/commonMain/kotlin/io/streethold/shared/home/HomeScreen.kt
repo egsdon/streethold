@@ -1,5 +1,7 @@
 package io.streethold.shared.home
 
+import kotlinx.datetime.toLocalDateTime
+import io.streethold.shared.resources.date_today
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -33,11 +35,8 @@ import io.streethold.designsystem.RowsCard
 import io.streethold.designsystem.SectionTitle
 import io.streethold.designsystem.part
 import io.streethold.domain.PlannedWorkout
-import io.streethold.domain.ProfileRepository
 import io.streethold.domain.ServerClock
 import io.streethold.shared.activities.ActivitiesViewModel
-import io.streethold.shared.activities.ActivityCard
-import io.streethold.shared.activities.ActivityFormat
 import io.streethold.shared.calendar.TodayCard
 import io.streethold.shared.calendar.TrainingFormat
 import io.streethold.shared.calendar.WorkoutState
@@ -45,16 +44,13 @@ import io.streethold.shared.calendar.isStrength
 import io.streethold.shared.calendar.toDoFirst
 import io.streethold.shared.friends.FriendsViewModel
 import io.streethold.shared.friends.NoticesBell
-import io.streethold.shared.friends.Talk
 import io.streethold.shared.plus.PlusBook
-import io.streethold.shared.profile.PhotoViewModel
 import io.streethold.shared.progress.RecoveryFormat
 import io.streethold.shared.resolve
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.activities_empty_text
 import io.streethold.shared.resources.activities_empty_title
 import io.streethold.shared.resources.home_first_run
-import io.streethold.shared.resources.home_latest
 import io.streethold.shared.resources.home_make_plan
 import io.streethold.shared.resources.home_open_plan
 import io.streethold.shared.resources.home_week_runs
@@ -101,7 +97,7 @@ internal sealed interface HomePlan {
     }
 }
 
-/** What the app opens on: the weather, today's workout, your latest activity, and with Plus your town. */
+/** What the app opens on: the weather, what you did today, your plan, and with Plus your town. */
 @Composable
 fun HomeScreen(
     onOpenActivity: (String) -> Unit,
@@ -109,8 +105,6 @@ fun HomeScreen(
     onOpenPlan: () -> Unit,
     onNewPlan: () -> Unit,
     onOpenTown: () -> Unit,
-    onOpenPerson: (String) -> Unit,
-    onOpenMe: () -> Unit,
     onRecord: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotices: () -> Unit,
@@ -121,8 +115,6 @@ fun HomeScreen(
     val a by runs.state.collectAsStateWithLifecycle()
     val friends = koinViewModel<FriendsViewModel>()
     val f by friends.state.collectAsStateWithLifecycle()
-    val me by koinInject<ProfileRepository>().let { repo -> remember(repo) { repo.observe() } }.collectAsStateWithLifecycle(null)
-    val photo by koinViewModel<PhotoViewModel>().state.collectAsStateWithLifecycle()
     val locked by koinInject<PlusBook>().locked.collectAsStateWithLifecycle()
     fun refresh() {
         days.refresh()
@@ -134,12 +126,14 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     val words = firstWords(s, onOpenSettings)
-    val latest = a.activities.firstOrNull { !it.hidden }
     val plan = remember(s) { HomePlan.of(s) }
     // The best hour is on the sky already.
     val night = s.recovery?.let { RecoveryFormat.hint(it, s.today) }?.resolve()
     val outside = outsideNow(s)
     val zone = remember(a.timezone) { a.timezone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault() }
+    val now = ServerClock.now()
+    val today = remember(a.activities, zone, now.toLocalDateTime(zone).date) { a.activities.ofToday(zone, now) }
+    val bests = remember(f.friends?.bests) { f.friends?.bests.orEmpty().associate { it.id to it.bests } }
 
     FitPage(
         sky = true, top = { SkyTop(room = 104.dp) { outside?.let { (now, best) -> Column(Modifier.testTag(TestTags.HOME_WEATHER)) { SkyWords(now, best) } } } },
@@ -151,28 +145,18 @@ fun HomeScreen(
     ) {
         messagePart(a.message, a.messageIsError, runs::dismissMessage)
         words()
-        val latestPart = {
-            if (latest == null) part(key = "empty") {
-                EmptyState(
-                    FitIcons.Activity, stringResource(Res.string.activities_empty_title), stringResource(Res.string.activities_empty_text),
-                    action = { FitPrimaryButton(stringResource(Res.string.home_first_run), onRecord) },
-                )
-            } else {
-                part(key = "latest-title", top = if (plan == HomePlan.Unknown) 0.dp else 26.dp) { SectionTitle(stringResource(Res.string.home_latest)) }
-                part(key = "latest-run") {
-                    ActivityCard(
-                        latest, me?.displayName.orEmpty(), photo.photo, a.units, ActivityFormat.feedTime(latest.startAt, latest.utcOffsetS, zone, ServerClock.now()), a.trophies[latest.id],
-                        friends = f.friends?.cheers?.firstOrNull { it.id == latest.id }, talk = Talk(f, friends, onOpenPerson, onOpenMe),
-                        won = a.taken.firstOrNull { it.runId == latest.id }?.areas.orEmpty(),
-                    ) { onOpenActivity(latest.id) }
-                }
-            }
-        }
-        // One thing to do first: a run, then a plan.
-        val first = a.loaded && latest == null
         if (!a.loaded) loadingPart()
-        if (first) latestPart()
-        if (plan != HomePlan.Unknown) part(key = "plan-title", top = if (first) 26.dp else 0.dp) { SectionTitle(stringResource(Res.string.home_your_plan)) }
+        // One thing to do first: a run, then a plan.
+        val first = a.loaded && a.activities.none { !it.hidden }
+        if (first) part(key = "empty") {
+            EmptyState(
+                FitIcons.Activity, stringResource(Res.string.activities_empty_title), stringResource(Res.string.activities_empty_text),
+                action = { FitPrimaryButton(stringResource(Res.string.home_first_run), onRecord) },
+            )
+        }
+        if (today.isNotEmpty()) part(key = "today-title") { SectionTitle(stringResource(Res.string.date_today)) }
+        today.forEachIndexed { i, run -> part(key = "run-${run.id}", like = "run", top = if (i == 0) 0.dp else CARD_GAP) { TodaysRun(run, a.units, bests[run.id].orEmpty(), { onOpenActivity(run.id) }) } }
+        if (plan != HomePlan.Unknown) part(key = "plan-title", top = if (first || today.isNotEmpty()) 26.dp else 0.dp) { SectionTitle(stringResource(Res.string.home_your_plan)) }
         when (plan) {
             HomePlan.Unknown -> Unit
             HomePlan.None -> part(key = "make-plan") {
@@ -191,7 +175,6 @@ fun HomeScreen(
                 }
             }
         }
-        if (a.loaded && !first) latestPart()
         if (!locked) part(key = "town", top = 26.dp) { TownCard(s.units, onOpenTown) }
     }
 }

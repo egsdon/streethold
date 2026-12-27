@@ -1,5 +1,6 @@
 package io.streethold.shared.friends
 
+import io.streethold.shared.activities.FEED_GAP
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -169,7 +170,7 @@ fun PersonScreen(id: String, /** The run to open with its comments; it comes fir
                 part(key = "runs", top = 26.dp) { SectionTitle(stringResource(Res.string.person_runs)) }
                 page.runs.sortedByDescending { it.id == run }.forEach { r ->
                     part(key = r.id, like = "run") {
-                        Column(Modifier.padding(bottom = 14.dp)) {
+                        Column(Modifier.padding(bottom = FEED_GAP)) {
                             FriendRunCard(
                                 r, s.units, ActivityFormat.feedTime(r.startAt, r.utcOffsetS, zone, now), Talk(f, friends, { if (it != id) onOpenPerson(it) }, onOpenMe), own = page.person.you, talking = r.id == run,
                             )

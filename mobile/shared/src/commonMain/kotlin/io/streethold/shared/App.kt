@@ -492,8 +492,6 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                     onOpenWorkout = { id -> nav.navigate(WorkoutRoute(id)) },
                     onOpenPlan = { nav.selectTab(Tab.PLAN, Tab.HOME) },
                     onNewPlan = { nav.navigate(NewPlanRoute()) },
-                    onOpenPerson = openPerson,
-                    onOpenMe = openMe,
                     onOpenTown = { plus.need { nav.navigate(TownRoute) { launchSingleTop = true } } },
                     onRecord = run,
                     onOpenSettings = openSettings,

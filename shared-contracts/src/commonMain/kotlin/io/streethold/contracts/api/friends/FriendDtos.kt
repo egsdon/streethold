@@ -1,6 +1,7 @@
 package io.streethold.contracts.api.friends
 
 import io.streethold.contracts.api.IsoInstantSerializer
+import io.streethold.contracts.api.activity.EffortType
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -34,7 +35,22 @@ data class FriendsDto(
     /** Friends out running now. */
     val live: List<LiveRunDto> = emptyList(),
     val relay: RelayDto? = null,
+    /** Your own runs that beat your best over a distance, all there are. */
+    val bests: List<RunBestsDto> = emptyList(),
 )
+
+/** The distances a run was the fastest over so far when it was run, the longest first. The first time over a distance beats nothing. */
+@Serializable
+data class RunBestsDto(val id: String, val bests: List<EffortType>)
+
+/** Someone who likes a run. [photo]: see [PersonRowDto.photo]. */
+@Serializable
+data class LikerDto(val id: String, val name: String, val photo: String? = null, val you: Boolean = false) {
+    companion object {
+        /** How many come with a run; `GET /friends/runs/{id}/cheer` has the others. */
+        const val SHOWN = 3
+    }
+}
 
 /** `GET /friends/season`: the season that ended last, by your clock. [runners] are you and your friends with points in it, the best first. */
 @Serializable
@@ -97,6 +113,10 @@ data class FriendRunDto(
     val photo: String? = null,
     /** Where it went, an encoded polyline without its ends; null when the runner keeps that, see [PrivacyDto.map]. */
     val line: String? = null,
+    /** See [RunBestsDto]. */
+    val bests: List<EffortType> = emptyList(),
+    /** Some of those who like it, as far as you may know: you first, then the latest. */
+    val likers: List<LikerDto> = emptyList(),
 )
 
 /** A few words under a run. Who wrote them, and whose run it is, can take them away. */
@@ -162,6 +182,8 @@ data class CheeredRunDto(
     /** Who cheered. */
     val names: List<String>,
     val comments: List<RunCommentDto> = emptyList(),
+    /** The latest of them. */
+    val likers: List<LikerDto> = emptyList(),
 )
 
 /** A crew's week: the goal comes from what its runners usually run, so everyone's part counts. */
