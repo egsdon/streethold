@@ -562,6 +562,7 @@
     <string name="forgot_remembered">Remembered it?</string>
     <string name="confirm_title">Check your email</string>
     <string name="confirm_line">We sent a code to %1$s.</string>
+    <string name="code_spam">Not there? Look in spam.</string>
     <string name="confirm_go">Confirm</string>
     <string name="confirm_wrong_email">Wrong email?</string>
     <string name="confirm_change">Change it</string>

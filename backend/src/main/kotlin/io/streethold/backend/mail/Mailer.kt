@@ -30,6 +30,8 @@ class Mailer(private val props: MailProperties) {
     /** Whether this server can send email at all. */
     val on: Boolean = props.host.isNotBlank()
 
+    private val address = props.from.ifBlank { props.user }
+
     private val sender by lazy {
         JavaMailSenderImpl().apply {
             host = props.host
@@ -42,6 +44,8 @@ class Mailer(private val props: MailProperties) {
             }
             javaMailProperties.putAll(
                 mapOf(
+                    // For each email's own id, which otherwise ends in this computer's name: to a spam filter that looks made up.
+                    "mail.from" to address,
                     "mail.smtp.auth" to props.user.isNotBlank().toString(),
                     "mail.smtp.starttls.enable" to props.starttls.toString(),
                     "mail.smtp.starttls.required" to props.starttls.toString(),
@@ -59,7 +63,7 @@ class Mailer(private val props: MailProperties) {
         return try {
             sender.send(
                 SimpleMailMessage().also {
-                    it.from = props.from.ifBlank { props.user }
+                    it.from = "$NAME <$address>"
                     it.setTo(to)
                     it.subject = subject
                     it.text = text
@@ -83,6 +87,8 @@ class Mailer(private val props: MailProperties) {
     }
 
     private companion object {
+        /** Beside the address in an inbox. */
+        const val NAME = "Streethold"
         const val TIMEOUT_MS = "10000"
     }
 }

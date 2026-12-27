@@ -50,6 +50,7 @@ import io.streethold.designsystem.SkyHills
 import io.streethold.designsystem.SkyLine
 import io.streethold.designsystem.TrailColor
 import io.streethold.designsystem.pageTopPadding
+import io.streethold.designsystem.SmallNote
 import io.streethold.shared.AppLinks
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.app_name
@@ -65,6 +66,7 @@ import io.streethold.shared.resources.code_again_in
 import io.streethold.shared.resources.code_label
 import io.streethold.shared.resources.confirm_change
 import io.streethold.shared.resources.confirm_go
+import io.streethold.shared.resources.code_spam
 import io.streethold.shared.resources.confirm_line
 import io.streethold.shared.resources.confirm_title
 import io.streethold.shared.resources.confirm_wrong_email
@@ -206,10 +208,13 @@ private fun ConfirmEmail(s: RegisterUiState, vm: RegisterViewModel) {
 
 /** A new code, once the server would send one. */
 @Composable
-internal fun ColumnScope.CodeAgain(seconds: Int, onSend: () -> Unit) = FitTextButton(
-    if (seconds > 0) stringResource(Res.string.code_again_in, seconds) else stringResource(Res.string.code_again),
-    onSend, Modifier.align(Alignment.CenterHorizontally), enabled = seconds == 0,
-)
+internal fun ColumnScope.CodeAgain(seconds: Int, onSend: () -> Unit) {
+    SmallNote(stringResource(Res.string.code_spam), Modifier.align(Alignment.CenterHorizontally))
+    FitTextButton(
+        if (seconds > 0) stringResource(Res.string.code_again_in, seconds) else stringResource(Res.string.code_again),
+        onSend, Modifier.align(Alignment.CenterHorizontally), enabled = seconds == 0,
+    )
+}
 
 private val AuthHills = SkyHills.plain()
 private val AuthTrail = listOf(SkyLine(TrailColor, dotted = true, below = 9.dp))

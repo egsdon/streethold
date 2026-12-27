@@ -492,6 +492,7 @@
     <string name="forgot_remembered">Wieder eingefallen?</string>
     <string name="confirm_title">Schau in deine E-Mails</string>
     <string name="confirm_line">Wir haben einen Code an %1$s geschickt.</string>
+    <string name="code_spam">Nicht da? Sieh im Spam nach.</string>
     <string name="confirm_go">Bestätigen</string>
     <string name="confirm_wrong_email">Falsche E-Mail?</string>
     <string name="confirm_change">Ändern</string>

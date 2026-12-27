@@ -502,6 +502,7 @@
     <string name="forgot_remembered">Të ra ndërmend?</string>
     <string name="confirm_title">Shiko emailin</string>
     <string name="confirm_line">Dërguam një kod te %1$s.</string>
+    <string name="code_spam">S'ka ardhur? Shiko te spam.</string>
     <string name="confirm_go">Konfirmo</string>
     <string name="confirm_wrong_email">Email i gabuar?</string>
     <string name="confirm_change">Ndryshoje</string>

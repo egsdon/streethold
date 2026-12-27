@@ -17,6 +17,7 @@ import org.springframework.test.context.DynamicPropertySource
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** A server open to everyone, which confirms emails. */
 class EmailCodesTest : IntegrationTest() {
@@ -52,6 +53,15 @@ class EmailCodesTest : IntegrationTest() {
         assertEquals(201, signUp(email, "${code.take(3)} ${code.drop(3)}").response.status)
         assertEquals(200, login(email, OLD))
         assertFalse(code in jdbc.sql("select code_hash from email_code where email = :e").param("e", email).query(String::class.java).single(), "only a hash is kept")
+    }
+
+    @Test
+    fun `an email says who it is from, and its id names no computer`() {
+        val email = uniqueEmail()
+        signUp(email).problem(403)
+        val mail = FakeSmtp.last(email)
+        assertTrue("From: Streethold <app@example.com>" in mail, mail)
+        assertTrue(Regex("(?m)^Message-ID: <[^>]+@example\\.com>").containsMatchIn(mail), mail)
     }
 
     @Test
