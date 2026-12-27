@@ -69,6 +69,11 @@ At the end it prints the address the apps are built with.
     ```bash
     infra/server/backups.sh fetch <server IP>
     ```
+  - **Or let Windows do it,** once, in PowerShell. While your computer is on, it brings them home every day, checks every 10 minutes that the server answers, and tells you when it doesn't or when the newest backup is over 2 days old. `-Remove` stops it.
+
+    ```powershell
+    powershell -ExecutionPolicy Bypass -File infra\server\watch-windows.ps1 -Install -Server <server IP> -Url https://<address>/
+    ```
 - **Restoring** from a backup, in Git Bash on your computer. It replaces what the server has now:
 
   ```bash
