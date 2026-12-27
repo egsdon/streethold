@@ -1,3 +1,4 @@
+import XCTest
 
 /// Not a test: takes the screens for the App Store's pictures, of the made-up runners of StoreTown.kt (the UI test
 /// server with STORE=1). The workflow "Store pictures" runs it; everywhere else it is skipped.
