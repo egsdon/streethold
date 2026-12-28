@@ -1720,9 +1720,13 @@
     <string name="watches_connect">Uhr verbinden</string>
     <string name="watches_line">Schlaf, Puls und Läufe kommen von selbst.</string>
     <string name="watches_works_with">Funktioniert mit</string>
-    <string name="watches_first">Erlaube zuerst der App deiner Uhr, mit %1$s zu teilen.</string>
-    <string name="watches_get">Hol dir zuerst Health Connect bei Google Play.</string>
-    <string name="watches_apple">Sonst nichts zu tun</string>
+    <string name="watches_get">Health Connect holen</string>
+    <string name="watches_get_text">Googles kostenlose App gibt die Werte deiner Uhr weiter</string>
+    <string name="watches_open_play">Google Play öffnen</string>
+    <string name="watches_share">Lass deine Uhr teilen</string>
+    <string name="watches_share_text">Schalte in %1$s in den Einstellungen %2$s ein.</string>
+    <string name="watches_get_app">%1$s holen</string>
+    <string name="watches_allow">Lass Streethold mitlesen</string>
     <string name="watches_strap">Jeder mit Bluetooth, vor einem Lauf hinzugefügt</string>
     <string name="error_offline">Du bist offline oder der Server ist nicht erreichbar. Versuch's nochmal.</string>
     <string name="error_signed_out">Du wurdest abgemeldet. Melde dich wieder an.</string>

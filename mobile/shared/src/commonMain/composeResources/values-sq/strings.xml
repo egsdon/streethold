@@ -1747,9 +1747,13 @@
     <string name="watches_connect">Lidh një orë</string>
     <string name="watches_line">Gjumi, rrahjet dhe vrapimet vijnë vetë.</string>
     <string name="watches_works_with">Punon me</string>
-    <string name="watches_first">Së pari lejo aplikacionin e orës të ndajë me %1$s.</string>
-    <string name="watches_get">Së pari merr Health Connect nga Google Play.</string>
-    <string name="watches_apple">S'duhet gjë tjetër</string>
+    <string name="watches_get">Merr Health Connect</string>
+    <string name="watches_get_text">Aplikacioni falas i Google që përcjell të dhënat e orës</string>
+    <string name="watches_open_play">Hap Google Play</string>
+    <string name="watches_share">Lejo orën të ndajë</string>
+    <string name="watches_share_text">Te %1$s, ndize %2$s te cilësimet.</string>
+    <string name="watches_get_app">Merr %1$s</string>
+    <string name="watches_allow">Lejo Streethold t'i lexojë</string>
     <string name="watches_strap">Çdo rrip me Bluetooth, shtohet para vrapimit</string>
     <string name="error_offline">Je pa lidhje ose serveri s'përgjigjet. Provo përsëri.</string>
     <string name="error_signed_out">Dole nga llogaria. Hyr përsëri.</string>

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -162,8 +163,8 @@ fun WatchSetupScreen(onBack: () -> Unit) {
 
 /** A step: its number until it is done, then a tick. */
 @Composable
-private fun Step(number: Int, done: Boolean, title: String, text: String?, content: (@Composable ColumnScope.() -> Unit)?) {
-    FitCard {
+internal fun Step(number: Int, done: Boolean, title: String, text: String?, content: (@Composable ColumnScope.() -> Unit)?, color: Color = FitColors.Top) {
+    FitCard(color = color) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(32.dp).background(if (done) FitColors.Accent else FitColors.Raised, CircleShape), Alignment.Center) {
                 if (done) Icon(FitIcons.Check, null, Modifier.size(18.dp), tint = FitColors.OnAccent) else Text("$number", style = MaterialTheme.typography.titleMedium)

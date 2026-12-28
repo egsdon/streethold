@@ -90,6 +90,10 @@ class SmokeTest {
         waitUntilListHolds(TestTags.WATCHES, "the watches")
         compose.waitForIdle()
         audit.check("the watches")
+        compose.onNodeWithTag(TestTags.watch("Polar")).performScrollTo().performClick()
+        await(hasTestTag(TestTags.WATCH_ALLOW), "the steps to connect a watch")
+        Espresso.pressBack()
+        awaitGone(hasTestTag(TestTags.WATCH_ALLOW), "the steps to close")
         compose.onNodeWithTag(TestTags.BACK).performClick()
         waitUntilListHolds(TestTags.HOME_PLAN, "Home again")
 

@@ -1965,9 +1965,13 @@
     <string name="watches_connect">Connect a watch</string>
     <string name="watches_line">Sleep, heart rate and runs come in by themselves.</string>
     <string name="watches_works_with">Works with</string>
-    <string name="watches_first">First let your watch's app share with %1$s.</string>
-    <string name="watches_get">Get Health Connect from Google Play first.</string>
-    <string name="watches_apple">Nothing else to do</string>
+    <string name="watches_get">Get Health Connect</string>
+    <string name="watches_get_text">Google's free app that passes on your watch's numbers</string>
+    <string name="watches_open_play">Open Google Play</string>
+    <string name="watches_share">Let your watch share</string>
+    <string name="watches_share_text">In %1$s, turn on %2$s in the settings.</string>
+    <string name="watches_get_app">Get %1$s</string>
+    <string name="watches_allow">Let Streethold read it</string>
     <string name="watches_strap">Any with Bluetooth, added before a run</string>
 
     <!-- What went wrong, where the server didn't say -->
