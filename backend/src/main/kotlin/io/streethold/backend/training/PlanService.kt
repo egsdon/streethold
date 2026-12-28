@@ -88,6 +88,12 @@ class PlanService(
         return runningNow.best(userId, time)
     }
 
+    private fun inReach(userId: UUID, goal: TrainingGoal, targetTimeSeconds: Int?, paces: Paces?, time: TrainingSupport.UserTime): Boolean {
+        val planGoal = PlanGoal.valueOf(goal.name)
+        val now = planGoal.raceMeters?.takeIf { targetTimeSeconds != null }?.let { levelNow(userId, it, time) }
+        return PlanLength.inReach(planGoal, targetTimeSeconds, now, paces)
+    }
+
     /** Generates a plan and keeps it as a draft: nothing is on the calendar until it is approved. */
     @Transactional
     fun createDraft(userId: UUID, req: CreatePlanDraftRequest): PlanDto {
@@ -142,6 +148,7 @@ class PlanService(
             wishes = req.wishes,
             away = req.away,
             usualWeeklySeconds = req.usualWeeklySeconds,
+            targetInReach = inReach(userId, req.goal, req.targetTimeSeconds, paces, time),
         )
         PlanGenerator.validate(inputs).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
         val generated = PlanGenerator.generate(inputs)
@@ -309,6 +316,7 @@ class PlanService(
             usualWeeklySeconds = old.usualWeeklySeconds,
             fromWeek = week,
             quietUntil = quietUntil,
+            targetInReach = inReach(userId, plan.goal, plan.targetTimeSeconds, PlanAdvisor.pacesOf(old), time),
         )
         PlanGenerator.validate(inputs).takeIf { it.isNotEmpty() }?.let { throw ApiException.validation(it) }
         val generated = PlanGenerator.generate(inputs)

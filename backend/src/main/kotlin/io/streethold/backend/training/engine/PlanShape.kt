@@ -77,6 +77,15 @@ internal class PlanShape private constructor(private val inputs: PlanInputs) {
     /** The most harder runs in a week. */
     private val most = if (effort == PlanEffort.EASIER || focus == PlanFocus.COMEBACK) 1 else 2
 
+    /** Asked to be pushed, and nothing speaks against it: harder runs have more fast running, and two a week come sooner. */
+    private val pushed = effort == PlanEffort.HARDER && focus != PlanFocus.COMEBACK
+
+    /** How much of a harder run is fast, against a balanced plan. */
+    val work: Double = if (pushed) PUSHED_WORK else 1.0
+
+    /** The most of a week that is fast. */
+    val fastShare: Double = if (pushed) PUSHED_FAST_SHARE else PlanGenerator.FAST_SHARE
+
     /** The Monday from which harder runs may come: the second one, later after a break or when something hurts. */
     private val quietUntil: LocalDate = inputs.quietUntil ?: firstMonday.plus(
         7 * max(
@@ -121,7 +130,7 @@ internal class PlanShape private constructor(private val inputs: PlanInputs) {
     fun hard(phase: WeekPhase, week: Int): List<Hard> {
         val kinds = when (phase) {
             WeekPhase.RECOVERY, WeekPhase.RACE -> emptyList()
-            WeekPhase.BASE -> listOf(base(week))
+            WeekPhase.BASE -> base(week).let { if (pushed && inputs.runDaysPerWeek >= 4) listOf(it, beside(it)) else listOf(it) }
             WeekPhase.BUILD -> build(week)
             WeekPhase.PEAK -> peak(week)
             WeekPhase.TAPER -> listOf(Hard.RACE_PACE)
@@ -140,6 +149,9 @@ internal class PlanShape private constructor(private val inputs: PlanInputs) {
             else -> if (odd) Hard.HILLS else Hard.THRESHOLD
         }
     }
+
+    /** The second harder run of a base week: a tempo run beside a short one, a short one beside a tempo run. */
+    private fun beside(first: Hard): Hard = if (first == Hard.THRESHOLD) Hard.HILLS else Hard.THRESHOLD
 
     private fun build(week: Int): List<Hard> {
         val odd = week % 2 == 1
@@ -199,6 +211,10 @@ internal class PlanShape private constructor(private val inputs: PlanInputs) {
         /** Weeks without a harder run when something hurts. */
         const val HURTS_WEEKS = 3
         const val WALK_WEEKS = 2
+
+        /** A coach's step, not a trial's number: a quarter more, and still about three quarters of the week easy. */
+        const val PUSHED_WORK = 1.25
+        const val PUSHED_FAST_SHARE = 0.26
 
         /** The least time that leaves room for a warm-up, a harder run and a cool-down. */
         val MAX_RUN_RANGE = 45 * MINUTE..4 * HOUR

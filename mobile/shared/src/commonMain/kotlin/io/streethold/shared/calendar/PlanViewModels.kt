@@ -38,6 +38,7 @@ import io.streethold.shared.resources.plan_check_fields
 import io.streethold.shared.resources.plan_choose_race_date
 import io.streethold.shared.resources.plan_enter_minutes
 import io.streethold.shared.resources.plan_enter_target_time
+import io.streethold.shared.resources.plan_faster_than_record
 import io.streethold.shared.resources.plan_enter_usual
 import io.streethold.shared.resources.plan_enter_weeks
 import io.streethold.shared.resources.plan_long_on_rest
@@ -350,6 +351,11 @@ data class PlanFormState(
         get() = if (goal == TrainingGoal.FIRST_FIVE_K) listOf(PlanStep.GOAL, PlanStep.WHEN, PlanStep.WEEK)
         else PlanStep.entries.filter { it != PlanStep.EFFORT || asksEffort || asksWeakSpot }
 
+    /** What is wrong with a target time nobody has ever run. */
+    val fasterThanRecord: UiText?
+        get() = goal.recordSeconds?.takeIf { record -> TrainingFormat.parseTime(targetTime)?.let { it < record } == true }
+            ?.let { uiText(Res.string.plan_faster_than_record, TrainingFormat.clock(it)) }
+
     val comesBack: Boolean get() = goal == TrainingGoal.GENERAL_FITNESS && focus == PlanFocus.COMEBACK
     private val staysTheSame: Boolean get() = goal == TrainingGoal.GENERAL_FITNESS && focus == PlanFocus.MAINTAIN
 
@@ -574,6 +580,7 @@ class PlanDraftViewModel(
         else if (s.goal != TrainingGoal.FIRST_FIVE_K && s.longRunDay in s.shownRestDays) put("longRunDay", uiText(Res.string.plan_long_on_rest))
         if (s.goal == TrainingGoal.GENERAL_FITNESS && s.weeks.trim().toIntOrNull() == null) put("weeks", uiText(Res.string.plan_enter_weeks))
         if (race && s.targetTime.isNotBlank() && TrainingFormat.parseTime(s.targetTime) == null) put("targetTimeSeconds", uiText(Res.string.plan_enter_target_time))
+        s.fasterThanRecord?.let { put("targetTimeSeconds", it) }
         if (s.pacesOn && s.goal != TrainingGoal.FIRST_FIVE_K) {
             val p = s.paces
             if (p.intervalSecondsPerKm > p.tempoSecondsPerKm || p.tempoSecondsPerKm > p.easySecondsPerKm) put("paces", uiText(Res.string.plan_paces_order))

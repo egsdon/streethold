@@ -348,10 +348,11 @@ class PlanApiTest : IntegrationTest() {
         val token = register().accessToken
         val plan = approve(token, draft(token, half).summary.id)
         val id = plan.summary.id
-        // A workout of the past, which stopping keeps and deleting doesn't.
+        // A workout of the past, which stopping keeps and deleting doesn't. The plan began that day: on a Monday it is in the week before.
         val done = plan.weeks.flatMap { it.workouts }.first().id
-        jdbc.sql("update scheduled_workout set scheduled_on = :d where id = :id")
-            .param("d", today.minus(1, DateTimeUnit.DAY).toJavaLocalDate()).param("id", UUID.fromString(done)).update()
+        for ((what, which) in listOf("training_plan set start_date" to id, "scheduled_workout set scheduled_on" to done)) {
+            jdbc.sql("update $what = :d where id = :id").param("d", today.minus(1, DateTimeUnit.DAY).toJavaLocalDate()).param("id", UUID.fromString(which)).update()
+        }
         assertEquals(ErrorCodes.INVALID_STATE, perform(delete(ApiPaths.pastPlan(id), token)).problem(409).code)
         assertEquals(204, perform(delete(ApiPaths.plan(id), token)).response.status)
         assertEquals(200, perform(get(ApiPaths.scheduledWorkout(done), token)).response.status)

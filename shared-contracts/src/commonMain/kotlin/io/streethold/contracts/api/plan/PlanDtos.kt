@@ -17,6 +17,19 @@ enum class TrainingGoal {
     FIRST_FIVE_K, FIVE_K, TEN_K, HALF_MARATHON, MARATHON, GENERAL_FITNESS;
 
     val isRace: Boolean get() = this != GENERAL_FITNESS && this != FIRST_FIVE_K
+
+    /**
+     * The fastest anyone has run it, in seconds: the men's world records World Athletics had ratified by December 2026,
+     * for 5 and 10 km the ones on the track. No target time is faster. Null without a race.
+     */
+    val recordSeconds: Int?
+        get() = when (this) {
+            FIVE_K -> 12 * 60 + 35
+            TEN_K -> 26 * 60 + 11
+            HALF_MARATHON -> 56 * 60 + 51
+            MARATHON -> 3600 + 59 * 60 + 30
+            FIRST_FIVE_K, GENERAL_FITNESS -> null
+        }
 }
 
 /**

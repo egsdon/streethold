@@ -407,16 +407,17 @@ private fun purpose(focus: PlanFocus): Pair<StringResource, StringResource> = wh
 @Composable
 private fun WhenStep(s: PlanFormState, vm: PlanDraftViewModel, today: LocalDate, errors: Map<String, String>, open: (PlanChoice) -> Unit) {
     if (TrainingFormat.isRace(s.goal)) {
+        val tooFast = s.fasterThanRecord?.resolve()
         PickField(
             stringResource(Res.string.plan_target_time), s.targetTime.ifBlank { stringResource(Res.string.plan_no_target) },
-            { open(PlanChoice.TARGET) }, error = errors["targetTimeSeconds"], container = FitColors.Top, unset = s.targetTime.isBlank(),
+            { open(PlanChoice.TARGET) }, error = tooFast ?: errors["targetTimeSeconds"], container = FitColors.Top, unset = s.targetTime.isBlank(),
         )
         PickField(
             stringResource(Res.string.plan_race_day),
             s.raceDate?.let { Dates.fullDate(it, today.year).resolve() } ?: stringResource(Res.string.pick_day),
             { open(PlanChoice.RACE_DAY) }, Modifier.padding(top = 10.dp), icon = FitIcons.Calendar, error = errors["raceDate"], container = FitColors.Top, unset = s.raceDate == null,
         )
-        s.length?.let { SmallNote(lengthWords(it, s.targetTime), Modifier.padding(top = 8.dp, start = 4.dp, bottom = 2.dp)) }
+        if (tooFast == null) s.length?.let { SmallNote(lengthWords(it, s.targetTime), Modifier.padding(top = 8.dp, start = 4.dp, bottom = 2.dp)) }
     } else if (s.goal == TrainingGoal.GENERAL_FITNESS) {
         Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.plan_how_many_weeks), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

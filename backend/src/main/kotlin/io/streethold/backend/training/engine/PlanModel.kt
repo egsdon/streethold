@@ -78,6 +78,8 @@ data class PlanInputs(
     val fromWeek: Int = 0,
     /** No harder runs in weeks that start before this day; worked out from the wishes when left out. */
     val quietUntil: LocalDate? = null,
+    /** False when the target time is further away than any plan ([PlanLength.inReach]): harder runs then go by today's paces, not the target's. */
+    val targetInReach: Boolean = true,
 )
 
 /** Paces in seconds per km, as the athlete chose them: easy and long running, tempo, and intervals. */
@@ -146,6 +148,6 @@ data class GeneratedPlan(
 
     companion object {
         const val GENERATOR = "streethold-periodization"
-        const val VERSION = "3"
+        const val VERSION = "4"
     }
 }

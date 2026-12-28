@@ -941,6 +941,7 @@
     <string name="plan_choose_race_date">Choose the race date</string>
     <string name="plan_enter_weeks">Enter a number of weeks</string>
     <string name="plan_enter_target_time">Use h:mm:ss, for example 1:45:00</string>
+    <string name="plan_faster_than_record">Faster than the world record, %1$s</string>
     <string name="plan_check_fields">Check the highlighted fields.</string>
     <string name="plan_enter_minutes">Enter whole minutes</string>
 

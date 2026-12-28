@@ -828,6 +828,7 @@
     <string name="plan_choose_race_date">Zgjidh datën e garës</string>
     <string name="plan_enter_weeks">Shkruaj numrin e javëve</string>
     <string name="plan_enter_target_time">Përdor o:mm:ss, për shembull 1:45:00</string>
+    <string name="plan_faster_than_record">Më shpejt se rekordi botëror, %1$s</string>
     <string name="plan_check_fields">Shiko fushat e shënuara.</string>
     <string name="plan_enter_minutes">Shkruaj minuta të plota</string>
     <string name="detail_time">koha</string>

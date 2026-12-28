@@ -2,11 +2,14 @@ package io.streethold.backend.training.engine
 
 import io.streethold.contracts.api.plan.PlanLengthDto
 import io.streethold.contracts.api.plan.PlanLengthReason
+import io.streethold.contracts.workout.StepTarget
+import io.streethold.contracts.workout.WorkoutStep
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlanLengthTest {
@@ -38,6 +41,29 @@ class PlanLengthTest {
     @Test
     fun `without a run to judge by it says so`() {
         assertEquals(PlanLengthDto(12, PlanLengthReason.UNKNOWN_LEVEL), half(5400, now = null))
+    }
+
+    @Test
+    fun `a target more than a year away isn't trained at its pace`() {
+        fun five(target: Int?, now: RunningFitness? = fiveK2205, paces: Paces? = null) = PlanLength.inReach(PlanGoal.FIVE_K, target, now, paces)
+        assertTrue(five(null) && five(1200), "20:00 from 22:05")
+        assertFalse(five(13 * 60), "13:00 from 22:05")
+        assertFalse(five(13 * 60, now = null), "nobody that fast has no run to show it")
+        assertTrue(five(1200, now = null))
+        assertTrue(five(13 * 60 + 30, paces = Paces(easy = 230, tempo = 175, interval = 160)), "their own paces count too")
+
+        val inputs = PlanInputs(
+            goal = PlanGoal.FIVE_K, startDate = LocalDate(2027, 1, 4), raceDate = LocalDate(2027, 4, 11), currentWeeklySeconds = 4 * hour,
+            longestRecentRunSeconds = 75 * 60, runDaysPerWeek = 5, targetTimeSeconds = 13 * 60, paces = Paces(easy = 330, tempo = 275, interval = 255),
+        )
+        fun fastest(steps: List<WorkoutStep>): Int = steps.minOf { s ->
+            if (s is WorkoutStep.Repeat) fastest(s.steps) else ((s as WorkoutStep.Single).target as? StepTarget.Pace)?.secondsPerKm ?: 999
+        }
+        fun fastest(plan: GeneratedPlan) = plan.days.mapNotNull { it.workout }.minOf { fastest(it.steps) }
+        assertEquals(156, fastest(PlanGenerator.generate(inputs)))
+        val far = PlanGenerator.generate(inputs.copy(targetInReach = false))
+        assertTrue(fastest(far) >= 245, "nothing much faster than their intervals: ${fastest(far)}")
+        assertTrue(far.warnings.any { it.code == "TARGET_FAR" })
     }
 
     @Test

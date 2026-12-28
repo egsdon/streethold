@@ -1,6 +1,7 @@
 package io.streethold.backend.training.engine
 
 import io.streethold.contracts.api.plan.PlanFocus
+import io.streethold.contracts.api.plan.TrainingGoal
 import io.streethold.contracts.api.error.FieldError
 import io.streethold.contracts.workout.EstimateContext
 import io.streethold.contracts.workout.StepDuration
@@ -46,7 +47,7 @@ import kotlin.math.roundToInt
  *   days before the race: the taper cuts time, not speed (Bosquet et al., 2007).
  * - **How much:** at most runs per week minus two hard sessions, never over two, and [HARD_SHARE] of the week with
  *   warm-up and cool-down. Threshold work is 10 % of the week, intervals 8 %, hills 5 %; all fast running together at
- *   most [FAST_SHARE], so about four fifths stay easy.
+ *   most [FAST_SHARE], so about four fifths stay easy. Someone who asks to be pushed gets a quarter more of it.
  * - **Days:** never on a rest day. Hard sessions go on the days furthest from the long run and from each other;
  *   easy runs fill the rest, in 5-minute steps, and are dropped, nearest the long run first, if the week is too small
  *   for 20 minutes each.
@@ -95,8 +96,7 @@ object PlanGenerator {
     const val INTERVAL_WORK_MAX = 20 * 60
     const val HILL_SHARE = 0.05
 
-    /** Race pace between 2:30 and 12:00 per km. */
-    const val FASTEST_GOAL_PACE = 150
+    /** The slowest race pace: 12:00 per km. The fastest is the world record's. */
     const val SLOWEST_GOAL_PACE = 720
 
     private val TAPER_FACTORS = mapOf(0 to emptyList(), 1 to listOf(0.7), 2 to listOf(0.8, 0.6))
@@ -145,8 +145,11 @@ object PlanGenerator {
             val target = inputs.targetTimeSeconds
             if (target != null) {
                 val pace = target / (goal.raceMeters!! / 1000.0)
-                if (pace < FASTEST_GOAL_PACE || pace > SLOWEST_GOAL_PACE) {
-                    add(FieldError("targetTimeSeconds", "OUT_OF_RANGE", "That target is a pace of ${WorkoutText.time(pace.roundToInt())} per km; use a target between 2:30 and 12:00 per km"))
+                val record = TrainingGoal.valueOf(goal.name).recordSeconds!!
+                if (target < record) {
+                    add(FieldError("targetTimeSeconds", "FASTER_THAN_RECORD", "Faster than the world record, ${WorkoutText.time(record)}"))
+                } else if (pace > SLOWEST_GOAL_PACE) {
+                    add(FieldError("targetTimeSeconds", "OUT_OF_RANGE", "That target is a pace of ${WorkoutText.time(pace.roundToInt())} per km; use at most 12:00 per km"))
                 }
             }
         } else {
@@ -245,7 +248,7 @@ object PlanGenerator {
         private val goalPace: Int? = goal.raceMeters?.let { meters ->
             inputs.targetTimeSeconds?.let { (it / (meters / 1000.0)).roundToInt() }
         }
-        private val library = WorkoutLibrary(inputs.paces, goalPace, shape.strides)
+        private val library = WorkoutLibrary(inputs.paces, goalPace.takeIf { inputs.targetInReach }, shape.strides)
         private val context = EstimateContext(inputs.zonePaces, inputs.maxHr)
         private val startWeekly = shape.startWeeklySeconds
 
@@ -343,7 +346,7 @@ object PlanGenerator {
                 val work = hard.sumOf { it.seconds }
                 val fast = finish + hard.sumOf { it.fast }
                 return work > HARD_SHARE * target || target - long - work < MIN_RUN ||
-                    fast > (if (finish > 0) FAST_SHARE_WITH_LONG else FAST_SHARE) * (long + work + easy().sum())
+                    fast > (if (finish > 0) FAST_SHARE_WITH_LONG else shape.fastShare) * (long + work + easy().sum())
             }
             while (hard.isNotEmpty() && tooMuch()) hard.removeAt(hard.lastIndex)
             val hardDays = hardDays(hard.size)
@@ -391,17 +394,17 @@ object PlanGenerator {
             val ease = if (phase == WeekPhase.TAPER) 0.5 else 1.0
             return kinds.mapIndexed { n, kind ->
                 when (kind) {
-                    Hard.HILLS -> fitting((HILL_SHARE * target).toInt()) { hard(SessionRole.INTERVALS, library.hills(it, progress)) }
-                    Hard.FAST -> fitting((HILL_SHARE * target).toInt()) { hard(SessionRole.INTERVALS, library.fast(it, progress)) }
+                    Hard.HILLS -> fitting((HILL_SHARE * shape.work * target).toInt()) { hard(SessionRole.INTERVALS, library.hills(it, progress)) }
+                    Hard.FAST -> fitting((HILL_SHARE * shape.work * target).toInt()) { hard(SessionRole.INTERVALS, library.fast(it, progress)) }
                     Hard.INTERVALS -> {
                         val (share, least, most) = shape.intervalWork
                         // A second one in the same week has the shorter repeats.
                         val of = if (n > 0 && kinds[0] == kind) 0.0 else progress
-                        fitting((share * target).toInt().coerceIn(least, most)) { hard(SessionRole.INTERVALS, library.intervals(it, of)) }
+                        fitting((share * shape.work * target).toInt().coerceIn(least, most)) { hard(SessionRole.INTERVALS, library.intervals(it, of)) }
                     }
                     Hard.THRESHOLD -> {
                         val share = if (finish) THRESHOLD_SHARE * 0.7 else THRESHOLD_SHARE
-                        tempo(floor5(share * target).coerceIn(THRESHOLD_MIN, THRESHOLD_MAX), if (phase == WeekPhase.BASE) 0.0 else progress)
+                        tempo(floor5(share * shape.work * target).coerceIn(THRESHOLD_MIN, THRESHOLD_MAX), if (phase == WeekPhase.BASE) 0.0 else progress)
                     }
                     Hard.RACE_PACE -> {
                         val (share, most) = when (goal) {
@@ -411,7 +414,7 @@ object PlanGenerator {
                             else -> 0.15 to 60
                         }
                         val role = if (goal == PlanGoal.FIVE_K || goal == PlanGoal.TEN_K) SessionRole.INTERVALS else SessionRole.THRESHOLD
-                        fitting((ease * min(share * target, most * 60.0)).toInt()) { hard(role, library.racePace(goal, it, if (phase == WeekPhase.TAPER) 0.0 else progress)) }
+                        fitting((ease * min(share * shape.work * target, most * 60.0)).toInt()) { hard(role, library.racePace(goal, it, if (phase == WeekPhase.TAPER) 0.0 else progress)) }
                     }
                 }
             }
@@ -489,6 +492,9 @@ object PlanGenerator {
         private fun warnings(weeks: List<PlannedWeek>): List<PlanWarning> = buildList {
             if (inputs.currentWeeklySeconds < MIN_START_WEEKLY && inputs.focus != PlanFocus.COMEBACK) {
                 add(PlanWarning("LOW_START", "You run ${WorkoutText.time(inputs.currentWeeklySeconds)} a week now; the plan starts at ${WorkoutText.time(MIN_START_WEEKLY)}."))
+            }
+            if (!inputs.targetInReach) {
+                add(PlanWarning("TARGET_FAR", "Your target is more than a year away, so the harder runs don't use its pace yet."))
             }
             if (inputs.paces == null) {
                 add(PlanWarning("NO_PACES", "Sessions use heart-rate zones. Choose your paces for pace targets."))

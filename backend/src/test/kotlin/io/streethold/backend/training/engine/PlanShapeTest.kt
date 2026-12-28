@@ -135,6 +135,18 @@ class PlanShapeTest {
     }
 
     @Test
+    fun beingPushedMeansHarderRunsFromTheStart() {
+        val ten = half.copy(goal = PlanGoal.TEN_K, runDaysPerWeek = 5)
+        for (inputs in listOf(ten, ten.copy(goal = PlanGoal.FIVE_K), half, runner)) {
+            val (balanced, harder) = listOf(PlanEffort.BALANCED, PlanEffort.HARDER).map { PlanGenerator.generate(inputs.copy(wishes = PlanWishesDto(effort = it))) }
+            fun GeneratedPlan.fast() = loading.sumOf { w -> w.hard.sumOf { fast(it) } }
+            assertTrue(harder.fast() >= balanced.fast() * 1.25, "${inputs.goal}")
+            assertTrue(harder.weeks.any { it.phase == WeekPhase.BASE && it.hard.size == 2 }, "${inputs.goal}: two in the base")
+            assertTrue(harder.weeks.first().hard.isEmpty() && harder.weeks.filter { it.phase == WeekPhase.RECOVERY }.all { it.hard.isEmpty() })
+        }
+    }
+
+    @Test
     fun whatIsHarderGetsMoreOfThePlan() {
         // A long run as long as the week allows: that is where its part of the week shows.
         val four = half.copy(runDaysPerWeek = 4, currentWeeklySeconds = 150 * 60)

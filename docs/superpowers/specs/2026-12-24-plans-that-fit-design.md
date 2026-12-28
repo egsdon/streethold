@@ -56,7 +56,7 @@ The draft then says why it looks as it does, in a few short lines read off the p
 | MAINTAIN | 8 | stays | tempo and intervals in turn |
 | COMEBACK | 8, 10 or 12 | from 60, 50 or 35 % of the usual week (2 to 4 weeks, 1 to 2 months, longer away) up to it, never beyond | none for 2, 3 or 4 weeks, then one a week; after a long break the first two weeks run and walk |
 
-**Effort:** easy on me: weeks grow 5 %, one harder run at most. Balanced: 8 %, as now. Push me: 10 %, a second harder run from 4 runs a week in the build. Never more than two.
+**Effort:** easy on me: weeks grow 5 %, one harder run at most. Balanced: 8 %, as now. Push me: 10 %, a second harder run from 4 runs a week in every week of base and build but the first and the easier ones, and a quarter more fast running in each, up to 26 % of the week instead of 22 %. The quarter is a coach's step: no trial compares it. Never more than two.
 
 **What is harder:** speed puts intervals first in the build and fast repeats into the base. Distance puts tempo first and gives the long run 5 points more of the week.
 

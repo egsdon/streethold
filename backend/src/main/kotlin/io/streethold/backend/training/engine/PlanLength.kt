@@ -44,6 +44,24 @@ object PlanLength {
         }
     }
 
+    /**
+     * Whether [targetTimeSeconds] is near enough to train at its pace: within the longest plan from the better of what
+     * the runner shows [now] and the [paces] they chose. With neither, only a target of the very fast is not.
+     */
+    fun inReach(goal: PlanGoal, targetTimeSeconds: Int?, now: RunningFitness?, paces: Paces?): Boolean {
+        val meters = goal.raceMeters
+        if (targetTimeSeconds == null || meters == null) return true
+        val needed = RunningFitness.fromPerformance(meters.toDouble(), targetTimeSeconds.toDouble()) ?: return targetTimeSeconds > meters / 4
+        val chosen = paces?.let { RunningFitness.fromPerformance(INTERVAL_SECONDS * 1000 / it.interval, INTERVAL_SECONDS) }
+        val level = listOfNotNull(now, chosen).maxOfOrNull { it.vo2max } ?: return needed.vo2max <= VERY_FAST
+        return ceil((needed.vo2max - level) * WEEKS_PER_POINT).toInt() + goal.taperWeeks <= LONGEST
+    }
+
+    private const val INTERVAL_SECONDS = RunningFitness.INTERVAL_MINUTES * 60
+
+    /** About a 15:45 5K. Someone near that has a fast run here, or says their paces. */
+    private const val VERY_FAST = 65.0
+
     /** One less than a plan may have: the week it starts in is rarely a whole one. */
     private const val LONGEST = PlanGenerator.MAX_RACE_WEEKS - 1
 

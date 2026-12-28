@@ -144,7 +144,9 @@ class PlanGeneratorPropertyTest {
             check(runs <= inputs.runDaysPerWeek) { "week ${week.index}: $runs runs" }
             check(hard <= inputs.runDaysPerWeek - 2) { "week ${week.index}: $hard hard sessions" }
             if (week.phase == WeekPhase.RECOVERY || week.index == 0 && week.phase == WeekPhase.BASE) check(hard == 0) { "hard session in a ${week.phase} week" }
-            check(hard <= if (week.phase in setOf(WeekPhase.BASE, WeekPhase.TAPER, WeekPhase.RACE)) 1 else 2) { "$hard hard sessions in a ${week.phase} week" }
+            val pushed = inputs.wishes.effort == PlanEffort.HARDER && !inputs.wishes.hurts
+            val one = if (pushed) setOf(WeekPhase.TAPER, WeekPhase.RACE) else setOf(WeekPhase.BASE, WeekPhase.TAPER, WeekPhase.RACE)
+            check(hard <= if (week.phase in one) 1 else 2) { "$hard hard sessions in a ${week.phase} week" }
             week.days.filter { it.kind == DayKind.WORKOUT }.forEach {
                 check(it.estimate!!.durationSeconds!! >= PlanGenerator.MIN_RUN) { "a ${it.estimate.durationSeconds} s run" }
             }

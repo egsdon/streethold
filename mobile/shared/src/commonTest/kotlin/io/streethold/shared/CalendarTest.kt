@@ -1000,6 +1000,19 @@ class PlanViewModelsTest {
     }
 
     @Test
+    fun aTargetFasterThanTheWorldRecordIsRefusedAtOnce() = runTest {
+        val training = FakeTraining()
+        val vm = PlanDraftViewModel(training, FakeProfiles())
+        vm.update { it.copy(goal = TrainingGoal.FIVE_K, raceDate = LocalDate(2027, 3, 14), targetTime = "10:00") }
+        assertNotNull(vm.state.value.fasterThanRecord)
+        vm.submit()
+        assertEquals(setOf("targetTimeSeconds"), vm.state.value.errors.keys)
+        assertTrue(training.drafts.isEmpty())
+        vm.update { it.copy(targetTime = "12:35") }
+        assertNull(vm.state.value.fasterThanRecord, "the record itself")
+    }
+
+    @Test
     fun aDraftSendsOnlyWhatWasPickedAndOpensWhenCreated() = runTest {
         val training = FakeTraining()
         training.draft = Outcome.Success(plan(PlanStatus.DRAFT))
