@@ -91,7 +91,9 @@ if ($s.down) {
 }
 
 $today = Get-Date -Format 'yyyy-MM-dd'
-if ($s.fetched -ne $today) {
+# The server makes the night's backup at 03:30 UTC: a new day starts here at 04:00 UTC, so that it isn't missed.
+$night = (Get-Date).ToUniversalTime().AddHours(-4).ToString('yyyy-MM-dd')
+if ($s.fetched -ne $night) {
     $bash = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
     $script = (Join-Path $PSScriptRoot 'backups.sh') -replace '\\', '/'
     # What a program says on its error output isn't an error by itself.
@@ -100,7 +102,7 @@ if ($s.fetched -ne $today) {
     $ok = $LASTEXITCODE -eq 0
     $ErrorActionPreference = 'Stop'
     Write-Log "Backups: $said"
-    if ($ok) { $s.fetched = $today; Save-State }
+    if ($ok) { $s.fetched = $night; Save-State }
 }
 # Whatever the reason: no connection, no new ones made, or one that doesn't open.
 $age = [Math]::Max((Get-Age 'db'), (Get-Age 'files'))
