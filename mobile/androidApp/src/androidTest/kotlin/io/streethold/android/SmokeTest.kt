@@ -84,6 +84,15 @@ class SmokeTest {
         compose.waitForIdle()
         audit.check("Home")
 
+        // No watch yet: Home says so, and leads to those that can be connected.
+        waitUntilListHolds(TestTags.CONNECT_WATCH, "the way to a watch on Home")
+        compose.onNodeWithTag(TestTags.CONNECT_WATCH).performClick()
+        waitUntilListHolds(TestTags.WATCHES, "the watches")
+        compose.waitForIdle()
+        audit.check("the watches")
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        waitUntilListHolds(TestTags.HOME_PLAN, "Home again")
+
         // What others did, behind the bell.
         compose.onNodeWithTag(TestTags.NOTICES).performClick()
         await(hasTestTag(TestTags.BACK), "the notifications")
@@ -175,6 +184,14 @@ class SmokeTest {
         scrollTo(TestTags.SAVE_WORKOUT)
         compose.onNodeWithTag(TestTags.SAVE_WORKOUT).performClick()
         await(hasTestTag(TestTags.SCREEN_TITLE) and hasText(WORKOUT), "the new workout's page")
+        // Tired today: the server makes it shorter, and the page says why.
+        scrollTo(TestTags.TODAY_DIFFERENT)
+        compose.onNodeWithTag(TestTags.TODAY_DIFFERENT).performClick()
+        await(hasTestTag(TestTags.TODAY_TIRED), "what is different today")
+        compose.onNodeWithTag(TestTags.TODAY_TIRED).performClick()
+        compose.onNodeWithTag(TestTags.TODAY_CHANGE).performClick()
+        awaitGone(hasTestTag(TestTags.TODAY_TIRED), "the sheet to close")
+        await(hasTestTag(TestTags.TODAY_DIFFERENT) and hasText("Tired"), "the run made shorter")
         scrollTo(TestTags.EDIT_WORKOUT)
         compose.onNodeWithTag(TestTags.BACK).performClick()
         awaitGone(hasTestTag(TestTags.EDIT_WORKOUT), "the workout's page to close")

@@ -38,6 +38,8 @@ import io.streethold.shared.resources.target_easy
 import io.streethold.shared.resources.target_none
 import io.streethold.shared.resources.target_zone
 import io.streethold.shared.resources.value_bpm
+import io.streethold.shared.resources.value_kmh
+import io.streethold.shared.resources.value_mph
 import io.streethold.shared.resources.value_reps
 import io.streethold.shared.resources.value_seconds
 import io.streethold.shared.uiText
@@ -84,6 +86,12 @@ internal object WorkoutWords {
         is StepTarget.HeartRateZone -> uiText(Res.string.target_zone, target.zone)
         is StepTarget.HeartRate -> uiText(Res.string.value_bpm, range(target.minBpm.toString(), target.maxBpm.toString()))
         else -> WorkoutText.target(target, sport, units)?.let { UiText.Plain(it) }
+    }
+
+    /** "12.0 to 12.6 km/h": a pace as a treadmill has it; null for any other target. */
+    fun speed(target: StepTarget, units: UnitSystem): UiText? = (target as? StepTarget.Pace)?.let { t ->
+        val (slow, fast) = listOf(t.slowestSecondsPerKm, t.fastestSecondsPerKm).map { ActivityFormat.speedNumber(1000.0 / it, units) ?: return null }
+        uiText(if (units == UnitSystem.IMPERIAL) Res.string.value_mph else Res.string.value_kmh, if (slow == fast) slow else uiText(Res.string.range_to, slow, fast))
     }
 
     /** "150 to 165". */

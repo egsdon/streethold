@@ -1,6 +1,9 @@
 package io.streethold.data.api
 
+import io.ktor.client.request.HttpRequestBuilder
 import io.streethold.contracts.api.error.ErrorCodes
+import io.streethold.contracts.api.plan.PlanChangeAnswerRequest
+import io.streethold.contracts.api.plan.TodayDto
 import io.streethold.domain.AppGate
 import io.streethold.domain.Closed
 import io.ktor.client.HttpClient
@@ -656,6 +659,8 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun setWorkoutFeeling(id: String, feeling: RunFeeling): ScheduledWorkoutDto =
         client.put(ApiPaths.scheduledWorkoutFeeling(id)) { setBody(SetFeelingRequest(feeling)) }.bodyOrThrow()
 
+    suspend fun setWorkoutToday(id: String, today: TodayDto): ScheduledWorkoutDto = client.put(ApiPaths.scheduledWorkoutToday(id)) { setBody(today) }.bodyOrThrow()
+
     suspend fun matchWorkout(id: String, activityId: String): ScheduledWorkoutDto =
         client.post(ApiPaths.scheduledWorkoutMatch(id)) { setBody(MatchActivityRequest(activityId)) }.bodyOrThrow()
 
@@ -688,14 +693,24 @@ class FitApi(engine: HttpClientEngine, config: ApiConfig, private val session: S
     suspend fun writePlanLetter(planId: String, text: String): PlanLetterDto =
         client.post(ApiPaths.planLetter(planId)) { setBody(NewLetterRequest(text)) }.bodyOrThrow()
 
-    /** This app knows the suggestions that build the plan anew, and says so. */
-    suspend fun planAdvice(): PlanAdviceDto = client.get(ApiPaths.PLAN_ADVICE) { parameter("reshape", true) }.bodyOrThrow()
+    /** This app knows the suggestions that build the plan anew and the look at a week, and says so. */
+    private fun HttpRequestBuilder.knowsAllAdvice() {
+        parameter("reshape", true)
+        parameter("weekly", true)
+    }
+
+    suspend fun planAdvice(): PlanAdviceDto = client.get(ApiPaths.PLAN_ADVICE) { knowsAllAdvice() }.bodyOrThrow()
 
     suspend fun answerAdvice(id: String, accept: Boolean): PlanAdviceDto =
         client.post(if (accept) ApiPaths.PLAN_ADVICE_ACCEPT else ApiPaths.PLAN_ADVICE_DECLINE) {
-            parameter("reshape", true)
+            knowsAllAdvice()
             setBody(AdviceAnswerRequest(id))
         }.bodyOrThrow()
+
+    suspend fun answerPlanChange(id: String, keep: Boolean): PlanAdviceDto = client.post(ApiPaths.planChange(id)) {
+        knowsAllAdvice()
+        setBody(PlanChangeAnswerRequest(keep))
+    }.bodyOrThrow()
 
     suspend fun startBreak(req: CreatePlanBreakRequest): PlanBreakDto = client.post(ApiPaths.PLAN_BREAKS) { setBody(req) }.bodyOrThrow()
 

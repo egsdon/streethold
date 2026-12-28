@@ -28,7 +28,10 @@ import io.streethold.shared.resources.plan_hills
 import io.streethold.shared.resources.plan_intervals
 import io.streethold.shared.resources.plan_long_finish
 import io.streethold.shared.resources.plan_note_fast
+import io.streethold.shared.resources.plan_note_flat
+import io.streethold.shared.resources.plan_note_incline
 import io.streethold.shared.resources.plan_note_jog_down
+import io.streethold.shared.resources.plan_note_test
 import io.streethold.shared.resources.plan_note_uphill
 import io.streethold.shared.resources.plan_note_walk_jog
 import io.streethold.shared.resources.plan_race_10k
@@ -39,6 +42,7 @@ import io.streethold.shared.resources.plan_sharpen
 import io.streethold.shared.resources.plan_strength_lunges
 import io.streethold.shared.resources.plan_strength_squats
 import io.streethold.shared.resources.plan_tempo
+import io.streethold.shared.resources.plan_test_run
 import io.streethold.shared.resources.plan_threshold
 import io.streethold.shared.resources.plan_walk_run
 import io.streethold.shared.resources.race_half_marathon
@@ -79,6 +83,7 @@ internal object PlanWords {
         Regex("Sharpen (\\d+) × (.+)") to Res.string.plan_sharpen,
         Regex("(\\d+) × (.+) at (.+)") to Res.string.plan_race_repeats,
         Regex("Run (\\d.*)") to Res.string.plan_run,
+        Regex("Test run (\\d.*)") to Res.string.plan_test_run,
         Regex("Walk and run (\\d+) × (.+)") to Res.string.plan_walk_run,
     )
 
@@ -95,6 +100,9 @@ internal object PlanWords {
         "Walk or jog" to Res.string.plan_note_walk_jog,
         "Uphill, strong and upright. No hill: run it quick on the flat" to Res.string.plan_note_uphill,
         "Jog back down" to Res.string.plan_note_jog_down,
+        "As far as you can, at an even pace" to Res.string.plan_note_test,
+        "Set the treadmill to 6% uphill" to Res.string.plan_note_incline,
+        "Flat again, jog easily" to Res.string.plan_note_flat,
         "Move, no weights" to Res.string.gym_warm_up,
         "Squats" to Res.string.gym_squats,
         "Romanian deadlifts" to Res.string.gym_deadlifts,

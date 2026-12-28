@@ -34,13 +34,13 @@ class RunningNow(
     private val activities: ActivityRepository,
     private val garminHealth: GarminHealthRepository,
     private val easyPaces: EasyPaceRepository,
+    private val levels: RunLevels,
 ) {
-    /** The fitness their best recent effort shows; null without one. */
+    /** The fitness their best recent run shows, over whatever stretch of it; null without one. */
     fun best(userId: UUID, time: TrainingSupport.UserTime): RunningFitness? =
-        activities.bestEffortsBetween(userId, since(time), time.now)
-            .mapNotNull { RunningFitness.fromPerformance(it.type.distanceM, it.elapsedS) }.maxByOrNull { it.vo2max }
+        levels.best(userId, since(time))?.let { (_, level) -> RunningFitness.ofVo2max(level.vo2max) }
 
-    @Transactional(readOnly = true)
+    @Transactional
     fun zones(userId: UUID): RunningZonesDto {
         val time = support.userTime(userId)
         val hr = garminHealth.hrZones(userId) ?: time.profile.maxHr?.let(HrZones::ofMax)
@@ -117,7 +117,7 @@ class RunningNow(
         return PaceSamples(s[StreamMetric.TIME_OFFSET] ?: return null, s[StreamMetric.HR] ?: return null, s[StreamMetric.SPEED] ?: return null)
     }
 
-    private fun since(time: TrainingSupport.UserTime) = time.today.minus(DAYS, DateTimeUnit.DAY).atStartOfDayIn(time.zone)
+    fun since(time: TrainingSupport.UserTime) = time.today.minus(DAYS, DateTimeUnit.DAY).atStartOfDayIn(time.zone)
 
     companion object {
         const val DAYS = 42

@@ -5634,7 +5634,7 @@
           "PlanAdvice"
         ],
         "summary": "Read what the plan suggests changing",
-        "description": "At most one suggestion, from fixed rules and measured values: a hard day after a rough night, a missed hard session or long run, or paces the last sessions show to be too slow or too fast. None during a break. Nothing changes until it is accepted.",
+        "description": "At most one suggestion, from fixed rules and measured values: a hard day after a rough night, a missed hard session or long run, or paces the last sessions show to be too slow or too fast. None during a break. Nothing changes until it is accepted. `change` is what a fast run outdoors changed by itself, until it is answered.",
         "operationId": "planAdviceGet",
         "parameters": [
           {
@@ -5642,6 +5642,16 @@
             "in": "query",
             "required": false,
             "description": "Whether the app knows the suggestions that build the plan anew; without it they are left out.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "weekly",
+            "in": "query",
+            "required": false,
+            "description": "Whether the app knows the look at a whole week, on its Sunday and the day after; without it that is left out.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -5685,6 +5695,16 @@
             "in": "query",
             "required": false,
             "description": "Whether the app knows the suggestions that build the plan anew; without it they are left out.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "weekly",
+            "in": "query",
+            "required": false,
+            "description": "Whether the app knows the look at a whole week, on its Sunday and the day after; without it that is left out.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -5741,6 +5761,16 @@
             "in": "query",
             "required": false,
             "description": "Whether the app knows the suggestions that build the plan anew; without it they are left out.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "weekly",
+            "in": "query",
+            "required": false,
+            "description": "Whether the app knows the look at a whole week, on its Sunday and the day after; without it that is left out.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -5855,6 +5885,81 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/plan-changes/{id}": {
+      "post": {
+        "tags": [
+          "PlanAdvice"
+        ],
+        "summary": "Keep the faster paces a run brought, or have the old ones back",
+        "description": "Answers with what is suggested after it. `409 INVALID_STATE` when it was answered before.",
+        "operationId": "planAdviceAnswerChange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The change's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reshape",
+            "in": "query",
+            "required": false,
+            "description": "Whether the app knows the suggestions that build the plan anew; without it they are left out.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "weekly",
+            "in": "query",
+            "required": false,
+            "description": "Whether the app knows the look at a whole week, on its Sunday and the day after; without it that is left out.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanChangeAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAdviceDto"
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -7475,6 +7580,70 @@
             "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The new version. The workout's version, e.g. `\"3\"`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledWorkoutDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduled-workouts/{id}/today": {
+      "put": {
+        "tags": [
+          "ScheduledWorkout"
+        ],
+        "summary": "Make today's run fit a day that is different",
+        "description": "Less time, tired, a treadmill or a hot day: the run is made anew from the one that was planned and keeps what matters most in it. With nothing different it is as it was. `409 INVALID_STATE` for a race, another day's workout, or one that isn't planned any more.",
+        "operationId": "scheduledWorkoutSetToday",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The workout's id.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodayDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -9471,6 +9640,16 @@
           },
           "skipped": {
             "type": "boolean"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkoutRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -9544,6 +9723,16 @@
               "null"
             ],
             "format": "date"
+          },
+          "sign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekSign"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -9557,7 +9746,10 @@
           "SLOWER_PACES",
           "FIT_TO_RUNS",
           "EASIER_PLAN",
-          "HARDER_PLAN"
+          "HARDER_PLAN",
+          "WEEK_UP",
+          "WEEK_KEEP",
+          "WEEK_DOWN"
         ]
       },
       "AdviceNightDto": {
@@ -12682,6 +12874,16 @@
                 "type": "null"
               }
             ]
+          },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanChangeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -12714,6 +12916,55 @@
               "null"
             ],
             "format": "date"
+          }
+        }
+      },
+      "PlanChangeAnswerRequest": {
+        "type": "object",
+        "required": [
+          "keep"
+        ],
+        "properties": {
+          "keep": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PlanChangeDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "activityId",
+          "on",
+          "meters",
+          "seconds",
+          "pacesBefore",
+          "pacesNow"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "activityId": {
+            "type": "string"
+          },
+          "on": {
+            "type": "string",
+            "format": "date"
+          },
+          "meters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pacesBefore": {
+            "$ref": "#/components/schemas/PlanPacesDto"
+          },
+          "pacesNow": {
+            "$ref": "#/components/schemas/PlanPacesDto"
           }
         }
       },
@@ -14497,6 +14748,16 @@
               }
             ]
           },
+          "today": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "type": "integer",
             "format": "int64"
@@ -14969,6 +15230,13 @@
               "null"
             ],
             "format": "int32"
+          },
+          "flatSpeedMps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           }
         }
       },
@@ -15886,6 +16154,31 @@
           "LONGER"
         ]
       },
+      "TodayDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "tired": {
+            "type": "boolean"
+          },
+          "treadmill": {
+            "type": "boolean"
+          },
+          "feelsC": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "TokenResponse": {
         "type": "object",
         "required": [
@@ -16458,6 +16751,16 @@
           "CLOUDS",
           "RAIN",
           "SNOW"
+        ]
+      },
+      "WeekSign": {
+        "type": "string",
+        "enum": [
+          "RAN_LESS",
+          "FELT_HARD",
+          "MISSED_HARD",
+          "SLOWER",
+          "ROUGH_NIGHTS"
         ]
       },
       "WonAreaDto": {

@@ -10,7 +10,6 @@ import io.streethold.backend.training.PlanRow
 import io.streethold.backend.training.PlanService
 import io.streethold.backend.training.TrainingSupport
 import io.streethold.backend.training.effectiveStatus
-import io.streethold.backend.training.engine.Paces
 import io.streethold.backend.training.engine.PlanGenerator
 import io.streethold.backend.training.invalidState
 import io.streethold.backend.training.matching.MatchSuggestions
@@ -25,12 +24,11 @@ import io.streethold.contracts.api.plan.BreakReason
 import io.streethold.contracts.api.plan.CreatePlanBreakRequest
 import io.streethold.contracts.api.plan.PlanAdviceDto
 import io.streethold.contracts.api.plan.PlanBreakDto
-import io.streethold.contracts.api.plan.PlanPacesDto
 import io.streethold.contracts.api.plan.PlanStatus
 import io.streethold.contracts.api.plan.ReshapePlanRequest
 import io.streethold.contracts.api.plan.ScheduledWorkoutDto
-import io.streethold.contracts.api.plan.ScheduledWorkoutKind
 import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
+import io.streethold.contracts.api.plan.TrainingGoal
 import io.streethold.contracts.api.plan.WorkoutRole
 import io.streethold.contracts.workout.EstimateContext
 import io.streethold.contracts.workout.WorkoutEstimator
@@ -46,6 +44,9 @@ import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
+/** The newer suggestions the app that asks can show. */
+data class AppKnows(val reshape: Boolean = false, val weekly: Boolean = false)
+
 /**
  * The plan that adapts: reads the days around today and last night, asks [PlanAdvisor] whether something is worth
  * changing, and changes it only when told to. Also breaks: days off, with an easier start after them.
@@ -59,35 +60,52 @@ class PlanAdviceService(
     private val health: HealthDays,
     private val repo: PlanAdviceRepository,
     private val jdbc: JdbcClient,
+    private val paces: PlanPaces,
 ) {
     private class Found(val advice: Advice, val dto: AdviceDto)
 
     @Transactional(readOnly = true)
-    fun current(userId: UUID, reshape: Boolean = false): PlanAdviceDto {
+    fun current(userId: UUID, knows: AppKnows = AppKnows()): PlanAdviceDto {
         val time = support.userTime(userId)
         val plan = activePlan(userId, time.today) ?: return PlanAdviceDto()
         val pause = repo.openBreaks(userId, plan.id, time.today).firstOrNull()?.dto
-        return PlanAdviceDto(find(plan, time, reshape)?.dto, pause)
+        val change = repo.openChange(userId, plan.id)?.takeIf { it.on >= time.today.minus(CHANGE_SHOWN_DAYS, DateTimeUnit.DAY) }
+        return PlanAdviceDto(find(plan, time, knows)?.dto, pause, change)
+    }
+
+    /** What a run changed is seen now: it stays, or the paces from before it come back. */
+    @Transactional
+    fun answerChange(userId: UUID, id: String, keep: Boolean, knows: AppKnows = AppKnows()): PlanAdviceDto {
+        jdbc.lockUserChanges(userId)
+        val time = support.userTime(userId)
+        val plan = activePlan(userId, time.today) ?: throw notFound("Change")
+        val change = repo.openChange(userId, plan.id)?.takeIf { it.id == id } ?: throw if (repo.hasChange(userId, id)) invalidState("Out of date", "This was answered already.") else notFound("Change")
+        if (!keep) paces.change(plan, change.pacesBefore.toPaces(), time.today, time)
+        repo.answerChange(UUID.fromString(id), time.now)
+        return current(userId, knows)
     }
 
     @Transactional
-    fun accept(userId: UUID, id: String, reshape: Boolean = false): PlanAdviceDto {
-        val (plan, time, found) = answering(userId, id, reshape)
+    fun accept(userId: UUID, id: String, knows: AppKnows = AppKnows()): PlanAdviceDto {
+        val (plan, time, found) = answering(userId, id, knows)
         val advice = found.advice
         when {
             advice.reshape != null -> planService.reshape(userId, plan.id, ReshapePlanRequest(wishes = advice.reshape.wishes), advice.reshape.share)
-            advice.paces != null -> repace(plan, advice.paces, time)
+            advice.paces != null -> {
+                paces.change(plan, advice.paces, time.today, time)
+                repo.openChange(userId, plan.id)?.let { repo.answerChange(UUID.fromString(it.id), time.now) }
+            }
             else -> apply(plan, advice.changes, time)
         }
         repo.saveAnswer(userId, advice.subject, time.today)
-        return current(userId, reshape)
+        return current(userId, knows)
     }
 
     @Transactional
-    fun decline(userId: UUID, id: String, reshape: Boolean = false): PlanAdviceDto {
-        val (_, time, found) = answering(userId, id, reshape)
+    fun decline(userId: UUID, id: String, knows: AppKnows = AppKnows()): PlanAdviceDto {
+        val (_, time, found) = answering(userId, id, knows)
         repo.saveAnswer(userId, found.advice.subject, time.today)
-        return current(userId, reshape)
+        return current(userId, knows)
     }
 
     @Transactional
@@ -147,20 +165,19 @@ class PlanAdviceService(
 
     private data class Answering(val plan: PlanRow, val time: TrainingSupport.UserTime, val found: Found)
 
-    private fun answering(userId: UUID, id: String, reshape: Boolean): Answering {
+    private fun answering(userId: UUID, id: String, knows: AppKnows): Answering {
         // Two answers at once: the second finds the calendar as the first left it.
         jdbc.lockUserChanges(userId)
         val time = support.userTime(userId)
         val plan = activePlan(userId, time.today)
-        val found = plan?.let { find(it, time, reshape) }?.takeIf { it.dto.id == id }
+        val found = plan?.let { find(it, time, knows) }?.takeIf { it.dto.id == id }
             ?: throw invalidState("Out of date", "The plan changed since. Look at it again.")
         return Answering(plan, time, found)
     }
 
     private fun activePlan(userId: UUID, today: LocalDate): PlanRow? = plans.currentPlan(userId)?.takeIf { effectiveStatus(it, today) == PlanStatus.ACTIVE }
 
-    /** [reshape]: whether the app knows the suggestions that build the plan anew. */
-    private fun find(plan: PlanRow, time: TrainingSupport.UserTime, reshape: Boolean): Found? {
+    private fun find(plan: PlanRow, time: TrainingSupport.UserTime, knows: AppKnows): Found? {
         val today = time.today
         if (repo.openBreaks(plan.userId, plan.id, today).any { it.dto.from <= today }) return null
         val from = today.minus(LOOK_BACK_DAYS, DateTimeUnit.DAY)
@@ -174,7 +191,7 @@ class PlanAdviceService(
         }.mapNotNull { w ->
             plans.findComparison(plan.userId, UUID.fromString(w.id))?.let { PlanAdvisor.session(w.scheduledOn, it.compliance.steps, plan.inputs, time.profile.maxHr) }
         }
-        val anew = if (reshape && repo.openBreaks(plan.userId, plan.id, today).isEmpty()) planService.reshapeFrom(plan, time) else null
+        val anew = if (knows.reshape && repo.openBreaks(plan.userId, plan.id, today).isEmpty()) planService.reshapeFrom(plan, time) else null
         val input = AdviceInput(
             today = today,
             planId = plan.id.toString(),
@@ -190,6 +207,7 @@ class PlanAdviceService(
             lately = if (anew == null) emptyList() else lately(plan, today, workouts, activities),
             felt = workouts.filter { it.planId == plan.id.toString() && it.role in DEMANDING }.mapNotNull { w -> w.feeling?.let { FeltRun(w.scheduledOn, it) } },
             from = anew,
+            week = if (knows.weekly) week(plan, today, workouts, activities) else null,
         )
         val advice = PlanAdvisor.advise(input) ?: return null
         val context = context(plan, time)
@@ -201,16 +219,18 @@ class PlanAdviceService(
                 changes = advice.changes.map { c ->
                     when (c) {
                         is PlanChange.Move -> AdviceChangeDto(c.workout, to = c.to)
-                        is PlanChange.Ease -> AdviceChangeDto(c.workout, definition = c.definition, estimate = WorkoutEstimator.estimate(c.definition, context))
+                        is PlanChange.Ease -> AdviceChangeDto(c.workout, definition = c.definition, estimate = WorkoutEstimator.estimate(c.definition, context), role = WorkoutRole.EASY)
                         is PlanChange.Skip -> AdviceChangeDto(c.workout, skipped = true)
+                        is PlanChange.Become -> AdviceChangeDto(c.workout, definition = c.definition, estimate = WorkoutEstimator.estimate(c.definition, context))
                     }
                 },
                 night = night?.takeIf { advice.kind == AdviceKind.EASE_TODAY }?.let { AdviceNightDto(it.sleepSeconds, it.sleepScore, it.hrv, it.hrvLow, it.lowHrv) },
                 pacesNow = plan.inputs.paces.takeIf { advice.paces != null },
-                pacesNew = advice.paces?.dto(),
+                pacesNew = advice.paces?.toDto(),
                 plannedSeconds = advice.planned,
                 ranSeconds = advice.ran,
                 from = anew.takeIf { advice.reshape != null },
+                sign = advice.sign,
             ),
         )
     }
@@ -219,17 +239,38 @@ class PlanAdviceService(
     private fun lately(plan: PlanRow, today: LocalDate, workouts: List<ScheduledWorkoutDto>, activities: Map<LocalDate, List<TimedActivity>>): List<PlannedAndRun> {
         val monday = PlanGenerator.monday(today)
         val first = monday.minus(PlanAdvisor.FIT_WEEKS * 7, DateTimeUnit.DAY)
-        if (first < plan.startDate || plan.inputs.reshapedFrom.let { it != null && first < it }) return emptyList()
-        if (repo.allBreaks(plan.userId).any { it.from < monday && (it.easyUntil ?: it.to) >= first }) return emptyList()
+        if (!whole(plan, first, monday)) return emptyList()
         return (0 until PlanAdvisor.FIT_WEEKS).map { w ->
-            val week = first.plus(w * 7, DateTimeUnit.DAY)..first.plus(w * 7 + 6, DateTimeUnit.DAY)
-            PlannedAndRun(
-                workouts.filter { it.planId == plan.id.toString() && it.scheduledOn in week }.sumOf { it.estimate.durationSeconds ?: 0 },
-                activities.filterKeys { it in week }.values.flatten().filter { it.summary.sport == Sport.RUNNING }
-                    .sumOf { it.timerS ?: it.summary.elapsedS ?: 0.0 }.roundToInt(),
-            )
+            val week = weekFrom(first.plus(w * 7, DateTimeUnit.DAY))
+            PlannedAndRun(planned(plan, workouts, week), activities.runs(week).sum())
         }
     }
+
+    /** The week to look at today, when it was whole; a first 5 km has its own steps and no look. */
+    private fun week(plan: PlanRow, today: LocalDate, workouts: List<ScheduledWorkoutDto>, activities: Map<LocalDate, List<TimedActivity>>): WeekRun? {
+        val monday = PlanAdvisor.weekToLookAt(today) ?: return null
+        if (plan.goal == TrainingGoal.FIRST_FIVE_K || !whole(plan, monday, monday.plus(7, DateTimeUnit.DAY))) return null
+        val days = weekFrom(monday)
+        val lately = (0..3).map { activities.runs(weekFrom(monday.minus(it * 7, DateTimeUnit.DAY))) }
+        return WeekRun(
+            monday, planned(plan, workouts, days), lately.first().sum(), lately.maxOf { it.sum() }, lately.flatten().maxOrNull() ?: 0,
+            health.days(plan.userId, days.start.toJavaLocalDate(), days.endInclusive.toJavaLocalDate()).count { Night(it.sleepSeconds, it.sleepScore, it.hrvNight, it.hrvBalancedLow).rough },
+        )
+    }
+
+    /** Whether the days from [first] to before [end] were in the plan as it is now, and none of them off. */
+    private fun whole(plan: PlanRow, first: LocalDate, end: LocalDate): Boolean =
+        first >= plan.startDate && plan.inputs.reshapedFrom.let { it == null || first >= it } &&
+            repo.allBreaks(plan.userId).none { it.from < end && (it.easyUntil ?: it.to) >= first }
+
+    private fun weekFrom(monday: LocalDate) = monday..monday.plus(6, DateTimeUnit.DAY)
+
+    private fun planned(plan: PlanRow, workouts: List<ScheduledWorkoutDto>, week: ClosedRange<LocalDate>) =
+        workouts.filter { it.planId == plan.id.toString() && it.scheduledOn in week }.sumOf { it.estimate.durationSeconds ?: 0 }
+
+    /** How long each run was, in seconds. */
+    private fun Map<LocalDate, List<TimedActivity>>.runs(week: ClosedRange<LocalDate>): List<Int> =
+        filterKeys { it in week }.values.flatten().filter { it.summary.sport == Sport.RUNNING }.map { (it.timerS ?: it.summary.elapsedS ?: 0.0).roundToInt() }
 
     /** The subject and everything that would change, with the versions it was worked out from. */
     private fun id(a: Advice): String = (listOf(a.kind.name, a.subject) + a.changes.map { c ->
@@ -237,6 +278,7 @@ class PlanAdviceService(
             is PlanChange.Move -> "to ${c.to}"
             is PlanChange.Ease -> "easy"
             is PlanChange.Skip -> "skip"
+            is PlanChange.Become -> "as ${c.definition.name} ${c.definition.steps.hashCode()}"
         }
         "${c.workout.id} v${c.workout.version} $what"
     } + listOfNotNull(a.paces?.let { "${it.tempo}/${it.interval}" }, a.reshape?.toString())).joinToString("|")
@@ -253,30 +295,18 @@ class PlanAdviceService(
                 plans.updateWorkout(plan.userId, id, w.version, w.scheduledOn, c.definition, WorkoutEstimator.estimate(c.definition, context(plan, time)), time.now, WorkoutRole.EASY),
             ) { "changed under the lock" }
             is PlanChange.Skip -> plans.setWorkoutStatus(plan.userId, id, ScheduledWorkoutStatus.SKIPPED, time.now)
+            is PlanChange.Become -> check(
+                plans.updateWorkout(plan.userId, id, w.version, w.scheduledOn, c.definition, WorkoutEstimator.estimate(c.definition, context(plan, time)), time.now),
+            ) { "changed under the lock" }
         }
     }
-
-    /** Every session still to come aims at the new paces, and so does the plan. */
-    private fun repace(plan: PlanRow, new: Paces, time: TrainingSupport.UserTime) {
-        val old = PlanAdvisor.pacesOf(plan.inputs)!!
-        val inputs = plan.inputs.copy(paces = new.dto(), zonePacesSecondsPerKm = new.zonePaces())
-        plans.updateInputs(plan, inputs, time.now)
-        val context = EstimateContext(inputs.zonePacesSecondsPerKm, time.profile.maxHr)
-        plans.workoutsOfPlan(plan.id)
-            .filter { it.status == ScheduledWorkoutStatus.PLANNED && it.scheduledOn >= time.today && it.kind != ScheduledWorkoutKind.RACE }
-            .forEach { w ->
-                val definition = PlanAdvisor.repaced(w.definition, old, new)
-                if (definition != w.definition) {
-                    plans.updateWorkout(plan.userId, UUID.fromString(w.id), w.version, w.scheduledOn, definition, WorkoutEstimator.estimate(definition, context), time.now)
-                }
-            }
-    }
-
-    private fun Paces.dto() = PlanPacesDto(easy, tempo, interval)
 
     companion object {
         const val LOOK_BACK_DAYS = 28
         const val LOOK_AHEAD_DAYS = 14
+
+        /** After that nobody wonders any more. */
+        const val CHANGE_SHOWN_DAYS = 14
 
         /** The runs worth asking about: how an easy one felt says little about the plan. */
         val DEMANDING = setOf(WorkoutRole.LONG, WorkoutRole.THRESHOLD, WorkoutRole.INTERVALS)

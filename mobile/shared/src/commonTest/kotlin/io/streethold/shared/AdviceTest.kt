@@ -4,7 +4,9 @@ import io.streethold.contracts.api.plan.AdviceKind
 import io.streethold.contracts.api.plan.AdviceNightDto
 import io.streethold.contracts.api.plan.BreakReason
 import io.streethold.contracts.api.plan.PlanBreakDto
+import io.streethold.contracts.api.plan.PlanChangeDto
 import io.streethold.contracts.api.plan.PlanPacesDto
+import io.streethold.contracts.api.plan.WeekSign
 import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.domain.AdviceChange
 import io.streethold.domain.AppError
@@ -13,6 +15,7 @@ import io.streethold.domain.PlanAdvice
 import io.streethold.domain.PlanNews
 import io.streethold.shared.calendar.AdviceViewModel
 import io.streethold.shared.calendar.adviceWords
+import io.streethold.shared.calendar.changeWords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -83,6 +86,64 @@ class AdviceTest {
         assertEquals(listOf("You run less than the plan. Fit it to you?", "You ran 4 h of 7 h 20 min in two weeks.", "From Monday 14 December: the weeks are built anew", "Change it"), fit)
         assertEquals("Your hard runs feel too hard. Make them easier?", words(PlanAdvice("a", AdviceKind.EASIER_PLAN, from = day(14)))[0])
         assertEquals("Your hard runs feel easy. Step it up?", words(PlanAdvice("a", AdviceKind.HARDER_PLAN, from = day(14)))[0])
+    }
+
+    @Test
+    fun theLookAtAWeekSaysWhatWeighedMost() {
+        val easy = workout("easy", day(11))
+        val more = listOf(AdviceChange(easy, easy))
+        val up = words(PlanAdvice("a", AdviceKind.WEEK_UP, more, plannedSeconds = 10_800, ranSeconds = 10_200))
+        assertEquals(listOf("Good week. Add a little?", "You ran 2 h 50 min of 3 h planned."), up.take(2))
+        assertTrue(up[2].startsWith("Friday: "), "$up")
+        assertEquals("Change it", up.last())
+        val down = words(PlanAdvice("a", AdviceKind.WEEK_DOWN, more, plannedSeconds = 10_800, ranSeconds = 5_400, sign = WeekSign.RAN_LESS))
+        assertEquals(listOf("Ease off a little?", "You ran 1 h 30 min of 3 h planned."), down.take(2))
+        assertEquals("You had some rough nights.", words(PlanAdvice("a", AdviceKind.WEEK_DOWN, more, sign = WeekSign.ROUGH_NIGHTS))[1])
+        val again = words(PlanAdvice("a", AdviceKind.WEEK_KEEP, more, sign = WeekSign.MISSED_HARD))
+        assertEquals(listOf("Do the hard run again?", "You missed a hard run."), again.take(2))
+        // Nothing to change: only seen.
+        assertEquals(listOf("Good week. Keep it up.", "You ran 3 h of 3 h planned.", "OK"), words(PlanAdvice("a", AdviceKind.WEEK_KEEP, plannedSeconds = 10_800, ranSeconds = 10_800)))
+        assertEquals(listOf("Your plan goes on as it is.", "A run felt too hard.", "OK"), words(PlanAdvice("a", AdviceKind.WEEK_KEEP, plannedSeconds = 10_800, ranSeconds = 10_800, sign = WeekSign.FELT_HARD)))
+    }
+
+    private val faster = PlanChangeDto("c", "run", today, 3_000, 750, PlanPacesDto(330, 275, 255), PlanPacesDto(330, 262, 240))
+
+    @Test
+    fun aFastRunThatChangedThePlanSaysWhichAndWhatChanged() {
+        val w = changeWords(faster, UnitSystem.METRIC)
+        assertEquals("Your 3 km in 12:30 made your plan faster.", w.title.english())
+        assertEquals(listOf("Tempo: 4:22, was 4:35", "Intervals: 4:00, was 4:15"), w.rows.map { (l, v) -> "${l.english()}: ${v.english()}" })
+    }
+
+    @Test
+    fun whatARunChangedIsKeptOrTakenBack() = runTest {
+        val training = FakeTraining()
+        val vm = AdviceViewModel(training)
+        vm.answerChange(true)
+        assertEquals(emptyList(), training.calls, "nothing changed, nothing to answer")
+        training.news = Outcome.Success(PlanNews(change = faster))
+        vm.refresh()
+        training.news = Outcome.Success(PlanNews())
+        vm.answerChange(false)
+        assertTrue("change c false" in training.calls)
+        assertNull(vm.state.value.news.change)
+        assertEquals("Plan changed.", vm.state.value.message?.english())
+
+        training.news = Outcome.Success(PlanNews(change = faster))
+        vm.refresh()
+        vm.answerChange(true)
+        assertNull(vm.state.value.message, "it was changed before")
+    }
+
+    @Test
+    fun aWeekThatChangesNothingSaysNothingChanged() = runTest {
+        val training = FakeTraining()
+        training.news = Outcome.Success(PlanNews(PlanAdvice("a", AdviceKind.WEEK_KEEP)))
+        val vm = AdviceViewModel(training)
+        vm.refresh()
+        vm.answer(true)
+        assertTrue("answer a true" in training.calls)
+        assertNull(vm.state.value.message)
     }
 
     @Test

@@ -66,7 +66,7 @@ class PlanService(
 ) {
 
     /** How long to train for [goal], by what the last weeks of running show ([PlanLength]). */
-    @Transactional(readOnly = true)
+    @Transactional
     fun length(userId: UUID, goal: TrainingGoal, targetTimeSeconds: Int?): PlanLengthDto {
         val planGoal = PlanGoal.valueOf(goal.name)
         val meters = planGoal.raceMeters

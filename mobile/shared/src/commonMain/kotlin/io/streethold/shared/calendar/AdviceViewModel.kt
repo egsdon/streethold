@@ -2,6 +2,7 @@ package io.streethold.shared.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.streethold.contracts.api.plan.AdviceKind
 import io.streethold.contracts.api.plan.BreakReason
 import io.streethold.domain.Outcome
 import io.streethold.domain.PlanNews
@@ -46,16 +47,24 @@ class AdviceViewModel(private val training: TrainingRepository) : ViewModel() {
     }
 
     fun answer(accept: Boolean) {
-        val id = _state.value.news.advice?.id ?: return
-        change(if (accept) uiText(Res.string.advice_done) else null) {
-            when (val r = training.answerAdvice(id, accept)) {
-                is Outcome.Success -> {
-                    _state.update { it.copy(news = r.value) }
-                    null
-                }
-                is Outcome.Failure -> r
-            }
+        val advice = _state.value.news.advice ?: return
+        // A week that stays as planned was only looked at.
+        val changes = accept && (advice.kind != AdviceKind.WEEK_KEEP || advice.changes.isNotEmpty())
+        change(if (changes) uiText(Res.string.advice_done) else null) { heard(training.answerAdvice(advice.id, accept)) }
+    }
+
+    /** What a run changed by itself: seen, or with [keep] false as it was before. */
+    fun answerChange(keep: Boolean) {
+        val id = _state.value.news.change?.id ?: return
+        change(if (keep) null else uiText(Res.string.advice_done)) { heard(training.answerChange(id, keep)) }
+    }
+
+    private fun heard(r: Outcome<PlanNews>): Outcome.Failure? = when (r) {
+        is Outcome.Success -> {
+            _state.update { it.copy(news = r.value) }
+            null
         }
+        is Outcome.Failure -> r
     }
 
     fun startBreak(reason: BreakReason, from: LocalDate, to: LocalDate) =

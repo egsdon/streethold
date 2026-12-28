@@ -21,6 +21,7 @@ import io.streethold.shared.resources.plan_kind_hills
 import io.streethold.shared.resources.plan_kind_intervals
 import io.streethold.shared.resources.plan_kind_race
 import io.streethold.shared.resources.plan_kind_tempo
+import io.streethold.shared.resources.plan_kind_test
 import io.streethold.shared.resources.plan_kind_times
 import io.streethold.shared.resources.plan_long_run
 import io.streethold.shared.resources.plan_now_to
@@ -88,6 +89,7 @@ private val PlannedWorkout.hard: Boolean get() = role == WorkoutRole.THRESHOLD |
 /** Which hard run it is, by the name the server's planner gave it. */
 private val PlannedWorkout.hardKind: StringResource
     get() = when {
+        definition.name.startsWith("Test run ") -> Res.string.plan_kind_test
         definition.name.startsWith("Hills ") -> Res.string.plan_kind_hills
         definition.name.startsWith("Fast repeats ") -> Res.string.plan_kind_fast
         definition.name.startsWith("Sharpen ") || " at " in definition.name -> Res.string.plan_kind_race

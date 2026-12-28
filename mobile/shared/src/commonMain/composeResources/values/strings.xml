@@ -1376,6 +1376,20 @@
     <string name="advice_let_go">Let it go</string>
     <string name="advice_keep">Keep it</string>
     <string name="advice_done">Plan changed.</string>
+    <string name="advice_week_up">Good week. Add a little?</string>
+    <string name="advice_week_good">Good week. Keep it up.</string>
+    <string name="advice_week_on">Your plan goes on as it is.</string>
+    <string name="advice_week_again">Do the hard run again?</string>
+    <string name="advice_week_down">Ease off a little?</string>
+    <string name="advice_week_ran">You ran %1$s of %2$s planned.</string>
+    <string name="advice_sign_felt">A run felt too hard.</string>
+    <string name="advice_sign_missed">You missed a hard run.</string>
+    <string name="advice_sign_slower">Your hard run was slower than planned.</string>
+    <string name="advice_sign_nights">You had some rough nights.</string>
+    <string name="action_ok">OK</string>
+    <string name="plan_faster_title">Your %1$s in %2$s made your plan faster.</string>
+    <string name="plan_faster_was">%1$s, was %2$s</string>
+    <string name="plan_faster_undo">Undo</string>
     <string name="break_button">Take a break</string>
     <string name="break_title">Take a break</string>
     <string name="break_sick">Sick</string>
@@ -1546,6 +1560,7 @@
     <string name="plan_kind_hills">hills</string>
     <string name="plan_kind_fast">fast repeats</string>
     <string name="plan_kind_race">race pace</string>
+    <string name="plan_kind_test">test run</string>
     <string name="plan_easy_runs">Easy runs</string>
     <string name="plan_easier_weeks">Easier weeks</string>
     <string name="plan_first_hard">First hard run</string>
@@ -1558,6 +1573,17 @@
     <string name="plan_note_walk_jog">Walk or jog</string>
     <string name="plan_note_uphill">Uphill, strong and upright. No hill: run it quick on the flat</string>
     <string name="plan_note_jog_down">Jog back down</string>
+    <string name="plan_note_test">As far as you can, at an even pace</string>
+    <string name="plan_note_incline">Set the treadmill to 6% uphill</string>
+    <string name="plan_note_flat">Flat again, jog easily</string>
+    <string name="today_title">Today is different</string>
+    <string name="today_hint">Less time, tired or on a treadmill?</string>
+    <string name="today_less_time">Less time</string>
+    <string name="today_tired">Tired</string>
+    <string name="today_treadmill">Treadmill</string>
+    <string name="today_hot">Hot day</string>
+    <string name="today_feels">Feels like %1$s</string>
+    <string name="today_as_planned">As planned</string>
     <string name="feeling_title">How did it feel?</string>
     <string name="feeling_easy">Easy</string>
     <string name="feeling_right">Right</string>
@@ -1632,7 +1658,6 @@
     <string name="ghost_say_even">Side by side with %1$s.</string>
     <string name="ghost_say_passed">You passed %1$s!</string>
     <string name="ghost_say_passed_by">%1$s passed you.</string>
-    <string name="settings_watch">Watch</string>
     <!-- This week's challenges; each adds points to the rank. -->
     <string name="challenges_title">This week's challenges</string>
     <string name="challenge_days">Run on %1$d days</string>
@@ -1855,6 +1880,10 @@
     <string name="home_your_plan">Your plan</string>
     <string name="home_open_plan">Open your plan</string>
     <string name="home_your_town">Your town</string>
+    <string name="home_watch">From your watch</string>
+    <string name="home_no_data">No data found</string>
+    <string name="home_no_data_text">Connect a watch to see your sleep and HRV here.</string>
+    <string name="home_watch_waits">It shows up once your watch has synced.</string>
     <string name="home_best_time">Best time to run: %1$s</string>
     <plurals name="home_week_runs">
         <item quantity="one">%1$d of %2$d run done this week</item>
@@ -1930,9 +1959,16 @@
     <!-- The phone's own health app -->
     <string name="health_apple">Apple Health</string>
     <string name="health_connect">Health Connect</string>
-    <string name="health_text">Brings in sleep, steps and runs from other watches, and saves your runs there</string>
+    <string name="health_text">Brings in sleep, steps and runs from your watch, and saves your runs there</string>
     <string name="health_refused">Nothing was allowed, so it stays off.</string>
     <string name="health_failed">That didn't work. Try again.</string>
+    <string name="watches_connect">Connect a watch</string>
+    <string name="watches_line">Sleep, heart rate and runs come in by themselves.</string>
+    <string name="watches_works_with">Works with</string>
+    <string name="watches_first">First let your watch's app share with %1$s.</string>
+    <string name="watches_get">Get Health Connect from Google Play first.</string>
+    <string name="watches_apple">Nothing else to do</string>
+    <string name="watches_strap">Any with Bluetooth, added before a run</string>
 
     <!-- What went wrong, where the server didn't say -->
     <string name="error_offline">You're offline or the server can't be reached. Try again.</string>

@@ -1,5 +1,6 @@
 package io.streethold.shared.home
 
+import io.streethold.shared.health.HealthBook
 import kotlinx.datetime.toLocalDateTime
 import io.streethold.shared.resources.date_today
 import androidx.compose.foundation.layout.Column
@@ -97,7 +98,7 @@ internal sealed interface HomePlan {
     }
 }
 
-/** What the app opens on: the weather, what you did today, your plan, and with Plus your town. */
+/** What the app opens on: the weather, what you did today, your plan, what your watch says, and with Plus your town. */
 @Composable
 fun HomeScreen(
     onOpenActivity: (String) -> Unit,
@@ -108,6 +109,7 @@ fun HomeScreen(
     onRecord: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotices: () -> Unit,
+    onConnectWatch: () -> Unit,
 ) {
     val days = koinViewModel<HomeViewModel>()
     val s by days.state.collectAsStateWithLifecycle()
@@ -127,6 +129,8 @@ fun HomeScreen(
     }
     val words = firstWords(s, onOpenSettings)
     val plan = remember(s) { HomePlan.of(s) }
+    val health by koinInject<HealthBook>().on.collectAsStateWithLifecycle()
+    val watch = remember(s, health) { WatchNumbers.of(s, health) }
     // The best hour is on the sky already.
     val night = s.recovery?.let { RecoveryFormat.hint(it, s.today) }?.resolve()
     val outside = outsideNow(s)
@@ -175,6 +179,7 @@ fun HomeScreen(
                 }
             }
         }
+        watchParts(watch, onConnectWatch)
         if (!locked) part(key = "town", top = 26.dp) { TownCard(s.units, onOpenTown) }
     }
 }

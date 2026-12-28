@@ -182,6 +182,7 @@
     <string name="plan_sharpen">Mprehje %1$s × %2$s</string>
     <string name="plan_race_repeats">%1$s × %2$s: %3$s</string>
     <string name="plan_run">Vrapim %1$s</string>
+    <string name="plan_test_run">Vrapim prove %1$s</string>
     <string name="plan_walk_run">Ecje dhe vrapim %1$s × %2$s</string>
     <string name="plan_effort_race">ritmi i garës</string>
     <string name="plan_effort_5k">si në 5 km</string>

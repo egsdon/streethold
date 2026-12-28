@@ -1,6 +1,6 @@
 name: Server check
 
-# Asks every 15 minutes whether the server answers. A failed run is the warning: GitHub emails it to the owner.
+# Asks whether the server answers: every 15 minutes if GitHub kept to it, in fact every few hours. A failed run is the warning: GitHub emails it to the owner.
 # The address is the secret SERVER_URL (https://<address>); without it, as in a copy of this repository, nothing runs.
 on:
   schedule:

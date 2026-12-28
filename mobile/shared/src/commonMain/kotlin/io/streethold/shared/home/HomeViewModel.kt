@@ -214,11 +214,11 @@ class HomeViewModel(
         readGarmin()
     }
 
-    /** Last night, which the server has just asked Garmin for. At most every few minutes; saved with the Progress tab. */
+    /** Last night, which the server has just asked Garmin for. At most every few minutes once there is something; saved with the Progress tab. */
     private suspend fun fetchRecovery() {
         val repo = progress ?: return
         val now = clock.now()
-        if (recoveryAt?.let { now - it < RECOVERY_EVERY } == true) return
+        if (_state.value.recovery != null && recoveryAt?.let { now - it < RECOVERY_EVERY } == true) return
         val r = repo.progress(RECOVERY_WEEKS) as? Outcome.Success ?: return
         recoveryAt = now
         _state.update { it.copy(progress = r.value) }

@@ -5,6 +5,8 @@ import io.streethold.backend.common.uuid
 import io.streethold.contracts.api.ContractsJson
 import io.streethold.contracts.api.plan.BreakReason
 import io.streethold.contracts.api.plan.PlanBreakDto
+import io.streethold.contracts.api.plan.PlanChangeDto
+import io.streethold.contracts.api.plan.PlanPacesDto
 import io.streethold.contracts.api.plan.ScheduledWorkoutDto
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.toJavaLocalDate
@@ -64,6 +66,43 @@ class PlanAdviceRepository(private val jdbc: JdbcClient) {
     fun endBreak(id: UUID, now: Instant) {
         jdbc.sql("update plan_break set ended_at = :now where id = :id").param("id", id).param("now", now.toOffsetDateTime()).update()
     }
+
+    /** The change [c] a run made to a plan. One not answered yet goes into it: the way back leads to the paces before both. */
+    fun saveChange(userId: UUID, planId: UUID, c: PlanChangeDto, now: Instant) {
+        val open = openChange(userId, planId)
+        if (open != null) answerChange(UUID.fromString(open.id), now)
+        jdbc.sql(
+            """
+            insert into plan_pace_change (id, user_id, plan_id, activity_id, meters, seconds, changed_on, paces_before, paces_after, created_at)
+            values (:id, :u, :plan, :activity, :meters, :seconds, :on, cast(:before as jsonb), cast(:after as jsonb), :now)
+            """,
+        ).param("id", UUID.fromString(c.id)).param("u", userId).param("plan", planId).param("activity", UUID.fromString(c.activityId))
+            .param("meters", c.meters).param("seconds", c.seconds).param("on", c.on.toJavaLocalDate())
+            .param("before", ContractsJson.encodeToString(PlanPacesDto.serializer(), open?.pacesBefore ?: c.pacesBefore))
+            .param("after", ContractsJson.encodeToString(PlanPacesDto.serializer(), c.pacesNow)).param("now", now.toOffsetDateTime()).update()
+    }
+
+    /** What a run changed about the plan and nobody answered yet. */
+    fun openChange(userId: UUID, planId: UUID): PlanChangeDto? =
+        jdbc.sql("select * from plan_pace_change where user_id = :u and plan_id = :p and answered_at is null order by created_at desc limit 1")
+            .param("u", userId).param("p", planId).query { rs, _ -> rs.toChange() }.optional().orElse(null)
+
+    /** What the run [activityId] changed about the plan last, answered or not. */
+    fun changeBy(userId: UUID, planId: UUID, activityId: UUID): PlanChangeDto? =
+        jdbc.sql("select * from plan_pace_change where user_id = :u and plan_id = :p and activity_id = :a order by created_at desc limit 1")
+            .param("u", userId).param("p", planId).param("a", activityId).query { rs, _ -> rs.toChange() }.optional().orElse(null)
+
+    fun hasChange(userId: UUID, id: String): Boolean =
+        jdbc.sql("select exists (select 1 from plan_pace_change where user_id = :u and id::text = :id)").param("u", userId).param("id", id).query(Boolean::class.java).single()
+
+    fun answerChange(id: UUID, now: Instant) {
+        jdbc.sql("update plan_pace_change set answered_at = :now where id = :id and answered_at is null").param("id", id).param("now", now.toOffsetDateTime()).update()
+    }
+
+    private fun ResultSet.toChange() = PlanChangeDto(
+        uuid("id").toString(), uuid("activity_id").toString(), day("changed_on")!!, getInt("meters"), getInt("seconds"),
+        ContractsJson.decodeFromString(PlanPacesDto.serializer(), getString("paces_before")), ContractsJson.decodeFromString(PlanPacesDto.serializer(), getString("paces_after")),
+    )
 
     fun allBreaks(userId: UUID): List<PlanBreakDto> =
         jdbc.sql("select * from plan_break where user_id = :u order by from_day, created_at").param("u", userId).query { rs, _ -> rs.toBreak().dto }.list()

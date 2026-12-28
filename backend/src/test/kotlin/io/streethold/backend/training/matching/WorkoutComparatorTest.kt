@@ -314,4 +314,30 @@ class WorkoutComparatorTest {
         assertEquals(TargetCheckGap.TOO_FEW_READINGS, lapsOnly.steps[1].inTargetGap)
         assertNull(lapsOnly.summary.inTargetPercent)
     }
+
+    @Test
+    fun `a hill and a hot day are taken out of a step's speed, and nothing else is`() {
+        val rec = recording(listOf(Block(600, 2.8), Block(1200, 3.0), Block(300, 2.6)))
+        val tempo = WorkoutDefinition(
+            sport = Sport.RUNNING, name = "Tempo 20 min",
+            steps = listOf(
+                WorkoutStep.Single(StepIntent.WARMUP, StepDuration.Time(600)), WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(1200), StepTarget.Pace(300, 5)),
+                WorkoutStep.Single(StepIntent.COOLDOWN, StepDuration.Time(300)),
+            ),
+        )
+        fun with(altitude: DoubleArray? = null, climbs: Boolean = true, feelsC: Double? = null) = WorkoutComparator.compare(
+            tempo, Recording(rec.startAt, rec.timerS, rec.elapsedS, rec.distanceM, rec.laps, rec.time, rec.distance, rec.speed, rec.hr, altitude = altitude, climbs = climbs, feelsC = feelsC), null,
+        ).steps.map { it.actual!!.flatSpeedMps }
+        assertEquals(listOf(null, null, null), with())
+        assertEquals(listOf(null, null, null), with(altitude = DoubleArray(rec.time.size) { 80.0 }, feelsC = 12.0))
+        // 2 % up all through the tempo: 7 % harder than flat.
+        val d = rec.distance!!
+        val climb = DoubleArray(d.size) { 80 + (d[it] - 1680).coerceIn(0.0, 3600.0) * 0.02 }
+        val (before, up) = with(altitude = climb)
+        assertNull(before)
+        assertEquals(3.21, up!!, 0.02)
+        assertNull(with(altitude = climb, climbs = false)[1], "a phone's height isn't good enough for that")
+        // 25 °C is ten above comfortable: 3 %.
+        assertEquals(3.09, with(feelsC = 25.0)[1]!!, 0.01)
+    }
 }

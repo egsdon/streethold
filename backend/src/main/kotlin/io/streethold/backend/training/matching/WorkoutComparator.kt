@@ -1,7 +1,8 @@
 package io.streethold.backend.training.matching
 
-import io.streethold.backend.training.HrZones
 import io.streethold.backend.activity.ActivityMetrics
+import io.streethold.backend.training.HrZones
+import io.streethold.backend.training.engine.Hills
 import io.streethold.contracts.api.activity.LapDto
 import io.streethold.contracts.api.plan.ComparisonNote
 import io.streethold.contracts.api.plan.ComplianceSummaryDto
@@ -12,15 +13,17 @@ import io.streethold.contracts.api.plan.StepComparisonDto
 import io.streethold.contracts.api.plan.TargetCheckGap
 import io.streethold.contracts.api.plan.TargetMetric
 import io.streethold.contracts.api.plan.TargetRangeDto
+import io.streethold.contracts.workout.Heat
 import io.streethold.contracts.workout.StepDuration
 import io.streethold.contracts.workout.StepTarget
 import io.streethold.contracts.workout.WorkoutDefinition
 import io.streethold.contracts.workout.WorkoutStep
-import kotlinx.serialization.Serializable
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlin.time.Instant
+import kotlinx.serialization.Serializable
 
 /**
  * A recorded activity as the comparison needs it. Sample columns line up with [time] (seconds from [startAt]) and
@@ -38,6 +41,11 @@ class Recording(
     val hr: DoubleArray? = null,
     val cadence: DoubleArray? = null,
     val power: DoubleArray? = null,
+    val altitude: DoubleArray? = null,
+    /** Whether height was measured well enough to count uphill. */
+    val climbs: Boolean = false,
+    /** How warm it felt; null when that isn't known. */
+    val feelsC: Double? = null,
 )
 
 /** A workout compared with the activity that completed it, as stored with the workout. */
@@ -169,6 +177,7 @@ object WorkoutComparator {
             durationSeconds = round1(duration),
             distanceMeters = distance?.let(::round1),
             avgSpeedMps = speedOf(distance, duration),
+            flatSpeedMps = s.flatSpeed(window, speedOf(distance, duration)),
             avgHr = window?.let { s.average(s.hr, it) }?.roundToInt(),
             avgCadence = window?.let { s.average(s.cadence, it) }?.let(::round1),
             avgPower = window?.let { s.average(s.power, it) }?.roundToInt(),
@@ -187,6 +196,7 @@ object WorkoutComparator {
             durationSeconds = round1(duration),
             distanceMeters = distance?.let(::round1),
             avgSpeedMps = lap.avgSpeedMps?.let(::round3) ?: speedOf(distance, duration),
+            flatSpeedMps = s.flatSpeed(window, lap.avgSpeedMps ?: speedOf(distance, duration)),
             avgHr = lap.avgHr ?: window?.let { s.average(s.hr, it) }?.roundToInt(),
             avgCadence = (lap.avgCadence ?: window?.let { s.average(s.cadence, it) })?.let(::round1),
             avgPower = window?.let { s.average(s.power, it) }?.roundToInt(),
@@ -219,6 +229,7 @@ object WorkoutComparator {
                 durationSeconds = round1(duration),
                 distanceMeters = distance?.let(::round1),
                 avgSpeedMps = speedOf(distance, duration),
+                flatSpeedMps = s.flatSpeed(window, speedOf(distance, duration)),
                 avgHr = s.average(s.hr, window)?.roundToInt(),
                 avgCadence = s.average(s.cadence, window)?.let(::round1),
                 avgPower = s.average(s.power, window)?.roundToInt(),
@@ -341,6 +352,23 @@ object WorkoutComparator {
         val distance: DoubleArray? = rec.distance?.takeIf { d -> d.any { it.isFinite() } }?.let { d ->
             var last = d.first { it.isFinite() }
             DoubleArray(size) { i -> (if (d[i].isFinite()) d[i] else last).also { last = it } }
+        }
+
+        private val flat: DoubleArray? = distance?.takeIf { size > 1 }?.let { d -> Hills.filled(rec.altitude)?.let { Hills.flat(growing(d), it, rec.climbs) } }
+        private val heat = rec.feelsC?.let(Heat::slower) ?: 0.0
+
+        private fun growing(d: DoubleArray): DoubleArray {
+            var far = d[0]
+            return DoubleArray(size) { i -> maxOf(far, d[i]).also { far = it } }
+        }
+
+        /** [speed] with the hills and the heat of [w] taken out; null when they make less than a percent. */
+        fun flatSpeed(w: Window?, speed: Double?): Double? {
+            if (w == null || speed == null) return null
+            val far = distanceBetween(w)
+            val hills = if (flat == null || far == null || far <= 0) 1.0 else (flat[w.to] - flat[w.from]) / far
+            val all = hills / (1 - heat)
+            return if (abs(all - 1) < 0.01) null else round3(speed * all)
         }
 
         /** Speed over ± [PACE_SMOOTHING_S], within a stretch without pauses: from distance, else the speed column. */

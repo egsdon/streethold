@@ -7,7 +7,7 @@ Running and plans are the heart of the app. Today a plan without a race is the s
 - A plan for a purpose: raise VO2max, run faster, run longer, stay fit, come back after a break, all-round fitness, a race, a first 5 km.
 - A walk-through before the plan: one question a page, with what the app already measured filled in.
 - Every question changes the plan. A question that changes nothing isn't asked.
-- The plan can be changed while it runs, by the runner or by a suggestion, always with their yes.
+- The plan can be changed while it runs, by the runner or by a suggestion, always with their yes. (Since 28 December 2026 a fast run also makes the paces faster by itself, and can be undone: [plans that move](2026-12-28-plans-that-move.md).)
 - The same answers always give the same plan. No AI, no predicted race times, no made-up numbers.
 - Older apps keep working: a request without the new answers gives exactly the plan it gives now.
 

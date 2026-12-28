@@ -58,14 +58,14 @@ class PlanReasonsTest {
             listOf(
                 listOf(easy, run(WorkoutRole.INTERVALS, 40, "Intervals 5 × 2 min"), run(WorkoutRole.LONG, 65), run(null, 30, "Strength: squats")),
                 listOf(easy, run(WorkoutRole.INTERVALS, 50, "Intervals 5 × 3 min"), run(WorkoutRole.THRESHOLD, 50, "Tempo 20 min"), run(WorkoutRole.LONG, 80)),
-                listOf(easy, run(WorkoutRole.INTERVALS, 40, "Hills 8 × 45 s"), run(WorkoutRole.LONG, 60)),
+                listOf(easy, run(WorkoutRole.INTERVALS, 40, "Hills 8 × 45 s"), run(WorkoutRole.INTERVALS, 40, "Test run 12 min"), run(WorkoutRole.LONG, 60)),
             ),
             easier = setOf(2),
         )
         assertEquals(
             listOf(
                 "Running a week: 2 h 30 min now, up to 3 h 40 min in week 2", "Long run: 1 h now, up to 1 h 20 min",
-                "Hard runs: 2 × intervals, 1 × tempo, 1 × hills", "Easy runs: 6 of 10", "Easier weeks: 1",
+                "Hard runs: 2 × intervals, 1 × tempo, 1 × hills, 1 × test run", "Easy runs: 6 of 11", "Easier weeks: 1",
             ),
             facts(p),
         )

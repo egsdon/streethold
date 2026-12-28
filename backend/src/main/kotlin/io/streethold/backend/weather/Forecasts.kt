@@ -66,23 +66,28 @@ internal class ForecastFiles(private val dir: Path) {
         Files.move(part, file(hours(at)), ATOMIC_MOVE, REPLACE_EXISTING)
     }
 
-    /** What is past goes, but for the last hour. */
-    fun forget(now: Instant) = moments().filter { it < hours(now) - 1 }.forEach { Files.deleteIfExists(file(it)) }
+    /** What is past goes, but for the last day: a run is judged by how warm it was, and may come hours later. */
+    fun forget(now: Instant) = moments().filter { it < hours(now) - KEPT_HOURS }.forEach { Files.deleteIfExists(file(it)) }
 
     /** The run that is on the disk, whole. */
     var run: Instant?
         get() = dir.resolve(RUN).takeIf(Files::isRegularFile)?.let { runCatching { Instant.parse(Files.readString(it)) }.getOrNull() }
         set(value) { Files.writeString(dir.resolve(RUN), "$value") }
 
-    fun at(lat: Double, lng: Double, from: Instant): List<Point> {
+    fun at(lat: Double, lng: Double, from: Instant): List<Point> = corners(lat, lng).let { c -> moments().filter { it >= hours(from) }.mapNotNull { h -> point(h, c) } }
+
+    /** The one moment of the hour of [at]; null when there is none. */
+    fun moment(lat: Double, lng: Double, at: Instant): Point? = if (Files.isRegularFile(file(hours(at)))) point(hours(at), corners(lat, lng)) else null
+
+    /** The four places of the grid around it, and how much each counts. */
+    private fun corners(lat: Double, lng: Double): List<Pair<Pair<Int, Int>, Double>> {
         val row = ((NORTH - lat) * PER_DEGREE).coerceIn(0.0, ROWS - 1.0)
         val column = (lng + 360) % 360 * PER_DEGREE
         val r = floor(row).toInt().coerceAtMost(ROWS - 2)
         val c = floor(column).toInt() % COLUMNS
         val down = row - r
         val right = column - floor(column)
-        val corners = listOf((r to c) to (1 - down) * (1 - right), (r to (c + 1) % COLUMNS) to (1 - down) * right, (r + 1 to c) to down * (1 - right), (r + 1 to (c + 1) % COLUMNS) to down * right)
-        return moments().filter { it >= hours(from) }.mapNotNull { h -> point(h, corners) }
+        return listOf((r to c) to (1 - down) * (1 - right), (r to (c + 1) % COLUMNS) to (1 - down) * right, (r + 1 to c) to down * (1 - right), (r + 1 to (c + 1) % COLUMNS) to down * right)
     }
 
     /** Between the four places of the grid around it; null when the file has just gone. */
@@ -125,6 +130,7 @@ internal class ForecastFiles(private val dir: Path) {
         private const val KELVIN = 273.15f
         private const val RUN = "run"
         private const val HOUR = 3600L
+        const val KEPT_HOURS = 24
     }
 }
 

@@ -101,8 +101,10 @@ object BestTime {
         uiText(Res.string.best_windy).takeIf { h.windy },
     ).joinedBy(", ")
 
-    private fun degrees(h: HourWeather, units: UnitSystem): UiText =
-        uiText(Res.string.best_degrees, h.temperatureC.let { c -> if (units == UnitSystem.IMPERIAL) c * 9 / 5 + 32 else c }.roundToInt().toString())
+    private fun degrees(h: HourWeather, units: UnitSystem): UiText = degrees(h.temperatureC, units)
+
+    /** "6°". */
+    fun degrees(c: Double, units: UnitSystem): UiText = uiText(Res.string.best_degrees, (if (units == UnitSystem.IMPERIAL) c * 9 / 5 + 32 else c).roundToInt().toString())
 
     private val HourWeather.windy: Boolean get() = windKmh >= 30
 

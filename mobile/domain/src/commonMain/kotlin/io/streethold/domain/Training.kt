@@ -4,6 +4,7 @@ import io.streethold.contracts.api.plan.AdviceKind
 import io.streethold.contracts.api.plan.AdviceNightDto
 import io.streethold.contracts.api.plan.BreakReason
 import io.streethold.contracts.api.plan.PlanBreakDto
+import io.streethold.contracts.api.plan.PlanChangeDto
 import io.streethold.contracts.api.plan.PlanFocus
 import io.streethold.contracts.api.plan.PlanLengthDto
 import io.streethold.contracts.api.plan.PlanPacesDto
@@ -22,8 +23,10 @@ import io.streethold.contracts.api.plan.ScheduledWorkoutKind
 import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
 import io.streethold.contracts.api.plan.StepComparisonDto
 import io.streethold.contracts.api.plan.TimeAway
+import io.streethold.contracts.api.plan.TodayDto
 import io.streethold.contracts.api.plan.TrainingGoal
 import io.streethold.contracts.api.plan.TrainingPhase
+import io.streethold.contracts.api.plan.WeekSign
 import io.streethold.contracts.api.plan.WorkoutRole
 import io.streethold.contracts.workout.WorkoutDefinition
 import io.streethold.contracts.workout.WorkoutEstimate
@@ -53,6 +56,8 @@ data class PlannedWorkout(
     val version: Long,
     /** How it felt, once you said so. */
     val feeling: RunFeeling? = null,
+    /** What is different today, when it was made anew for that. */
+    val today: TodayDto? = null,
 )
 
 data class CalendarDay(
@@ -163,15 +168,17 @@ data class PlanAdvice(
     val night: AdviceNightDto? = null,
     val pacesNow: PlanPacesDto? = null,
     val pacesNew: PlanPacesDto? = null,
-    /** Two weeks' running as planned and as run, when much less was run. */
+    /** Two weeks' running as planned and as run, when much less was run; for the look at a week, that week's. */
     val plannedSeconds: Int? = null,
     val ranSeconds: Int? = null,
     /** The Monday the plan would be built anew from. */
     val from: LocalDate? = null,
+    /** What weighed most against a week; null after a good one. */
+    val sign: WeekSign? = null,
 )
 
-/** What the plan suggests now, if anything, and the break you are on or the next one. */
-data class PlanNews(val advice: PlanAdvice? = null, val currentBreak: PlanBreakDto? = null)
+/** What the plan suggests now, if anything, the break you are on or the next one, and what a fast run changed lately. */
+data class PlanNews(val advice: PlanAdvice? = null, val currentBreak: PlanBreakDto? = null, val change: PlanChangeDto? = null)
 
 /**
  * Training plans and the calendar. The calendar is read from the server and each week fetched is saved, so weeks
@@ -193,6 +200,9 @@ interface TrainingRepository {
 
     /** How a completed workout felt. */
     suspend fun setFeeling(id: String, feeling: RunFeeling): Outcome<PlannedWorkout>
+
+    /** Today's run made anew for what is different [today]; as it was planned with nothing different. */
+    suspend fun setToday(id: String, today: TodayDto): Outcome<PlannedWorkout>
 
     /** Fails with [AppError.Conflict] if the workout changed since [expectedVersion]. */
     suspend fun move(id: String, to: LocalDate, expectedVersion: Long): Outcome<PlannedWorkout>
@@ -252,6 +262,9 @@ interface TrainingRepository {
 
     /** Makes the suggested change ([accept]) or keeps the plan; what is suggested after it comes back. */
     suspend fun answerAdvice(id: String, accept: Boolean): Outcome<PlanNews>
+
+    /** What a run changed by itself: seen, or with [keep] false the paces from before it again. */
+    suspend fun answerChange(id: String, keep: Boolean): Outcome<PlanNews>
     suspend fun startBreak(reason: BreakReason, from: LocalDate, to: LocalDate): Outcome<PlanBreakDto>
     suspend fun endBreak(id: String): Outcome<Unit>
 

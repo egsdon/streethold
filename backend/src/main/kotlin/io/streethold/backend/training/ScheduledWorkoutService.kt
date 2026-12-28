@@ -3,8 +3,11 @@ package io.streethold.backend.training
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.common.Uuid7
 import io.streethold.backend.integration.garmin.GarminHealthRepository
+import io.streethold.backend.training.advice.PlanAdvisor
+import io.streethold.backend.training.engine.Today
 import io.streethold.backend.training.fit.WorkoutFitFile
 import io.streethold.backend.training.matching.MatchSuggestions
+import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.error.ErrorCodes
 import io.streethold.contracts.api.error.FieldError
 import io.streethold.contracts.api.plan.CreateScheduledWorkoutRequest
@@ -13,9 +16,12 @@ import io.streethold.contracts.api.plan.RunFeeling
 import io.streethold.contracts.api.plan.ScheduledWorkoutDto
 import io.streethold.contracts.api.plan.ScheduledWorkoutKind
 import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
+import io.streethold.contracts.api.plan.TodayDto
 import io.streethold.contracts.api.plan.UpdateScheduledWorkoutRequest
+import io.streethold.contracts.api.plan.WorkoutRole
 import io.streethold.contracts.workout.EstimateContext
 import io.streethold.contracts.workout.WorkoutDefinition
+import io.streethold.contracts.workout.WorkoutEstimate
 import io.streethold.contracts.workout.WorkoutEstimator
 import io.streethold.contracts.workout.WorkoutValidation
 import java.util.UUID
@@ -23,9 +29,14 @@ import java.util.zip.CRC32
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import kotlinx.serialization.Serializable
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+
+/** What was planned before today was different, and what is [today]: every change starts from it again. */
+@Serializable
+data class BeforeToday(val today: TodayDto, val definition: WorkoutDefinition, val estimate: WorkoutEstimate, val role: WorkoutRole? = null)
 
 /**
  * Workouts on the calendar: add your own, move or change one, skip it (and take that back), delete it. Only planned
@@ -115,6 +126,26 @@ class ScheduledWorkoutService(
     @Transactional
     fun unskip(userId: UUID, id: UUID): ScheduledWorkoutDto =
         changeStatus(userId, id, from = ScheduledWorkoutStatus.SKIPPED, to = ScheduledWorkoutStatus.PLANNED, "Only a skipped workout can be planned again")
+
+    /** Less time, tired, a treadmill or a hot day: today's run made anew from the one that was planned, or put back with nothing different. */
+    @Transactional
+    fun setToday(userId: UUID, id: UUID, today: TodayDto): ScheduledWorkoutDto {
+        val time = support.userTime(userId)
+        val workout = plans.findWorkout(userId, id, forUpdate = true) ?: throw notFound("Workout")
+        val different = today != TodayDto()
+        if (workout.status != ScheduledWorkoutStatus.PLANNED) throw invalidState("Not planned", "Only a planned workout can be changed; this one is ${workout.status}.")
+        if (workout.kind == ScheduledWorkoutKind.RACE || workout.definition.sport != Sport.RUNNING) throw invalidState("Not a run to change", "Only a planned run can be made different.")
+        if (different && workout.scheduledOn != time.today) throw invalidState("Not today", "Only today's run can be made different.")
+        if (today.minutes.let { it != null && it !in Today.MINUTES }) {
+            throw ApiException.validation(listOf(FieldError("minutes", "OUT_OF_RANGE", "Enter ${Today.MINUTES.first} to ${Today.MINUTES.last} minutes")))
+        }
+        val before = plans.beforeToday(id) ?: BeforeToday(today, workout.definition, workout.estimate, workout.role)
+        val inputs = workout.planId?.let { plans.findPlan(userId, UUID.fromString(it)) }?.inputs ?: plans.currentPlan(userId)?.inputs
+        val made = Today.of(before.definition, before.role, inputs?.let(PlanAdvisor::pacesOf), today)
+        val estimate = if (different) WorkoutEstimator.estimate(made.definition, context(time, inputs)) else before.estimate
+        plans.updateWorkout(userId, id, workout.version, workout.scheduledOn, made.definition, estimate, time.now, made.role, before.copy(today = today).takeIf { different })
+        return suggestions.forOne(userId, time, plans.findWorkout(userId, id)!!)
+    }
 
     /** How a completed workout felt: the plan's suggestions to go easier or harder come from it. */
     @Transactional

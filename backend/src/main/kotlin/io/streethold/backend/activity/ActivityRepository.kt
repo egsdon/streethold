@@ -24,6 +24,7 @@ import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.activity.StreamMetric
 import io.streethold.contracts.fit.isPhone
 import java.sql.ResultSet
+import java.sql.Types
 import java.util.UUID
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
@@ -88,6 +89,9 @@ class TimedActivity(val summary: ActivitySummaryDto, val timerS: Double?)
 
 /** A best effort and the run it is from. */
 class RecentEffort(val type: EffortType, val elapsedS: Double, val activityId: String, val runStartAt: Instant)
+
+/** A run measured outdoors: where and when it started, and what recorded it. */
+class OutdoorRun(val id: UUID, val startAt: Instant, val elapsedS: Double?, val lat: Double?, val lng: Double?, val recorder: Recorder)
 
 /** An activity at the same time as another. */
 class Overlap(val id: UUID, val recorder: Recorder, val name: String, val subSport: String?, val startAt: Instant, val utcOffsetS: Int?)
@@ -428,7 +432,7 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             """,
         ).param("now", now.toOffsetDateTime()).param("id", id).param("u", userId)
             .query { rs, _ -> listOfNotNull(rs.getString("key")) + rs.photos().map { photoKey(userId, it) } }.optional().orElse(null) ?: return null
-        for (table in listOf("activity_lap", "activity_stream", "activity_best_effort", "gym_session", "cheer", "run_comment", "segment_try", "treasure_find", "town_checked", "run_streets")) {
+        for (table in listOf("activity_lap", "activity_stream", "activity_best_effort", "gym_session", "cheer", "run_comment", "segment_try", "treasure_find", "town_checked", "run_streets", "run_easy_pace", "run_level")) {
             jdbc.sql("delete from $table where activity_id = :id").param("id", id).update()
         }
         return keys
@@ -544,6 +548,35 @@ class ActivityRepository(private val jdbc: JdbcClient) {
             """,
         ).param("u", userId).param("from", from.toOffsetDateTime()).param("to", to.toOffsetDateTime())
             .query { rs, _ -> rs.uuid("id") to rs.instant("start_at") }.list()
+
+    /**
+     * Runs measured outdoors ([measuredOutdoors]) that started from [from] on, with what it takes to judge them; only those
+     * that came after [cameAfter], or are [orThis], when given. Oldest first.
+     */
+    fun outdoorRunsSince(userId: UUID, from: Instant, cameAfter: Instant? = null, orThis: UUID? = null): List<OutdoorRun> =
+        jdbc.sql(
+            """
+            select a.id, a.start_at, a.elapsed_s, a.start_lat, a.start_lng, a.source, a.device_manufacturer, a.device_product from activity a
+            where a.user_id = :u and a.deleted_at is null and a.sport = 'RUNNING' and a.start_at >= :from and ${measuredOutdoors("a")}
+              and (cast(:after as timestamptz) is null or a.created_at > cast(:after as timestamptz) or a.id = cast(:this as uuid))
+            order by a.start_at
+            """,
+        ).param("u", userId).param("from", from.toOffsetDateTime()).param("after", cameAfter?.toOffsetDateTime(), Types.TIMESTAMP_WITH_TIMEZONE)
+            .param("this", orThis, Types.OTHER).query { rs, _ -> rs.toOutdoorRun() }.list()
+
+    /** The run [id], if it was measured outdoors. */
+    fun outdoorRun(userId: UUID, id: UUID): OutdoorRun? =
+        jdbc.sql(
+            """
+            select a.id, a.start_at, a.elapsed_s, a.start_lat, a.start_lng, a.source, a.device_manufacturer, a.device_product from activity a
+            where a.user_id = :u and a.id = :id and a.deleted_at is null and a.sport = 'RUNNING' and ${measuredOutdoors("a")}
+            """,
+        ).param("u", userId).param("id", id).query { rs, _ -> rs.toOutdoorRun() }.optional().orElse(null)
+
+    private fun ResultSet.toOutdoorRun() = OutdoorRun(
+        uuid("id"), instant("start_at"), doubleOrNull("elapsed_s"), doubleOrNull("start_lat"), doubleOrNull("start_lng"),
+        Recorder.of(ActivitySource.valueOf(getString("source")), getString("device_manufacturer")?.let { DeviceDto(it, getString("device_product")) }),
+    )
 
     /** The longest run measured outdoors ([measuredOutdoors]). */
     fun longestRun(userId: UUID): LongestActivityDto? =

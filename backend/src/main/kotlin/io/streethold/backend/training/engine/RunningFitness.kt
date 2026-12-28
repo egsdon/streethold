@@ -58,6 +58,9 @@ class RunningFitness private constructor(
             return if (vo2max in 20.0..90.0) RunningFitness(vo2max) else null
         }
 
+        /** Of a VO2max that [fromPerformance] gave before. */
+        fun ofVo2max(vo2max: Double): RunningFitness = RunningFitness(vo2max.coerceIn(20.0, 90.0))
+
         /** VO2 (ml/kg/min) needed to run at [metersPerMinute]. */
         fun oxygenCost(metersPerMinute: Double): Double = -4.60 + 0.182258 * metersPerMinute + 0.000104 * metersPerMinute * metersPerMinute
 

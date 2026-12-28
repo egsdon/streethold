@@ -181,6 +181,7 @@
     <string name="plan_sharpen">Auffrischen %1$s × %2$s</string>
     <string name="plan_race_repeats">%1$s × %2$s: %3$s</string>
     <string name="plan_run">Laufen %1$s</string>
+    <string name="plan_test_run">Testlauf %1$s</string>
     <string name="plan_walk_run">Gehen und laufen %1$s × %2$s</string>
     <string name="plan_effort_race">Renntempo</string>
     <string name="plan_effort_5k">wie über 5 km</string>

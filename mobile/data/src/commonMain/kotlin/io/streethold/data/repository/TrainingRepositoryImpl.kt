@@ -18,11 +18,11 @@ import io.streethold.contracts.api.plan.ReshapePlanRequest
 import io.streethold.contracts.api.plan.RunFeeling
 import io.streethold.contracts.api.plan.RunningZonesDto
 import io.streethold.contracts.api.plan.ScheduledWorkoutDto
+import io.streethold.contracts.api.plan.TodayDto
 import io.streethold.contracts.api.plan.TrainingGoal
 import io.streethold.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.streethold.contracts.api.plan.VolumeDto
 import io.streethold.contracts.api.plan.WorkoutComparisonDto
-import io.streethold.contracts.api.plan.WorkoutRole
 import io.streethold.contracts.workout.WorkoutDefinition
 import io.streethold.data.api.FitApi
 import io.streethold.data.auth.SessionManager
@@ -126,6 +126,8 @@ class TrainingRepositoryImpl(
     override suspend fun unskip(id: String) = workoutCall(id) { api.unskipWorkout(id) }
 
     override suspend fun setFeeling(id: String, feeling: RunFeeling) = workoutCall(id) { api.setWorkoutFeeling(id, feeling) }
+
+    override suspend fun setToday(id: String, today: TodayDto) = workoutCall(id) { api.setWorkoutToday(id, today) }
 
     override suspend fun move(id: String, to: LocalDate, expectedVersion: Long) =
         workoutCall(id) { api.updateScheduledWorkout(id, UpdateScheduledWorkoutRequest(scheduledOn = to), expectedVersion) }
@@ -231,6 +233,8 @@ class TrainingRepositoryImpl(
 
     override suspend fun answerAdvice(id: String, accept: Boolean): Outcome<PlanNews> = apiCall { api.answerAdvice(id, accept) }.map { it.toDomain() }
 
+    override suspend fun answerChange(id: String, keep: Boolean): Outcome<PlanNews> = apiCall { api.answerPlanChange(id, keep) }.map { it.toDomain() }
+
     override suspend fun startBreak(reason: BreakReason, from: LocalDate, to: LocalDate): Outcome<PlanBreakDto> =
         apiCall { api.startBreak(CreatePlanBreakRequest(reason, from, to)) }
 
@@ -311,7 +315,7 @@ class TrainingRepositoryImpl(
     }
 }
 
-internal fun PlanAdviceDto.toDomain() = PlanNews(advice?.toDomain(), currentBreak)
+internal fun PlanAdviceDto.toDomain() = PlanNews(advice?.toDomain(), currentBreak, change)
 
 private fun AdviceDto.toDomain() = PlanAdvice(
     id = id,
@@ -321,7 +325,7 @@ private fun AdviceDto.toDomain() = PlanAdvice(
         val definition = c.definition
         val after = when {
             c.skipped -> null
-            definition != null -> before.copy(definition = definition, estimate = c.estimate ?: before.estimate, role = WorkoutRole.EASY)
+            definition != null -> before.copy(definition = definition, estimate = c.estimate ?: before.estimate, role = c.role ?: before.role)
             else -> before.copy(scheduledOn = c.to ?: before.scheduledOn)
         }
         AdviceChange(before, after)
@@ -332,6 +336,7 @@ private fun AdviceDto.toDomain() = PlanAdvice(
     plannedSeconds = plannedSeconds,
     ranSeconds = ranSeconds,
     from = from,
+    sign = sign,
 )
 
 internal fun VolumeDto.toDomain() = Volume(seconds, meters, complete)
@@ -351,6 +356,7 @@ internal fun ScheduledWorkoutDto.toDomain() = PlannedWorkout(
     suggestedActivityId = suggestedActivityId,
     version = version,
     feeling = feeling,
+    today = today,
 )
 
 internal fun CalendarWeekDto.toDomain() = CalendarWeek(

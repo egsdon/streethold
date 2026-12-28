@@ -102,6 +102,9 @@ internal class PlanShape private constructor(private val inputs: PlanInputs) {
 
     val strides: Boolean get() = !wishes.hurts
 
+    /** Whether test runs are for them: the plan needs paces to correct, and nobody careful is sent to run flat out. */
+    val tests: Boolean get() = inputs.paces != null && !wishes.hurts && effort != PlanEffort.EASIER && focus != PlanFocus.COMEBACK
+
     /** The most any run but the long one may take. */
     val maxRunSeconds: Int? get() = wishes.maxRunSeconds
 

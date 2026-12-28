@@ -2,7 +2,6 @@ package io.streethold.shared.profile
 
 import io.streethold.shared.home.HomeNews
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,7 +36,6 @@ import io.streethold.shared.Hours
 import io.streethold.shared.activities.ImportViewModel
 import io.streethold.shared.activities.rememberFilePicker
 import io.streethold.shared.calendar.PlansViewModel
-import io.streethold.shared.health.HealthRow
 import io.streethold.shared.plus.PlusBook
 import io.streethold.shared.plus.PlusCard
 import io.streethold.shared.resolve
@@ -65,9 +63,9 @@ import io.streethold.shared.resources.profile_units_and_time
 import io.streethold.shared.resources.reminder_heading
 import io.streethold.shared.resources.settings_sky
 import io.streethold.shared.resources.settings_title
-import io.streethold.shared.resources.settings_watch
 import io.streethold.shared.resources.units_imperial
 import io.streethold.shared.resources.units_metric
+import io.streethold.shared.resources.watches_connect
 import io.streethold.shared.sky.SkyModel
 import io.streethold.shared.ui.BackButton
 import io.streethold.shared.ui.SkyTitle
@@ -83,13 +81,8 @@ data class AppVersion(val name: String)
 
 /** Settings, opened from Me: your account, what the app is connected to, and how it behaves for you. What is picked is saved right away. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onSetUpWatch: () -> Unit, onOpenPlus: () -> Unit, onOpenPrivacy: () -> Unit, onOpenNotifications: () -> Unit, onOpenAdmin: () -> Unit, onAddActivity: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHistory: () -> Unit, onOpenLegal: () -> Unit, onOpenWatches: () -> Unit, onOpenPlus: () -> Unit, onOpenPrivacy: () -> Unit, onOpenNotifications: () -> Unit, onOpenAdmin: () -> Unit, onAddActivity: () -> Unit) {
     val vm = koinViewModel<ProfileViewModel>()
-    val garmin = koinViewModel<GarminViewModel>()
-    val garminState by garmin.state.collectAsStateWithLifecycle()
-    val connection = garminState.connection
-    val intervals = koinViewModel<IntervalsViewModel>()
-    val watch by intervals.state.collectAsStateWithLifecycle()
     val imports = koinViewModel<ImportViewModel>()
     val importing by imports.state.collectAsStateWithLifecycle()
     val pickFile = rememberFilePicker(onPicked = imports::import, onError = imports::showError)
@@ -104,8 +97,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
     // another device show up without restarting the app.
     LifecycleResumeEffect(Unit) {
         vm.refresh()
-        garmin.refresh()
-        intervals.refresh()
         plans.load()
         onPauseOrDispose { }
     }
@@ -117,11 +108,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
         top = { SkyTop { SkyTitle(title) } },
         bar = { BackButton(onBack) },
         refreshing = s.refreshing && form != null,
-        onRefresh = {
-            vm.refresh()
-            garmin.refresh()
-            intervals.refresh()
-        },
+        onRefresh = vm::refresh,
     ) {
         if (form == null) {
             if (s.loading || s.refreshing) {
@@ -212,6 +199,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
         part(key = "import", top = 28.dp) {
             RowsCard(
                 listOf(
+                    { FitRow(stringResource(Res.string.watches_connect), Modifier.testTag(TestTags.CONNECT_WATCH), icon = FitIcons.Watch, onClick = onOpenWatches) },
                     {
                         FitRow(
                             stringResource(Res.string.import_title), Modifier.testTag(TestTags.IMPORT),
@@ -221,24 +209,11 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAccount: () -> Unit, onOpenPlanHist
                     { FitRow(stringResource(Res.string.add_title), Modifier.testTag(TestTags.ADD_ACTIVITY), icon = FitIcons.Plus, onClick = onAddActivity) },
                 ),
             )
-            HealthRow()
             importing.message?.let {
                 MessageBanner(
                     it.resolve(), Modifier.padding(top = 10.dp), isError = importing.messageIsError,
                     dismissLabel = stringResource(Res.string.action_dismiss), onDismiss = if (importing.importing) null else imports::dismissMessage,
                 )
-            }
-        }
-        // An extra for who has a watch, where the server can speak to it.
-        val hasGarmin = connection?.let { it.configured || it.takesKey } == true
-        val hasSending = watch.status?.available == true
-        if (hasGarmin || hasSending) {
-            part(key = "garmin", top = 28.dp) {
-                SectionTitle(stringResource(Res.string.settings_watch))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (hasGarmin) GarminCard(garmin)
-                    if (hasSending) WatchSetupRow(watch, onSetUpWatch)
-                }
             }
         }
         part(key = "legal", top = 28.dp) {

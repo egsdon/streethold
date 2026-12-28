@@ -54,7 +54,7 @@ class StrangerTest : IntegrationTest() {
         val bodies = mapOf(
             "PUT /activities/{id}" to """{"name":"Taken"}""", "PUT /activities/{id}/gym" to """{"exercises":[]}""", "PUT /activities/{id}/shoe" to """{}""",
             "PATCH /me/shoes/{id}" to """{"name":"Taken"}""", "PUT /plans/{id}/strength" to """{"perWeek":1}""", "POST /plans/{id}/reshape" to """{"runDaysPerWeek":3}""", "PUT /scheduled-workouts/{id}/feeling" to """{"feeling":"HARD"}""", "PUT /plans/{id}/letter" to """{"text":"Taken"}""",
-            "POST /plans/{id}/letter" to """{"text":"Taken"}""", "PATCH /scheduled-workouts/{id}" to """{"scheduledOn":"2027-01-01"}""",
+            "POST /plans/{id}/letter" to """{"text":"Taken"}""", "PATCH /scheduled-workouts/{id}" to """{"scheduledOn":"2027-01-01"}""", "PUT /scheduled-workouts/{id}/today" to """{"minutes":30}""",
             "POST /scheduled-workouts/{id}/match" to """{"activityId":"$run"}""", "POST /scheduled-workouts/{id}/decline" to """{"activityId":"$run"}""",
         )
         var tried = 0

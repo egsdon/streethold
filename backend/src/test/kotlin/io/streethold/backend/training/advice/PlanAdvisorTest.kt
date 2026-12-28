@@ -15,6 +15,7 @@ import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
 import io.streethold.contracts.api.plan.StepActualDto
 import io.streethold.contracts.api.plan.StepComparisonDto
 import io.streethold.contracts.api.plan.TrainingPhase
+import io.streethold.contracts.api.plan.WeekSign
 import io.streethold.contracts.api.plan.WorkoutRole
 import io.streethold.contracts.workout.StepDuration
 import io.streethold.contracts.workout.StepIntent
@@ -74,6 +75,7 @@ class PlanAdvisorTest {
             is PlanChange.Move -> "${it.workout.id} to ${it.to.day}"
             is PlanChange.Ease -> "${it.workout.id} easy ${(it.definition.steps.single() as WorkoutStep.Single).duration}"
             is PlanChange.Skip -> "${it.workout.id} skipped"
+            is PlanChange.Become -> "${it.workout.id} ${it.definition.name} ${it.definition.steps.sumOf { s -> ((s as WorkoutStep.Single).duration as StepDuration.Time).seconds } / 60}"
         }
     }
 
@@ -255,5 +257,76 @@ class PlanAdvisorTest {
         assertNull(PlanAdvisor.advise(lately(felt = easy, focus = PlanFocus.COMEBACK)), "nor on the way back")
         assertNull(PlanAdvisor.advise(lately(felt = easy, missed = true)), "nor when a run was missed")
         assertNull(PlanAdvisor.advise(lately(felt = easy, answered = mapOf(PlanAdvisor.feltSubject("p") to day(9)))), "only runs since the last answer count")
+    }
+
+    private val week = WeekRun(day(14), plannedSeconds = 230 * 60, ranSeconds = 230 * 60, mostRan = 230 * 60, longest = 90 * 60, roughNights = 0)
+    private val loading = mapOf(day(14) to TrainingPhase.BASE, day(21) to TrainingPhase.BUILD)
+
+    /** Sunday, everything done; the next week has two easy runs of 40 min, a hard one of 60 and a long one of 90. */
+    private fun look(
+        week: WeekRun = this.week, workouts: List<ScheduledWorkoutDto> = calendar.map { if (it.scheduledOn <= day(20)) it.copy(status = ScheduledWorkoutStatus.COMPLETED) else it },
+        phases: Map<LocalDate, TrainingPhase> = loading, sessions: List<PaceSession> = emptyList(), felt: List<FeltRun> = emptyList(), wishes: PlanWishesDto = PlanWishesDto(),
+        answered: Map<String, LocalDate> = emptyMap(), today: LocalDate = day(20),
+    ) = PlanAdvisor.weekly(
+        AdviceInput(today, "p", day(31), inputs.copy(wishes = wishes), workouts, phases, null, true, sessions, answered, 190, felt = felt, week = week),
+    )
+
+    private val easyLong = listOf(FeltRun(day(20), RunFeeling.EASY))
+
+    @Test
+    fun `the week is looked at from Sunday to Monday`() {
+        assertEquals(listOf(null, day(14), day(14), null), listOf(19, 20, 21, 22).map { PlanAdvisor.weekToLookAt(day(it)) })
+        assertNull(look(workouts = calendar), "today's long run is still to come")
+        assertNull(look(answered = mapOf(PlanAdvisor.weekSubject("p", day(14)) to day(20))))
+        assertNull(look(phases = mapOf(day(14) to TrainingPhase.TAPER, day(21) to TrainingPhase.RACE)), "the race week is the race week")
+    }
+
+    @Test
+    fun `a good week that felt easy gives the next one a little more, within the limits`() {
+        val up = assertNotNull(look(felt = easyLong))
+        assertEquals(AdviceKind.WEEK_UP, up.kind)
+        assertNull(up.sign)
+        assertEquals(listOf("e3 EASY 45", "e4 EASY 45"), moves(up))
+        // The next week is a tenth more already.
+        val most = look(week.copy(mostRan = 210 * 60), felt = easyLong)
+        assertEquals(AdviceKind.WEEK_KEEP to emptyList(), most?.kind to moves(most))
+        assertEquals(AdviceKind.WEEK_KEEP, look()?.kind, "nobody said it was easy")
+        assertEquals(AdviceKind.WEEK_KEEP, look(felt = easyLong, wishes = PlanWishesDto(hurts = true))?.kind)
+        assertEquals(AdviceKind.WEEK_KEEP, look(felt = easyLong, phases = loading + (day(21) to TrainingPhase.RECOVERY))?.kind)
+    }
+
+    @Test
+    fun `a week with little running or two bad signs gives the next one less`() {
+        val less = assertNotNull(look(week.copy(ranSeconds = 160 * 60)))
+        assertEquals(AdviceKind.WEEK_DOWN to WeekSign.RAN_LESS, less.kind to less.sign)
+        assertEquals(230 * 60 to 160 * 60, less.planned to less.ran)
+        assertEquals(listOf("e3 EASY 30", "e4 EASY 30", "l2 LONG 75"), moves(less))
+        val two = look(week.copy(roughNights = 3), felt = listOf(FeltRun(day(16), RunFeeling.HARD)))
+        assertEquals(AdviceKind.WEEK_DOWN to WeekSign.FELT_HARD, two?.kind to two?.sign)
+        val one = look(week.copy(roughNights = 3))
+        assertEquals(AdviceKind.WEEK_KEEP to WeekSign.ROUGH_NIGHTS, one?.kind to one?.sign)
+        assertEquals(emptyList(), moves(look(week.copy(ranSeconds = 160 * 60), phases = loading + (day(21) to TrainingPhase.RECOVERY))), "easier already")
+    }
+
+    @Test
+    fun `a hard run that was too slow or not done comes again instead of the next one`() {
+        val workouts = calendar.map {
+            when (it.id) {
+                "t1" -> it.copy(definition = it.definition.copy(name = "Tempo 15 min", steps = listOf(at(330, 15), at(275, 15))))
+                "t2" -> it.copy(role = WorkoutRole.THRESHOLD, definition = it.definition.copy(name = "Tempo 20 min", steps = listOf(at(330, 15), at(275, 20))))
+                else -> it
+            }
+        }
+        fun done(vararg missed: String) = workouts.map { if (it.scheduledOn <= day(20)) it.copy(status = if (it.id in missed) ScheduledWorkoutStatus.SKIPPED else ScheduledWorkoutStatus.COMPLETED) else it }
+        val slow = look(workouts = done(), sessions = listOf(PaceSession(day(16), 12.0, true)))
+        assertEquals(Triple(AdviceKind.WEEK_KEEP, WeekSign.SLOWER, listOf("t2 Tempo 15 min 30")), Triple(slow?.kind, slow?.sign, moves(slow)))
+        val missed = look(workouts = done("t1"))
+        assertEquals(Triple(AdviceKind.WEEK_KEEP, WeekSign.MISSED_HARD, listOf("t2 Tempo 15 min 30")), Triple(missed?.kind, missed?.sign, moves(missed)))
+        // Threshold and hills are different runs: one doesn't stand in for the other.
+        val other = done("t1").map { if (it.id == "t2") it.copy(role = WorkoutRole.INTERVALS, definition = it.definition.copy(name = "Hills 8 × 45 s")) else it }
+        assertEquals(emptyList(), moves(look(workouts = other)))
+        // At paces that aren't the plan's any more it stays in the past.
+        val before = done("t1").map { if (it.id == "t1") it.copy(definition = it.definition.copy(steps = listOf(at(330, 15), at(290, 15)))) else it }
+        assertEquals(emptyList(), moves(look(workouts = before)))
     }
 }

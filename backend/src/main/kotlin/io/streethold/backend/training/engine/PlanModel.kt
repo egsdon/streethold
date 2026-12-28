@@ -148,6 +148,6 @@ data class GeneratedPlan(
 
     companion object {
         const val GENERATOR = "streethold-periodization"
-        const val VERSION = "4"
+        const val VERSION = "5"
     }
 }

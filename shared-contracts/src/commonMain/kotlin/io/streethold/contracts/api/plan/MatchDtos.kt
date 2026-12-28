@@ -94,6 +94,8 @@ data class StepActualDto(
     val avgHr: Int? = null,
     val avgCadence: Double? = null,
     val avgPower: Int? = null,
+    /** What this effort would have been on the flat on a cool day. Calculated; null when hills and heat didn't matter. */
+    val flatSpeedMps: Double? = null,
 )
 
 /** One planned step, in the order steps are done (repeats expanded), against what was done. */

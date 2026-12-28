@@ -45,6 +45,8 @@ import kotlin.math.roundToInt
  *   and the marathon it is mostly the end of every other long run, and that week has one other hard session at most.
  *   None in recovery weeks (strides instead, when paces are known). One in the taper, and a short one three to five
  *   days before the race: the taper cuts time, not speed (Bosquet et al., 2007).
+ * - **Test runs:** twelve minutes flat out, in the place of a hard session in the week after each recovery week
+ *   of base and build: the paces follow what they show ([RunLevel]).
  * - **How much:** at most runs per week minus two hard sessions, never over two, and [HARD_SHARE] of the week with
  *   warm-up and cool-down. Threshold work is 10 % of the week, intervals 8 %, hills 5 %; all fast running together at
  *   most [FAST_SHARE], so about four fifths stay easy. Someone who asks to be pushed gets a quarter more of it.
@@ -95,6 +97,15 @@ object PlanGenerator {
     const val INTERVAL_WORK_MIN = 6 * 60
     const val INTERVAL_WORK_MAX = 20 * 60
     const val HILL_SHARE = 0.05
+
+    /** The last weeks before a race, without a test run. */
+    const val NO_TEST_WEEKS = 3
+
+    /** The paces were chosen when the plan began: a test run any sooner says nothing new. */
+    const val FIRST_TEST_WEEK = 4
+
+    /** The peak has the race's own runs, too few to give one away. */
+    private val TESTED = setOf(WeekPhase.BASE, WeekPhase.BUILD)
 
     /** The slowest race pace: 12:00 per km. The fastest is the world record's. */
     const val SLOWEST_GOAL_PACE = 720
@@ -283,6 +294,7 @@ object PlanGenerator {
             else -> combinations(items.drop(1), k - 1).map { listOf(items[0]) + it } + combinations(items.drop(1), k)
         }
 
+        private val phases = phases(goal, weekCount, shape.baseWeeks(weekCount))
         private var mostSoFar = startWeekly
 
         /** Long runs by day, the recent one counted from the start. */
@@ -291,7 +303,6 @@ object PlanGenerator {
         private val longCap = min(shape.longCapSeconds, inputs.paces?.let { floor5(LONG_MAX_METERS / 1000.0 * it.easy) } ?: Int.MAX_VALUE)
 
         fun build(): GeneratedPlan {
-            val phases = phases(goal, weekCount, shape.baseWeeks(weekCount))
             val taperFactors = TAPER_FACTORS.getValue(goal.taperWeeks - (if (goal.isRace) 1 else 0))
             // The taper is measured from the biggest week actually planned, and never goes back up. Built anew inside
             // it, from what is run now.
@@ -341,6 +352,10 @@ object PlanGenerator {
             // Hard sessions (warm-up and cool-down included) take at most HARD_SHARE of the week and leave room for an
             // easy run; the last one listed goes first.
             val hard = (if (shape.quiet(index)) emptyList() else hardSessions(phase, target, place, finish > 0)).toMutableList()
+            if (hard.isNotEmpty() && testsIn(index)) {
+                // Short and fast like the intervals: it takes their place, or the only hard run's.
+                hard[hard.indexOfFirst { it.role == SessionRole.INTERVALS }.coerceAtLeast(0)] = hard(SessionRole.INTERVALS, library.test())
+            }
             fun easy() = easyRuns(target - long - hard.sumOf { it.seconds }, inputs.runDaysPerWeek - 1 - hard.size, easyCap)
             fun tooMuch(): Boolean {
                 val work = hard.sumOf { it.seconds }
@@ -360,6 +375,10 @@ object PlanGenerator {
             }
             return week(index, phase, sessions)
         }
+
+        /** Rested, after an easier week: the time to see what the training did. Not in the first weeks, nor the last before a race. */
+        private fun testsIn(index: Int): Boolean = shape.tests && index >= FIRST_TEST_WEEK && phases[index - 1] == WeekPhase.RECOVERY && phases[index] in TESTED &&
+            (!goal.isRace || weekCount - index > NO_TEST_WEEKS)
 
         /**
          * Splits [seconds] into at most [days] easy runs of [MIN_RUN] to [cap] each, in whole 5-minute units so the

@@ -49,6 +49,9 @@ class WeatherService(private val props: WeatherProperties, private val clock: Cl
     /** Null while there is no forecast. */
     fun at(lat: Double, lng: Double, zone: ZoneId): WeatherDto? = files?.at(lat, lng, clock.instant())?.takeIf { it.size > 1 }?.let { forecast(it, zone) }
 
+    /** How warm it felt there at [at], of the last day; null when that isn't known. */
+    fun felt(lat: Double, lng: Double, at: Instant): Double? = files?.moment(lat, lng, at)?.feelsC
+
     @Scheduled(initialDelay = 20, fixedDelay = 1200, timeUnit = TimeUnit.SECONDS)
     fun refresh() {
         val files = files ?: return

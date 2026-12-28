@@ -180,6 +180,7 @@ change_log (seq bigserial pk, user_id, entity_type, entity_id, op, changed_at)
 The activity tables follow the sketch above, with these changes:
 
 - `run_easy_pace` (`V27`): each run's pace at an easy heart rate, worked out from its samples once and again only when the zone changes; a null pace is a run that wasn't easy.
+- `run_level` (`V55`): the stretch of each run outdoors that shows the most about its runner's level, hills and heat counted, and how warm it felt. Worked out from the samples once and again only when the rules change.
 - `personal_record` became `activity_best_effort`: each run keeps its fastest stretch per standard distance, and records are a query over those. Importing old activities after new ones, or deleting one, keeps records right without "superseded" bookkeeping.
 - `start_tz` became `utc_offset_s`. A FIT file records the local time offset, not a zone name like Europe/Rome.
 - `connected_device` is deferred: the recording device's manufacturer, product and firmware are columns on `activity` until Garmin sync (Phase 3) needs a device list.
@@ -202,6 +203,7 @@ The training tables follow the sketch above, with these changes:
 - `training_plan` and `scheduled_workout` take a `change_seq` on every write, under the same per-user lock as activities, ready for the Calendar tab's offline copy.
 - `plan_advice_answer` keeps which suggestions were answered and when, so none is asked twice; the suggestions themselves are worked out on reading and never stored.
 - `plan_break` keeps a break's days and, as JSON, the workouts as they were before it, to put them back when it ends early.
+- **`V55__plans_that_follow_runs.sql`**: `plan_pace_change` keeps each time a run made a plan's paces faster, with the paces before, so it can be undone. `training_plan.runs_seen_at` is up to when runs were looked at for it, so each is only once. `scheduled_workout.before_today` keeps today's run as it was planned while today is different.
 - `V5__workout_matching.sql` adds to `scheduled_workout` `matched_by` (`AUTOMATIC` or `MANUAL`) and `matched_at`. A unique index lets an activity complete one workout at most. `compliance` holds the whole comparison; workout reads take only its `summary`. `workout_match_dismissal` remembers the (workout, activity) pairs the user unmatched or declined, so they are not suggested again. There is no `activity.scheduled_workout_id`: the link lives on the workout only.
 
 ### As built in Phase 3 (`V9__external_integration.sql`)

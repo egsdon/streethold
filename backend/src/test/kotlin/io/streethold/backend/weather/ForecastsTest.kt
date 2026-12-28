@@ -34,15 +34,18 @@ class ForecastsTest {
         val warm = FloatArray(cells) { 273.15f + it % ForecastFiles.COLUMNS % 100 }
         val at = Instant.parse("2026-12-24T06:00:00Z")
         files.write(at, Moment(warm, flat(270.15f), flat(3f), flat(4f), flat(0.4f), flat(1f), flat(80f), flat(0f)))
-        val point = files.at(42.8, 21.1, at.plusSeconds(1800)).single()
-        assertEquals(84.4, point.temperatureC, 0.01)
+        val point = files.at(44.8, 10.3, at.plusSeconds(1800)).single()
+        assertEquals(41.2, point.temperatureC, 0.01)
         assertEquals(listOf(-3.0, 18.0, 0.4, 80.0), listOf(point.feelsC, point.windKmh, point.rainMm, point.cloud).map { Math.round(it * 100) / 100.0 })
         assertEquals(WeatherSky.SNOW, point.sky())
         assertEquals(1, files.at(-59.9, -0.1, at).size, "also where the grid comes round again")
         assertNull(files.run)
         files.run = at
-        files.forget(at.plusSeconds(3 * 3600))
-        assertEquals(at to 0, files.run to files.at(42.8, 21.1, at).size)
+        files.forget(at.plusSeconds(20 * 3600))
+        assertEquals(-3.0, files.moment(44.8, 10.3, at.plusSeconds(1800))!!.feelsC, 0.01, "a day is kept, for the runs in it")
+        assertNull(files.moment(44.8, 10.3, at.plusSeconds(3600)))
+        files.forget(at.plusSeconds(26 * 3600))
+        assertEquals(at to 0, files.run to files.at(44.8, 10.3, at).size)
     }
 
     @Test

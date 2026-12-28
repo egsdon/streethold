@@ -153,6 +153,24 @@ class PlanRepository(private val jdbc: JdbcClient) {
             .param("u", userId)
             .query { rs, _ -> rs.toPlan() }.optional().orElse(null)
 
+    /** The runs that came after this moment weren't looked at for the plan yet. */
+    fun runsSeenAt(planId: UUID): Instant =
+        jdbc.sql("select coalesce(runs_seen_at, created_at) as at from training_plan where id = :id").param("id", planId).query { rs, _ -> rs.instant("at") }.single()
+
+    fun setRunsSeen(planId: UUID, now: Instant) {
+        jdbc.sql("update training_plan set runs_seen_at = :now where id = :id").param("id", planId).param("now", now.toOffsetDateTime()).update()
+    }
+
+    /** Whose active plan has runs outdoors that weren't looked at. */
+    fun withUnseenRuns(from: Instant): List<UUID> =
+        jdbc.sql(
+            """
+            select p.user_id from training_plan p where p.status = 'ACTIVE' and exists (
+              select 1 from activity a where a.user_id = p.user_id and a.deleted_at is null and a.sport = 'RUNNING' and a.polyline is not null
+                and a.start_at >= :from and a.created_at > coalesce(p.runs_seen_at, p.created_at))
+            """,
+        ).param("from", from.toOffsetDateTime()).query { rs, _ -> rs.uuid("user_id") }.list()
+
     /** Plans past their last day become COMPLETED: the rule of [effectiveStatus], recorded. */
     fun completeEnded(userId: UUID, today: LocalDate, now: Instant) {
         jdbc.lockUserChanges(userId)
@@ -312,6 +330,11 @@ class PlanRepository(private val jdbc: JdbcClient) {
         ).param("id", id).param("u", userId)
             .query { rs, _ -> rs.toWorkout() }.optional().orElse(null)
 
+    /** What was planned before today was different; null when it is as planned. */
+    fun beforeToday(id: UUID): BeforeToday? =
+        jdbc.sql("select before_today from scheduled_workout where id = :id").param("id", id).query { rs, _ -> rs.getString(1) }.list().firstOrNull()
+            ?.let { ContractsJson.decodeFromString(BeforeToday.serializer(), it) }
+
     /** Returns false when [expectedVersion] is stale. */
     fun updateWorkout(
         userId: UUID,
@@ -323,12 +346,15 @@ class PlanRepository(private val jdbc: JdbcClient) {
         now: Instant,
         /** What it is for from now on; null leaves it. */
         role: WorkoutRole? = null,
+        /** The workout this one was made from because today is different; one changed for any other reason has none. */
+        beforeToday: BeforeToday? = null,
     ): Boolean {
         jdbc.lockUserChanges(userId)
         return jdbc.sql(
             """
             update scheduled_workout set scheduled_on = :on, sport = :sport, definition = cast(:definition as jsonb),
               estimate = cast(:estimate as jsonb), role = coalesce(:role, role), updated_at = :now, version = version + 1,
+              before_today = case when cast(:before as jsonb) is null and definition = cast(:definition as jsonb) then before_today else cast(:before as jsonb) end,
               change_seq = nextval('sync_seq')
             where id = :id and user_id = :u and version = :version and deleted_at is null
             """,
@@ -337,6 +363,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
             .param("on", scheduledOn.toJavaLocalDate()).param("sport", definition.sport.name).param("role", role?.name, Types.VARCHAR)
             .param("definition", ContractsJson.encodeToString(WorkoutDefinition.serializer(), definition))
             .param("estimate", ContractsJson.encodeToString(WorkoutEstimate.serializer(), estimate))
+            .param("before", beforeToday?.let { ContractsJson.encodeToString(BeforeToday.serializer(), it) }, Types.VARCHAR)
             .param("now", now.toOffsetDateTime())
             .update() == 1
     }
@@ -532,6 +559,7 @@ class PlanRepository(private val jdbc: JdbcClient) {
         completedActivityId = getObject("completed_activity_id", UUID::class.java)?.toString(),
         matchedBy = getString("matched_by")?.let(MatchMethod::valueOf),
         feeling = getString("feeling")?.let(RunFeeling::valueOf),
+        today = getString("before_today")?.let { ContractsJson.decodeFromString(BeforeToday.serializer(), it).today },
         compliance = getString("compliance_summary")?.let { ContractsJson.decodeFromString(ComplianceSummaryDto.serializer(), it) },
         version = getLong("version"),
         updatedAt = instant("updated_at"),

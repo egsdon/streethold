@@ -23,6 +23,7 @@ import io.streethold.contracts.api.plan.RunningZonesDto
 import io.streethold.contracts.api.plan.ScheduledWorkoutKind
 import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
 import io.streethold.contracts.api.plan.StepAlignment
+import io.streethold.contracts.api.plan.TodayDto
 import io.streethold.contracts.api.plan.TrainingGoal
 import io.streethold.contracts.api.plan.WorkoutRole
 import io.streethold.contracts.api.profile.Sex
@@ -82,10 +83,13 @@ import io.streethold.shared.calendar.WorkoutViewModel
 import io.streethold.shared.calendar.WorkoutWords
 import io.streethold.shared.calendar.asksFeeling
 import io.streethold.shared.calendar.beforeStart
+import io.streethold.shared.calendar.canBeDifferent
 import io.streethold.shared.calendar.dayDescription
 import io.streethold.shared.calendar.dayGlance
 import io.streethold.shared.calendar.errorsUnder
+import io.streethold.shared.calendar.lessMinutes
 import io.streethold.shared.calendar.monthState
+import io.streethold.shared.calendar.todayWords
 import io.streethold.shared.calendar.upTheRoad
 import io.streethold.shared.calendar.weekLine
 import io.streethold.shared.calendar.workoutLine
@@ -360,6 +364,8 @@ internal open class FakeTraining : TrainingRepository {
     override suspend fun skip(id: String) = call("skip")
     override suspend fun unskip(id: String) = call("unskip")
     override suspend fun setFeeling(id: String, feeling: RunFeeling) = call("feel $id $feeling")
+    val todays = mutableListOf<TodayDto>()
+    override suspend fun setToday(id: String, today: TodayDto) = call("today $id").also { todays += today }
     val reshaped = mutableListOf<ReshapePlanRequest>()
     override suspend fun reshape(id: String, change: ReshapePlanRequest) = plan.also { reshaped += change }
     override suspend fun move(id: String, to: LocalDate, expectedVersion: Long) = call("move $to v$expectedVersion")
@@ -402,6 +408,10 @@ internal open class FakeTraining : TrainingRepository {
     override suspend fun planNews() = news.also { calls += "news" }
     override suspend fun answerAdvice(id: String, accept: Boolean): Outcome<PlanNews> {
         calls += "answer $id $accept"
+        return news
+    }
+    override suspend fun answerChange(id: String, keep: Boolean): Outcome<PlanNews> {
+        calls += "change $id $keep"
         return news
     }
     override suspend fun startBreak(reason: BreakReason, from: LocalDate, to: LocalDate): Outcome<PlanBreakDto> {
@@ -743,6 +753,35 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun onlyARunStillToDoTodayCanBeMadeDifferent() = runTest {
+        val run = workout("w", wed)
+        assertTrue(run.canBeDifferent(wed))
+        assertFalse(run.canBeDifferent(LocalDate(2026, 12, 8)), "not today")
+        assertFalse(run.copy(kind = ScheduledWorkoutKind.RACE).canBeDifferent(wed))
+        assertFalse(workout("w", wed, ScheduledWorkoutStatus.COMPLETED).canBeDifferent(wed))
+        assertFalse(run.copy(definition = run.definition.copy(sport = Sport.STRENGTH)).canBeDifferent(wed))
+
+        val training = FakeTraining()
+        training.workout = run
+        val today = TodayDto(minutes = 30, treadmill = true)
+        training.onWorkoutCall = { Outcome.Success(run.copy(today = today)) }
+        val vm = WorkoutViewModel("w", training, FakeActivities(), FakeProfiles(), FixedClock)
+        vm.setToday(today)
+        assertEquals(listOf(today), training.todays)
+        assertEquals(today, vm.state.value.workout?.today)
+        assertEquals("30 min · Treadmill", todayWords(today, UnitSystem.METRIC)?.english())
+        assertEquals("Tired · Feels like 27°", todayWords(TodayDto(tired = true, feelsC = 27.2), UnitSystem.METRIC)?.english())
+        assertNull(todayWords(TodayDto(), UnitSystem.METRIC))
+    }
+
+    @Test
+    fun lessTimeIsAlwaysLessThanPlanned() {
+        assertEquals(listOf(15, 20, 25, 30, 35, 40), lessMinutes(45 * 60, changed = false))
+        assertEquals(emptyList(), lessMinutes(15 * 60, changed = false), "nothing shorter is worth it")
+        assertTrue(60 in lessMinutes(30 * 60, changed = true), "cut already: how long it was isn't known, so all there is")
+    }
+
+    @Test
     fun todayHasWhatIsStillToDoFirstAndARunBeforeStrength() = runTest {
         val monday = LocalDate(2026, 12, 7)
         val squats = workout("squats", wed).let { it.copy(definition = it.definition.copy(sport = Sport.STRENGTH)) }
@@ -887,6 +926,10 @@ class PlanViewModelsTest {
         assertEquals("150 to 165 bpm", WorkoutWords.beats(StepTarget.HeartRateZone(2), zones)?.english())
         assertNull(WorkoutWords.beats(StepTarget.HeartRateZone(3), zones))
         assertNull(WorkoutWords.beats(StepTarget.Open, zones))
+        // What a treadmill is set to.
+        assertEquals("12.0 km/h", WorkoutWords.speed(StepTarget.Pace(300), UnitSystem.METRIC)?.english())
+        assertEquals("7.5 mph", WorkoutWords.speed(StepTarget.Pace(300), UnitSystem.IMPERIAL)?.english())
+        assertNull(WorkoutWords.speed(StepTarget.HeartRateZone(2), UnitSystem.METRIC))
     }
 
     @Test

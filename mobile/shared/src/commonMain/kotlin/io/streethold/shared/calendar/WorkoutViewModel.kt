@@ -6,6 +6,7 @@ import io.streethold.contracts.api.gym.GymSetDto
 import io.streethold.contracts.api.plan.HeartRateZoneDto
 import io.streethold.contracts.api.plan.RunFeeling
 import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
+import io.streethold.contracts.api.plan.TodayDto
 import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.domain.ActivityRepository
 import io.streethold.domain.ActivitySummary
@@ -126,6 +127,9 @@ class WorkoutViewModel(
     fun unskip() = change { training.unskip(id) }
 
     fun setFeeling(feeling: RunFeeling) = change { training.setFeeling(id, feeling) }
+
+    /** Made anew for what is different today, or as it was planned with nothing different. */
+    fun setToday(today: TodayDto) = change { training.setToday(id, today) }
 
     fun move(to: LocalDate) {
         val workout = _state.value.workout ?: return

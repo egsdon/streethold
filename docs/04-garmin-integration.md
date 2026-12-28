@@ -150,7 +150,7 @@ Garmin's API Brand Guidelines (version 6.30.2025, a PDF linked from [developer.g
 |---|---|
 | The feed, an activity's page, Town, Plan, You | No device name and no Garmin note. |
 | Data export | Each Garmin activity's file carries `"attribution": "Garmin Forerunner 965"`, and the README asks to keep it if the data is shared. |
-| The Garmin card in Settings | Titled "Garmin Connect" in full. |
+| The Garmin card (Settings → Connect a watch) | Titled "Garmin Connect" in full. |
 
 **Device names:** a FIT file names the watch in Garmin's code ("FR265_SMALL"). `garminModel` in shared-contracts turns it into the name Garmin sells it under ("Forerunner 265S"), by family, leaving out region endings. A code it doesn't know is shown as it is.
 

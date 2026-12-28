@@ -328,9 +328,25 @@ data class ScheduledWorkoutDto(
     val suggestedActivityId: String? = null,
     /** How it felt, for a completed workout, once you said so. */
     val feeling: RunFeeling? = null,
+    /** What was different that day: the workout is what was made of it, and the one from before it is kept. */
+    val today: TodayDto? = null,
     val version: Long,
     @Serializable(with = IsoInstantSerializer::class)
     val updatedAt: Instant,
+)
+
+/**
+ * `PUT /scheduled-workouts/{id}/today`: what is different today. The workout is made anew from the one that was planned
+ * and keeps what matters most in it; with nothing different it is as it was.
+ */
+@Serializable
+data class TodayDto(
+    /** All the time there is. */
+    val minutes: Int? = null,
+    val tired: Boolean = false,
+    val treadmill: Boolean = false,
+    /** How warm it feels, when that is worth running slower for. */
+    val feelsC: Double? = null,
 )
 
 /**

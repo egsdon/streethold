@@ -114,10 +114,11 @@ fun FitSheet(
         containerColor = FitColors.Top,
         contentColor = FitColors.White,
         scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.66f),
-        // Material's own handle, for its name to screen readers in the phone's language; with less air around it.
+        // Material's own handle, for its name to screen readers in the phone's language; with less air around it, but
+        // where the sheet can't be dragged it is only there to be tapped, and as high as that takes.
         dragHandle = {
             BottomSheetDefaults.DragHandle(
-                Modifier.height(31.dp).wrapContentHeight(unbounded = true),
+                Modifier.height(if (draggable) 31.dp else 48.dp).wrapContentHeight(unbounded = true),
                 width = 40.dp, height = 5.dp, shape = CircleShape, color = FitColors.Ring,
             )
         },

@@ -58,7 +58,7 @@ class PlanShapeTest {
         val build = plan.weeks.filter { it.phase == WeekPhase.BUILD }
         assertEquals(5, build.size, "two weeks of base, one easier week, the rest build: ${plan.weeks.map { it.phase }}")
         build.forEach { week ->
-            val intervals = week.hard.single { it.workout!!.name.startsWith("Intervals") }
+            val intervals = week.hard.single { it.workout!!.name.startsWith("Intervals") || it.workout!!.name.startsWith("Test run") }
             assertTrue(fast(intervals) in 12 * 60..24 * 60, "${intervals.workout!!.name} in week ${week.index}")
             assertTrue(week.names.any { it.startsWith("Tempo") || it.startsWith("Threshold") }, "tempo second, from five runs: ${week.names}")
         }
@@ -81,7 +81,7 @@ class PlanShapeTest {
         val plan = plan(PlanFocus.SPEED, weeks = 8)
         assertTrue(plan.names.any { it.startsWith("Fast repeats") }, "${plan.names}")
         assertTrue(plan.names.any { it.startsWith("Hills") }, "${plan.names}")
-        plan.weeks.filter { it.phase == WeekPhase.BUILD }.forEach { w -> assertTrue(w.names.any { it.startsWith("Fast repeats") || it.startsWith("Intervals") }, "week ${w.index}: ${w.names}") }
+        plan.weeks.filter { it.phase == WeekPhase.BUILD }.forEach { w -> assertTrue(w.names.any { it.startsWith("Fast repeats") || it.startsWith("Intervals") || it.startsWith("Test run") }, "week ${w.index}: ${w.names}") }
     }
 
     @Test
@@ -222,5 +222,20 @@ class PlanShapeTest {
         assertEquals(listOf("away:REQUIRED", "usualWeeklySeconds:REQUIRED"), codes(runner.copy(focus = PlanFocus.COMEBACK)))
         assertEquals(listOf("usualWeeklySeconds:OUT_OF_RANGE"), codes(runner.copy(focus = PlanFocus.COMEBACK, away = TimeAway.WEEKS, usualWeeklySeconds = 21 * 3600)))
         assertEquals(listOf("wishes.maxRunSeconds:OUT_OF_RANGE"), codes(runner.copy(wishes = PlanWishesDto(maxRunSeconds = 20 * 60))))
+    }
+
+    @Test
+    fun `from the fifth week on, after every easier week a test run takes a hard run's place, when paces can follow it`() {
+        val plain = plan(null)
+        val expected = plain.weeks.zipWithNext().filter { (a, b) -> a.phase == WeekPhase.RECOVERY && b.phase != WeekPhase.RECOVERY && b.index >= 4 }.map { it.second.index }
+        fun tests(p: GeneratedPlan) = p.weeks.filter { w -> w.names.any { it == "Test run 12 min" } }.map { it.index }
+        assertTrue(expected.size >= 2)
+        assertEquals(expected, tests(plain))
+        assertTrue(plain.weeks.all { w -> w.names.count { it.startsWith("Test") } <= 1 })
+        assertEquals(emptyList(), tests(plan(null, from = runner.copy(paces = null))), "a plan by heart rate has no paces to correct")
+        assertEquals(emptyList(), tests(plan(null, wishes = PlanWishesDto(hurts = true))))
+        assertEquals(emptyList(), tests(plan(null, wishes = PlanWishesDto(effort = PlanEffort.EASIER))))
+        val race = PlanGenerator.generate(half)
+        assertTrue(tests(race).isNotEmpty() && tests(race).all { race.weeks.size - it > 3 }, "${tests(race)} of ${race.weeks.size}: not in the last three weeks")
     }
 }

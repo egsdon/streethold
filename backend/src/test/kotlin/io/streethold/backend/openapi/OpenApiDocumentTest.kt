@@ -1,5 +1,34 @@
 package io.streethold.backend.openapi
 
+import io.streethold.backend.IntegrationTest
+import io.streethold.backend.activity.ActivityMetrics
+import io.streethold.backend.activity.FitFixtures
+import io.streethold.backend.decode
+import io.streethold.backend.delete
+import io.streethold.backend.get
+import io.streethold.backend.journey.Cities
+import io.streethold.backend.patch
+import io.streethold.backend.post
+import io.streethold.backend.postAction
+import io.streethold.backend.put
+import io.streethold.backend.putAction
+import io.streethold.backend.testJpeg
+import io.streethold.contracts.api.ApiPaths
+import io.streethold.contracts.api.CrashReportRequest
+import io.streethold.contracts.api.account.AgreeRequest
+import io.streethold.contracts.api.account.ChangePasswordRequest
+import io.streethold.contracts.api.account.DeleteAccountRequest
+import io.streethold.contracts.api.account.Terms
+import io.streethold.contracts.api.account.UpdateAccountRequest
+import io.streethold.contracts.api.activity.ActivityChangeRequest
+import io.streethold.contracts.api.activity.ActivityShoeDto
+import io.streethold.contracts.api.activity.ActivitySummaryDto
+import io.streethold.contracts.api.activity.ImportResultDto
+import io.streethold.contracts.api.activity.NewActivityRequest
+import io.streethold.contracts.api.activity.NewShoeRequest
+import io.streethold.contracts.api.activity.ShoeChangeRequest
+import io.streethold.contracts.api.activity.ShoeDto
+import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.admin.AdminCommentDto
 import io.streethold.contracts.api.admin.AdminCrewRequest
 import io.streethold.contracts.api.admin.AdminMessageRequest
@@ -12,16 +41,13 @@ import io.streethold.contracts.api.admin.CrewAction
 import io.streethold.contracts.api.admin.PersonAction
 import io.streethold.contracts.api.admin.ReportAction
 import io.streethold.contracts.api.admin.Switch
-import io.streethold.backend.putAction
-import io.streethold.backend.testJpeg
-import io.streethold.contracts.api.CrashReportRequest
-import io.streethold.contracts.api.account.AgreeRequest
-import io.streethold.contracts.api.account.ChangePasswordRequest
-import io.streethold.contracts.api.account.Terms
-import io.streethold.contracts.api.account.UpdateAccountRequest
-import io.streethold.contracts.api.activity.ActivityChangeRequest
-import io.streethold.contracts.api.activity.ActivitySummaryDto
-import io.streethold.contracts.api.activity.NewActivityRequest
+import io.streethold.contracts.api.auth.ForgotPasswordRequest
+import io.streethold.contracts.api.auth.LoginRequest
+import io.streethold.contracts.api.auth.LogoutRequest
+import io.streethold.contracts.api.auth.RefreshRequest
+import io.streethold.contracts.api.auth.RegisterRequest
+import io.streethold.contracts.api.auth.ResetPasswordRequest
+import io.streethold.contracts.api.auth.TokenResponse
 import io.streethold.contracts.api.friends.AddFriendRequest
 import io.streethold.contracts.api.friends.Audience
 import io.streethold.contracts.api.friends.BattleAnswerRequest
@@ -46,6 +72,7 @@ import io.streethold.contracts.api.gym.SaveGymSessionRequest
 import io.streethold.contracts.api.health.HealthActivityDto
 import io.streethold.contracts.api.health.HealthDayDto
 import io.streethold.contracts.api.health.HealthRequest
+import io.streethold.contracts.api.integration.ConnectIntervalsRequest
 import io.streethold.contracts.api.integration.GarminKeyRequest
 import io.streethold.contracts.api.journey.CitiesDto
 import io.streethold.contracts.api.journey.JourneyDto
@@ -54,17 +81,35 @@ import io.streethold.contracts.api.journey.NewLetterRequest
 import io.streethold.contracts.api.plan.AdviceAnswerRequest
 import io.streethold.contracts.api.plan.BreakReason
 import io.streethold.contracts.api.plan.CreatePlanBreakRequest
+import io.streethold.contracts.api.plan.CreatePlanDraftRequest
+import io.streethold.contracts.api.plan.CreateScheduledWorkoutRequest
+import io.streethold.contracts.api.plan.MatchActivityRequest
 import io.streethold.contracts.api.plan.PlanBreakDto
+import io.streethold.contracts.api.plan.PlanChangeAnswerRequest
+import io.streethold.contracts.api.plan.PlanDto
 import io.streethold.contracts.api.plan.PlanEffort
 import io.streethold.contracts.api.plan.PlanWishesDto
+import io.streethold.contracts.api.plan.RecentResultDto
 import io.streethold.contracts.api.plan.ReshapePlanRequest
 import io.streethold.contracts.api.plan.RunFeeling
+import io.streethold.contracts.api.plan.ScheduledWorkoutDto
 import io.streethold.contracts.api.plan.SetFeelingRequest
 import io.streethold.contracts.api.plan.SetPlanStrengthRequest
+import io.streethold.contracts.api.plan.TodayDto
+import io.streethold.contracts.api.plan.TrainingGoal
+import io.streethold.contracts.api.plan.UpdateScheduledWorkoutRequest
+import io.streethold.contracts.api.plan.WorkoutComparisonDto
+import io.streethold.contracts.api.plan.WorkoutRole
 import io.streethold.contracts.api.plus.AppleNoticeRequest
 import io.streethold.contracts.api.plus.PlusGiftRequest
 import io.streethold.contracts.api.plus.PlusPurchaseRequest
 import io.streethold.contracts.api.plus.PlusStore
+import io.streethold.contracts.api.profile.ProfileDto
+import io.streethold.contracts.api.profile.Sex
+import io.streethold.contracts.api.profile.UpdateProfileRequest
+import io.streethold.contracts.api.progress.SetGarminPredictionRequest
+import io.streethold.contracts.api.push.PushDeviceDto
+import io.streethold.contracts.api.push.PushPlatform
 import io.streethold.contracts.api.rank.TownRankRequest
 import io.streethold.contracts.api.safety.BlockRequest
 import io.streethold.contracts.api.safety.ReportReason
@@ -72,55 +117,19 @@ import io.streethold.contracts.api.safety.ReportRequest
 import io.streethold.contracts.api.safety.SafetyRunRequest
 import io.streethold.contracts.api.streets.SegmentRequest
 import io.streethold.contracts.api.streets.StreetSharingRequest
-import java.util.UUID
-import io.streethold.contracts.api.activity.ActivityShoeDto
-import io.streethold.contracts.api.activity.ShoeChangeRequest
-import io.streethold.contracts.api.activity.ShoeDto
-import io.streethold.contracts.api.activity.NewShoeRequest
-import io.streethold.backend.IntegrationTest
-import io.streethold.backend.activity.ActivityMetrics
-import io.streethold.backend.activity.FitFixtures
-import io.streethold.backend.decode
-import io.streethold.backend.delete
-import io.streethold.backend.get
-import io.streethold.backend.journey.Cities
-import io.streethold.backend.patch
-import io.streethold.backend.post
-import io.streethold.backend.postAction
-import io.streethold.backend.put
-import io.streethold.contracts.api.ApiPaths
-import io.streethold.contracts.api.account.DeleteAccountRequest
-import io.streethold.contracts.api.activity.ImportResultDto
-import io.streethold.contracts.api.activity.Sport
-import io.streethold.contracts.api.auth.ForgotPasswordRequest
-import io.streethold.contracts.api.auth.LoginRequest
-import io.streethold.contracts.api.auth.LogoutRequest
-import io.streethold.contracts.api.auth.RefreshRequest
-import io.streethold.contracts.api.auth.RegisterRequest
-import io.streethold.contracts.api.auth.ResetPasswordRequest
-import io.streethold.contracts.api.auth.TokenResponse
-import io.streethold.contracts.api.plan.CreatePlanDraftRequest
-import io.streethold.contracts.api.plan.CreateScheduledWorkoutRequest
-import io.streethold.contracts.api.plan.MatchActivityRequest
-import io.streethold.contracts.api.plan.PlanDto
-import io.streethold.contracts.api.plan.RecentResultDto
-import io.streethold.contracts.api.plan.ScheduledWorkoutDto
-import io.streethold.contracts.api.plan.TrainingGoal
-import io.streethold.contracts.api.plan.UpdateScheduledWorkoutRequest
-import io.streethold.contracts.api.plan.WorkoutComparisonDto
-import io.streethold.contracts.api.plan.WorkoutRole
-import io.streethold.contracts.api.profile.ProfileDto
-import io.streethold.contracts.api.profile.Sex
-import io.streethold.contracts.api.profile.UpdateProfileRequest
-import io.streethold.contracts.api.progress.SetGarminPredictionRequest
-import io.streethold.contracts.api.integration.ConnectIntervalsRequest
-import io.streethold.contracts.api.push.PushDeviceDto
-import io.streethold.contracts.api.push.PushPlatform
 import io.streethold.contracts.workout.StepDuration
 import io.streethold.contracts.workout.StepIntent
 import io.streethold.contracts.workout.StepTarget
 import io.streethold.contracts.workout.WorkoutDefinition
 import io.streethold.contracts.workout.WorkoutStep
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.UUID
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
@@ -144,13 +153,6 @@ import org.springframework.test.web.servlet.RequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import org.springframework.web.util.pattern.PathPatternParser
-import java.nio.file.Files
-import java.nio.file.Path
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlin.test.fail
-import kotlin.time.Clock
 
 /**
  * Keeps backend/openapi.json true to the code. The first test fails when the committed document differs from
@@ -287,7 +289,10 @@ class OpenApiDocumentTest : IntegrationTest() {
         api.call("scheduledWorkoutSetFeeling", 409, put(ApiPaths.scheduledWorkoutFeeling(easy), SetFeelingRequest(RunFeeling.EASY), token))
         val own = api.call("scheduledWorkoutCreate", 201, post(ApiPaths.SCHEDULED_WORKOUTS, CreateScheduledWorkoutRequest(today, everyStep), token))
             .decode<ScheduledWorkoutDto>()
+        api.call("scheduledWorkoutSetToday", 200, put(ApiPaths.scheduledWorkoutToday(own.id), TodayDto(minutes = 30, tired = true), token))
+        api.call("scheduledWorkoutSetToday", 400, put(ApiPaths.scheduledWorkoutToday(own.id), TodayDto(minutes = 1), token))
         api.call("scheduledWorkoutDelete", 204, delete(ApiPaths.scheduledWorkout(own.id), token))
+        api.call("planAdviceAnswerChange", 404, post(ApiPaths.planChange("none"), PlanChangeAnswerRequest(keep = true), token))
         api.call("planAdviceGet", 200, get(ApiPaths.PLAN_ADVICE, token))
         api.call("planAdviceGet", 401, get(ApiPaths.PLAN_ADVICE))
         api.call("planAdviceAccept", 409, post(ApiPaths.PLAN_ADVICE_ACCEPT, AdviceAnswerRequest("old"), token))

@@ -196,10 +196,15 @@ object ApiPaths {
     const val PLAN_BREAKS = "$BASE/plan-breaks"
     const val PLAN_BREAK = "$PLAN_BREAKS/{id}"
 
+    /** What a run changed about the plan by itself: `POST` a `PlanChangeAnswerRequest` to keep it or take it back. */
+    const val PLAN_CHANGE = "$BASE/plan-changes/{id}"
+
     const val CALENDAR = "$BASE/calendar"
 
     const val SCHEDULED_WORKOUTS = "$BASE/scheduled-workouts"
     const val SCHEDULED_WORKOUT = "$SCHEDULED_WORKOUTS/{id}"
+    /** `PUT` a `TodayDto`: less time, tired, a treadmill or a hot day, on the workout's own day. */
+    const val SCHEDULED_WORKOUT_TODAY = "$SCHEDULED_WORKOUTS/{id}/today"
     const val SCHEDULED_WORKOUT_FEELING = "$SCHEDULED_WORKOUTS/{id}/feeling"
     const val SCHEDULED_WORKOUT_SKIP = "$SCHEDULED_WORKOUTS/{id}/skip"
     const val SCHEDULED_WORKOUT_UNSKIP = "$SCHEDULED_WORKOUTS/{id}/unskip"
@@ -252,8 +257,10 @@ object ApiPaths {
     fun planResume(id: String) = "$PLANS/$id/resume"
     fun planReshape(id: String) = "$PLANS/$id/reshape"
     fun planBreak(id: String) = "$PLAN_BREAKS/$id"
+    fun planChange(id: String) = "$BASE/plan-changes/$id"
     fun scheduledWorkout(id: String) = "$SCHEDULED_WORKOUTS/$id"
     fun scheduledWorkoutFeeling(id: String) = "$SCHEDULED_WORKOUTS/$id/feeling"
+    fun scheduledWorkoutToday(id: String) = "$SCHEDULED_WORKOUTS/$id/today"
     fun scheduledWorkoutSkip(id: String) = "$SCHEDULED_WORKOUTS/$id/skip"
     fun scheduledWorkoutUnskip(id: String) = "$SCHEDULED_WORKOUTS/$id/unskip"
     fun scheduledWorkoutMatch(id: String) = "$SCHEDULED_WORKOUTS/$id/match"

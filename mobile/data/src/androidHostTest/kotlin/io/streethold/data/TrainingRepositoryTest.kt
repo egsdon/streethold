@@ -6,6 +6,7 @@ import io.streethold.contracts.api.ContractsJson
 import io.streethold.contracts.api.activity.Sport
 import io.streethold.contracts.api.error.ApiProblem
 import io.streethold.contracts.api.error.ErrorCodes
+import io.streethold.contracts.api.plan.AdviceChangeDto
 import io.streethold.contracts.api.plan.AdviceDto
 import io.streethold.contracts.api.plan.AdviceKind
 import io.streethold.contracts.api.plan.CalendarDayDto
@@ -18,6 +19,8 @@ import io.streethold.contracts.api.plan.InputSource
 import io.streethold.contracts.api.plan.MatchActivityRequest
 import io.streethold.contracts.api.plan.MatchMethod
 import io.streethold.contracts.api.plan.PlanAdviceDto
+import io.streethold.contracts.api.plan.PlanChangeAnswerRequest
+import io.streethold.contracts.api.plan.PlanChangeDto
 import io.streethold.contracts.api.plan.PlanDto
 import io.streethold.contracts.api.plan.PlanEffort
 import io.streethold.contracts.api.plan.PlanFocus
@@ -34,9 +37,11 @@ import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
 import io.streethold.contracts.api.plan.SetFeelingRequest
 import io.streethold.contracts.api.plan.StepAlignment
 import io.streethold.contracts.api.plan.TimeAway
+import io.streethold.contracts.api.plan.TodayDto
 import io.streethold.contracts.api.plan.TrainingGoal
 import io.streethold.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.streethold.contracts.api.plan.VolumeDto
+import io.streethold.contracts.api.plan.WeekSign
 import io.streethold.contracts.api.plan.WorkoutComparisonDto
 import io.streethold.contracts.api.plan.WorkoutRole
 import io.streethold.contracts.workout.StepDuration
@@ -350,7 +355,7 @@ class TrainingRepositoryTest {
                     json(ScheduledWorkoutDto.serializer(), workout("w1", wed, ScheduledWorkoutStatus.COMPLETED, version = 1).copy(feeling = felt))
                 }
                 ApiPaths.PLAN_ADVICE, ApiPaths.PLAN_ADVICE_ACCEPT -> {
-                    assertEquals("true", req.url.parameters["reshape"])
+                    assertEquals(listOf("true", "true"), listOf(req.url.parameters["reshape"], req.url.parameters["weekly"]))
                     json(PlanAdviceDto.serializer(), PlanAdviceDto(advice))
                 }
                 ApiPaths.planReshape("plan") -> {
@@ -367,6 +372,44 @@ class TrainingRepositoryTest {
         assertEquals(listOf(24_000, 12_000, nextMonday), listOf(news?.plannedSeconds, news?.ranSeconds, news?.from))
         assertIs<Outcome.Success<*>>(h.repo.answerAdvice("a1", accept = true))
         assertIs<Outcome.Success<*>>(h.repo.reshape("plan", ReshapePlanRequest(runDaysPerWeek = 3)))
+    }
+
+    @Test
+    fun whatARunChangedIsReadAndAnswered() = runTest {
+        val faster = PlanChangeDto("c1", "run", monday, 3_000, 750, PlanPacesDto(330, 275, 255), PlanPacesDto(330, 262, 240))
+        val easy = workout("w1", LocalDate(2026, 12, 9))
+        val week = AdviceDto("a1", AdviceKind.WEEK_UP, listOf(AdviceChangeDto(easy, definition = easy.definition)), sign = WeekSign.SLOWER)
+        val h = Harness { req ->
+            when (req.url.encodedPath) {
+                ApiPaths.PLAN_ADVICE -> json(PlanAdviceDto.serializer(), PlanAdviceDto(week, change = faster))
+                ApiPaths.planChange("c1") -> {
+                    assertEquals("true", req.url.parameters["weekly"])
+                    assertEquals(PlanChangeAnswerRequest(keep = false), ContractsJson.decodeFromString(PlanChangeAnswerRequest.serializer(), req.bodyText()))
+                    json(PlanAdviceDto.serializer(), PlanAdviceDto())
+                }
+                else -> error("unexpected ${req.url}")
+            }
+        }
+        val news = assertIs<Outcome.Success<io.streethold.domain.PlanNews>>(h.repo.planNews()).value
+        assertEquals(faster, news.change)
+        assertEquals(WeekSign.SLOWER, news.advice?.sign)
+        assertEquals(easy.role, news.advice?.changes?.single()?.after?.role, "still what it was for")
+        assertNull(assertIs<Outcome.Success<io.streethold.domain.PlanNews>>(h.repo.answerChange("c1", keep = false)).value.change)
+    }
+
+    @Test
+    fun aRunMadeDifferentForTodayIsSavedWithItsWeek() = runTest {
+        val wed = LocalDate(2026, 12, 9)
+        val h = Harness { req ->
+            when (req.url.encodedPath) {
+                ApiPaths.CALENDAR -> json(CalendarDto.serializer(), calendar(week(monday, workout("w1", wed))))
+                ApiPaths.scheduledWorkoutToday("w1") -> json(ScheduledWorkoutDto.serializer(), workout("w1", wed, version = 1).copy(today = ContractsJson.decodeFromString(TodayDto.serializer(), req.bodyText())))
+                else -> error("unexpected ${req.url}")
+            }
+        }
+        h.repo.refreshCalendar(monday, monday)
+        assertIs<Outcome.Success<*>>(h.repo.setToday("w1", TodayDto(minutes = 30)))
+        assertEquals(TodayDto(minutes = 30), h.repo.cachedWorkout("w1")?.today)
     }
 
     @Test

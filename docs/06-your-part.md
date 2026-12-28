@@ -16,7 +16,7 @@ Each item says why it's needed, how to get it, where it goes, and what's ready o
 
 - **Why:** activities from your watch come through it. Garmin made this tier for people building tools for their own data. It's free, self-serve, with no application. It covers activities (summaries and FIT files) and health data, but not the Training API (item 2). The server asks Garmin for new activities when you open the app, and every 10 minutes.
 - **How:** sign in at [connect.garmin.com](https://connect.garmin.com), then Settings → Personal API token (`connect.garmin.com/app/settings/personalApiToken`). Create the key, with the longest validity offered (365 days).
-- **Where it goes:** in the app, under Me → Settings → Garmin Connect. The server checks it with Garmin and keeps it encrypted; it isn't saved on the phone. The server needs `TOKEN_ENCRYPTION_KEY`. It must be the only email in `ALLOWED_EMAILS`. Or, without the app: on your computer, in `.fitplatform\garmin.env` in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. Then one command puts it on the server without showing it ([infra/server/README.md](../infra/server/README.md), "The Garmin key").
+- **Where it goes:** in the app, under Me → Settings → Connect a watch → Garmin Connect. The server checks it with Garmin and keeps it encrypted; it isn't saved on the phone. The server needs `TOKEN_ENCRYPTION_KEY`. It must be the only email in `ALLOWED_EMAILS`. Or, without the app: on your computer, in `.fitplatform\garmin.env` in your user folder, as `GARMIN_PERSONAL_API_KEY=<the key>`. Then one command puts it on the server without showing it ([infra/server/README.md](../infra/server/README.md), "The Garmin key").
 - **Ready on our side:**
   - the sync: new activities, and your older ones a few at a time ([04-garmin-integration.md](04-garmin-integration.md) §4.2);
   - FIT parsing, which turns a file into an activity with its laps, splits and best efforts;
@@ -38,12 +38,12 @@ Putting a workout in Garmin Connect's calendar takes Garmin's Training API. Garm
 - **c. Apply for Starter access.** The only way into Garmin Connect's calendar, but unlikely for a personal app.
   - [Garmin's form](https://www.garmin.com/en-US/forms/StarterGarminConnectDeveloperAccess/) says it's for "businesses, organizations and other commercial entities", and points people who want their own data to the Personal API (item 1).
   - It asks for a legal company name, a website, a privacy policy and a business model. It's only worth filling in if you have a company behind it.
-- **d. Through [intervals.icu](https://intervals.icu), without a cable.** Built: Settings → intervals.icu.
+- **d. Through [intervals.icu](https://intervals.icu), without a cable.** Built: Settings → Connect a watch.
   - intervals.icu is a training site with Garmin's approval, [free to use](https://www.intervals.icu/pricing/). It [puts the next 7 days' workouts into your Garmin Connect calendar](https://forum.intervals.icu/t/upload-planned-workouts-to-garmin-connect/1521), from where the watch takes them. The server [sends it your planned workouts](https://forum.intervals.icu/t/uploading-planned-workouts-to-intervals-icu/63624) as the FIT files this app already makes, and keeps them up to date when you move, change, skip or delete one.
   - **Your steps, once:**
     1. Make a free account at [intervals.icu](https://intervals.icu).
     2. In its Settings, connect Garmin Connect and tick **Upload planned workouts**.
-    3. In its Settings, near the bottom under **Developer Settings**, copy the API key. In the app, open Settings → intervals.icu, paste it, and press Connect.
+    3. In its Settings, near the bottom under **Developer Settings**, copy the API key. In the app, open Settings → Connect a watch, paste it, and press Connect.
   - **Where the key goes:** from the app straight to your server, which keeps it encrypted with `TOKEN_ENCRYPTION_KEY`. It is not saved on the phone. Disconnect takes the coming workouts off intervals.icu and forgets the key.
   - Your workouts pass through intervals.icu's servers.
   - **For friends,** each of them would need a "Connect" button that signs in at intervals.icu instead of a pasted key. That [needs an app registered with intervals.icu](https://forum.intervals.icu/t/intervals-icu-oauth-support/2759), which they approve first, and a server that lets your friends sign up.

@@ -6,6 +6,7 @@ import io.streethold.contracts.api.plan.AdviceAnswerRequest
 import io.streethold.contracts.api.plan.CreatePlanBreakRequest
 import io.streethold.contracts.api.plan.PlanAdviceDto
 import io.streethold.contracts.api.plan.PlanBreakDto
+import io.streethold.contracts.api.plan.PlanChangeAnswerRequest
 import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -24,13 +25,18 @@ import org.springframework.web.bind.annotation.RestController
 class PlanAdviceController(private val advice: PlanAdviceService) {
 
     @GetMapping(ApiPaths.PLAN_ADVICE)
-    fun get(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "false") reshape: Boolean): PlanAdviceDto = advice.current(jwt.userId(), reshape)
+    fun get(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "false") reshape: Boolean, @RequestParam(defaultValue = "false") weekly: Boolean): PlanAdviceDto = advice.current(jwt.userId(), AppKnows(reshape, weekly))
 
     @PostMapping(ApiPaths.PLAN_ADVICE_ACCEPT)
-    fun accept(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "false") reshape: Boolean, @RequestBody req: AdviceAnswerRequest): PlanAdviceDto = advice.accept(jwt.userId(), req.id, reshape)
+    fun accept(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "false") reshape: Boolean, @RequestParam(defaultValue = "false") weekly: Boolean, @RequestBody req: AdviceAnswerRequest): PlanAdviceDto = advice.accept(jwt.userId(), req.id, AppKnows(reshape, weekly))
 
     @PostMapping(ApiPaths.PLAN_ADVICE_DECLINE)
-    fun decline(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "false") reshape: Boolean, @RequestBody req: AdviceAnswerRequest): PlanAdviceDto = advice.decline(jwt.userId(), req.id, reshape)
+    fun decline(@AuthenticationPrincipal jwt: Jwt, @RequestParam(defaultValue = "false") reshape: Boolean, @RequestParam(defaultValue = "false") weekly: Boolean, @RequestBody req: AdviceAnswerRequest): PlanAdviceDto = advice.decline(jwt.userId(), req.id, AppKnows(reshape, weekly))
+
+    /** What a run changed by itself: keep it, or have the paces from before it back. */
+    @PostMapping(ApiPaths.PLAN_CHANGE)
+    fun answerChange(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: String, @RequestParam(defaultValue = "false") reshape: Boolean, @RequestParam(defaultValue = "false") weekly: Boolean, @RequestBody req: PlanChangeAnswerRequest): PlanAdviceDto =
+        advice.answerChange(jwt.userId(), id, req.keep, AppKnows(reshape, weekly))
 
     @PostMapping(ApiPaths.PLAN_BREAKS)
     @ResponseStatus(HttpStatus.CREATED)

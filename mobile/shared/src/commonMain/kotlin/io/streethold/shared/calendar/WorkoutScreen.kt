@@ -45,6 +45,7 @@ import io.streethold.contracts.api.plan.ScheduledWorkoutKind
 import io.streethold.contracts.api.plan.ScheduledWorkoutStatus
 import io.streethold.contracts.api.plan.StepComparisonDto
 import io.streethold.contracts.api.profile.UnitSystem
+import io.streethold.contracts.workout.Heat
 import io.streethold.contracts.workout.StepIntent
 import io.streethold.contracts.workout.StepTarget
 import io.streethold.contracts.workout.WorkoutDefinition
@@ -58,11 +59,13 @@ import io.streethold.designsystem.FitColors
 import io.streethold.designsystem.FitIcons
 import io.streethold.designsystem.FitPage
 import io.streethold.designsystem.FitPrimaryButton
+import io.streethold.designsystem.FitRow
 import io.streethold.designsystem.FitSecondaryButton
 import io.streethold.designsystem.FitSheet
 import io.streethold.designsystem.FitTextButton
 import io.streethold.designsystem.RollingText
 import io.streethold.designsystem.RowLine
+import io.streethold.designsystem.RowsCard
 import io.streethold.designsystem.SectionTitle
 import io.streethold.designsystem.SmallNote
 import io.streethold.designsystem.StatCards
@@ -70,6 +73,7 @@ import io.streethold.designsystem.StatValue
 import io.streethold.designsystem.part
 import io.streethold.domain.ActivitySummary
 import io.streethold.domain.PlannedWorkout
+import io.streethold.domain.ServerClock
 import io.streethold.domain.WorkoutComparison
 import io.streethold.shared.Dates
 import io.streethold.shared.UiText
@@ -93,6 +97,8 @@ import io.streethold.shared.resources.gym_last_time
 import io.streethold.shared.resources.home_start_run
 import io.streethold.shared.resources.move_dots
 import io.streethold.shared.resources.move_title
+import io.streethold.shared.resources.today_hint
+import io.streethold.shared.resources.today_title
 import io.streethold.shared.resources.value_spm
 import io.streethold.shared.resources.workout_back_to_calendar
 import io.streethold.shared.resources.workout_chart
@@ -146,6 +152,8 @@ import io.streethold.shared.resources.workout_wasnt_this_run
 import io.streethold.shared.resources.workout_which_run
 import io.streethold.shared.resources.workout_you
 import io.streethold.shared.resources.workout_you_skipped_it
+import io.streethold.shared.sky.BestTime
+import io.streethold.shared.sky.SkyModel
 import io.streethold.shared.sky.stretches
 import io.streethold.shared.sky.workoutHills
 import io.streethold.shared.ui.BackButton
@@ -163,10 +171,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-private enum class WorkoutDialog { MOVE, DELETE, PICK_RUN, UNMATCH }
+private enum class WorkoutDialog { MOVE, TODAY, DELETE, PICK_RUN, UNMATCH }
 
 /** A workout: what it asks for, and once a run is matched to it, how that went. */
 @Composable
@@ -253,6 +262,11 @@ fun WorkoutScreen(id: String, onBack: () -> Unit, onOpenActivity: (String) -> Un
                 onDismiss = { dialog = null },
                 busy = vm::busyDays,
             )
+        }
+        WorkoutDialog.TODAY -> if (w != null) {
+            val forecast by koinInject<SkyModel>().forecast.collectAsStateWithLifecycle()
+            val hot = remember(forecast) { BestTime.hour(forecast, ServerClock.now())?.feelsC?.takeIf { it >= Heat.HOT_C } }
+            TodaySheet(w, hot, s.units, vm::setToday, onDismiss = { dialog = null })
         }
         WorkoutDialog.DELETE -> ConfirmDialog(
             title = stringResource(Res.string.workout_delete_title),
@@ -355,6 +369,17 @@ private fun LazyListScope.plannedParts(
                 if (w.canMove) FitSecondaryButton(stringResource(Res.string.workout_move), { open(WorkoutDialog.MOVE) }, if (canSend && !sent) Modifier else Modifier.weight(1f), enabled = !s.busy)
             }
         }
+        if (w.canBeDifferent(s.today)) {
+            RowsCard(
+                listOf {
+                    FitRow(
+                        stringResource(Res.string.today_title), Modifier.testTag(TestTags.TODAY_DIFFERENT),
+                        remark = w.today?.let { todayWords(it, s.units) }?.resolve() ?: stringResource(Res.string.today_hint), onClick = { open(WorkoutDialog.TODAY) }, enabled = !s.busy,
+                    )
+                },
+                Modifier.padding(top = 12.dp),
+            )
+        }
     }
     val suggested = s.suggested
     if (suggested != null && !skipped) {
@@ -372,7 +397,7 @@ private fun LazyListScope.plannedParts(
         }
     }
     part(key = "steps", top = 28.dp) {
-        StepsList(w.definition, s.units, s.zones, s.lifted)
+        StepsList(w.definition, s.units, s.zones, s.lifted, treadmill = w.today?.treadmill == true)
         // Walking and running in turns has nothing to hold, so nothing to explain either.
         if (!w.isStrength && w.definition.blocks().flatten().none { it.notes == WorkoutStep.WALK }) {
             SmallNote(stringResource(Res.string.workout_estimated_note), Modifier.padding(top = 12.dp))
@@ -462,20 +487,20 @@ private fun RunCard(a: ActivitySummary, title: UiText, line: UiText, color: andr
 
 /** The steps in order, a repeat's in a card of their own. */
 @Composable
-private fun StepsList(definition: WorkoutDefinition, units: UnitSystem, zones: List<HeartRateZoneDto>, /** What was lifted the last time, per exercise. */ lifted: Map<String, List<GymSetDto>>) {
+private fun StepsList(definition: WorkoutDefinition, units: UnitSystem, zones: List<HeartRateZoneDto>, /** What was lifted the last time, per exercise. */ lifted: Map<String, List<GymSetDto>>, /** Paces also as speeds. */ treadmill: Boolean = false) {
     val sport = definition.sport
     fun paced(steps: List<WorkoutStep>): Boolean = steps.any { if (it is WorkoutStep.Single) it.target is StepTarget.Pace else it is WorkoutStep.Repeat && paced(it.steps) }
     SectionTitle(stringResource(Res.string.workout_steps), remark = if (paced(definition.steps)) WorkoutWords.paceUnit(sport, units).resolve() else null)
     definition.description?.takeIf { it.isNotBlank() }?.let {
         Text(PlanWords.note(it).resolve(), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = FitColors.Muted)
     }
-    definition.steps.forEach { StepOrRepeat(it, sport, units, zones, lifted, depth = 0) }
+    definition.steps.forEach { StepOrRepeat(it, sport, units, zones, lifted, treadmill, depth = 0) }
 }
 
 @Composable
-private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, lifted: Map<String, List<GymSetDto>>, depth: Int) {
+private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, lifted: Map<String, List<GymSetDto>>, treadmill: Boolean, depth: Int) {
     when (step) {
-        is WorkoutStep.Single -> StepRow(step, sport, units, zones, lifted, strong = depth > 0)
+        is WorkoutStep.Single -> StepRow(step, sport, units, zones, lifted, treadmill, strong = depth > 0)
         is WorkoutStep.Repeat -> FitCard(
             Modifier.padding(vertical = 6.dp),
             padding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
@@ -484,14 +509,14 @@ private fun StepOrRepeat(step: WorkoutStep, sport: Sport, units: UnitSystem, zon
             Text(stringResource(Res.string.workout_times, step.count), style = MaterialTheme.typography.titleSmall, color = FitColors.Accent)
             step.steps.forEachIndexed { i, inner ->
                 if (i > 0) RowLine()
-                StepOrRepeat(inner, sport, units, zones, lifted, depth + 1)
+                StepOrRepeat(inner, sport, units, zones, lifted, treadmill, depth + 1)
             }
         }
     }
 }
 
 @Composable
-private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, lifted: Map<String, List<GymSetDto>>, strong: Boolean) {
+private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, zones: List<HeartRateZoneDto>, lifted: Map<String, List<GymSetDto>>, treadmill: Boolean, strong: Boolean) {
     val purpose = stringResource(WorkoutWords.purpose(step, sport))
     val exercise = step.notes?.takeIf { it.isNotBlank() && it != WorkoutStep.WALK }
     if (sport == Sport.STRENGTH && (exercise != null || step.intent == StepIntent.REST)) {
@@ -523,7 +548,7 @@ private fun StepRow(step: WorkoutStep.Single, sport: Sport, units: UnitSystem, z
                     color = if (work && strong) FitColors.Accent else FitColors.White,
                     textAlign = TextAlign.End,
                 )
-                WorkoutWords.beats(step.target, zones)?.let { Text(it.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
+                (WorkoutWords.beats(step.target, zones) ?: if (treadmill) WorkoutWords.speed(step.target, units) else null)?.let { Text(it.resolve(), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
             }
         }
         exercise?.let { SmallNote(it, Modifier.padding(top = 2.dp)) }

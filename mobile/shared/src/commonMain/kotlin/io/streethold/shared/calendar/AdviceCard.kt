@@ -3,6 +3,7 @@ package io.streethold.shared.calendar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import io.streethold.contracts.api.plan.AdviceKind
 import io.streethold.contracts.api.plan.BreakReason
 import io.streethold.contracts.api.plan.PlanBreakDto
+import io.streethold.contracts.api.plan.PlanChangeDto
+import io.streethold.contracts.api.plan.WeekSign
 import io.streethold.contracts.api.profile.UnitSystem
 import io.streethold.designsystem.FitCard
 import io.streethold.designsystem.FitColors
@@ -37,9 +40,11 @@ import io.streethold.designsystem.part
 import io.streethold.domain.PlanAdvice
 import io.streethold.shared.Dates
 import io.streethold.shared.UiText
+import io.streethold.shared.activities.ActivityFormat
 import io.streethold.shared.resolve
 import io.streethold.shared.resources.Res
 import io.streethold.shared.resources.action_cancel
+import io.streethold.shared.resources.action_ok
 import io.streethold.shared.resources.advice_change
 import io.streethold.shared.resources.advice_drop_text
 import io.streethold.shared.resources.advice_drop_title
@@ -61,7 +66,17 @@ import io.streethold.shared.resources.advice_night_hrv
 import io.streethold.shared.resources.advice_night_sleep
 import io.streethold.shared.resources.advice_night_title
 import io.streethold.shared.resources.advice_now_then
+import io.streethold.shared.resources.advice_sign_felt
+import io.streethold.shared.resources.advice_sign_missed
+import io.streethold.shared.resources.advice_sign_nights
+import io.streethold.shared.resources.advice_sign_slower
 import io.streethold.shared.resources.advice_slower_title
+import io.streethold.shared.resources.advice_week_again
+import io.streethold.shared.resources.advice_week_down
+import io.streethold.shared.resources.advice_week_good
+import io.streethold.shared.resources.advice_week_on
+import io.streethold.shared.resources.advice_week_ran
+import io.streethold.shared.resources.advice_week_up
 import io.streethold.shared.resources.break_away
 import io.streethold.shared.resources.break_back
 import io.streethold.shared.resources.break_cancel
@@ -75,6 +90,9 @@ import io.streethold.shared.resources.break_start
 import io.streethold.shared.resources.break_then_easy
 import io.streethold.shared.resources.break_title
 import io.streethold.shared.resources.break_until
+import io.streethold.shared.resources.plan_faster_title
+import io.streethold.shared.resources.plan_faster_undo
+import io.streethold.shared.resources.plan_faster_was
 import io.streethold.shared.resources.plan_pace_intervals
 import io.streethold.shared.resources.plan_pace_tempo
 import io.streethold.shared.ui.TestTags
@@ -149,7 +167,41 @@ internal fun adviceWords(a: PlanAdvice, today: LocalDate, units: UnitSystem): Ad
                 uiText(Res.string.advice_change),
             )
         }
+        AdviceKind.WEEK_UP, AdviceKind.WEEK_KEEP, AdviceKind.WEEK_DOWN -> AdviceWords(
+            uiText(
+                when {
+                    a.kind == AdviceKind.WEEK_UP -> Res.string.advice_week_up
+                    a.kind == AdviceKind.WEEK_DOWN -> Res.string.advice_week_down
+                    a.changes.isNotEmpty() -> Res.string.advice_week_again
+                    a.sign == null -> Res.string.advice_week_good
+                    else -> Res.string.advice_week_on
+                },
+            ),
+            weekSign(a), rows, uiText(if (a.changes.isEmpty()) Res.string.action_ok else Res.string.advice_change),
+        )
     }
+}
+
+/** What weighed most in the week looked at: one thing against it, or how much of it was run. */
+private fun weekSign(a: PlanAdvice): UiText? = when (a.sign) {
+    WeekSign.FELT_HARD -> uiText(Res.string.advice_sign_felt)
+    WeekSign.MISSED_HARD -> uiText(Res.string.advice_sign_missed)
+    WeekSign.SLOWER -> uiText(Res.string.advice_sign_slower)
+    WeekSign.ROUGH_NIGHTS -> uiText(Res.string.advice_sign_nights)
+    WeekSign.RAN_LESS, null -> a.plannedSeconds?.let { planned -> a.ranSeconds?.let { uiText(Res.string.advice_week_ran, TrainingFormat.hoursMinutes(it), TrainingFormat.hoursMinutes(planned)) } }
+}
+
+/** Which run made the plan faster, and what tempo and intervals are now. */
+internal fun changeWords(c: PlanChangeDto, units: UnitSystem): AdviceWords {
+    fun pace(before: Int, now: Int) = uiText(Res.string.plan_faster_was, WorkoutDrafts.paceText(now, units), WorkoutDrafts.paceText(before, units))
+    return AdviceWords(
+        uiText(Res.string.plan_faster_title, ActivityFormat.distanceRound(c.meters.toDouble(), units) ?: UiText.Plain(""), ActivityFormat.duration(c.seconds.toDouble()).orEmpty()), null,
+        listOf(
+            uiText(Res.string.plan_pace_tempo) to pace(c.pacesBefore.tempoSecondsPerKm, c.pacesNow.tempoSecondsPerKm),
+            uiText(Res.string.plan_pace_intervals) to pace(c.pacesBefore.intervalSecondsPerKm, c.pacesNow.intervalSecondsPerKm),
+        ),
+        uiText(Res.string.action_ok),
+    )
 }
 
 /** The break or the suggestion there is, and what came of the last answer; nothing at all most days. */
@@ -157,6 +209,12 @@ internal fun LazyListScope.adviceParts(s: AdviceUiState, today: LocalDate, units
     messagePart(s.message, s.messageIsError, vm::dismissMessage, key = "advice-message")
     val pause = s.news.currentBreak
     val advice = s.news.advice
+    s.news.change?.let { c ->
+        part(key = "change") {
+            ChangeCard(c, units, s.busy, vm::answerChange)
+            Spacer(Modifier.height(12.dp))
+        }
+    }
     if (advice != null) {
         part(key = "advice") {
             AdviceCard(advice, today, units, s.busy, vm::answer)
@@ -175,7 +233,26 @@ internal fun LazyListScope.adviceParts(s: AdviceUiState, today: LocalDate, units
 @Composable
 internal fun AdviceCard(a: PlanAdvice, today: LocalDate, units: UnitSystem, busy: Boolean, onAnswer: (Boolean) -> Unit) {
     val words = adviceWords(a, today, units)
-    FitCard(Modifier.testTag(TestTags.ADVICE)) {
+    WordsCard(words, Modifier.testTag(TestTags.ADVICE)) {
+        FitPrimaryButton(words.yes.resolve(), { onAnswer(true) }, Modifier.weight(1f).testTag(TestTags.ADVICE_YES), loading = busy)
+        // Nothing to keep where nothing would change.
+        if (a.kind != AdviceKind.WEEK_KEEP || a.changes.isNotEmpty()) FitSecondaryButton(stringResource(Res.string.advice_keep), { onAnswer(false) }, Modifier.weight(1f).testTag(TestTags.ADVICE_NO), enabled = !busy)
+    }
+}
+
+/** What a fast run changed about the plan by itself, and the way back. */
+@Composable
+internal fun ChangeCard(c: PlanChangeDto, units: UnitSystem, busy: Boolean, onAnswer: (Boolean) -> Unit) {
+    val words = changeWords(c, units)
+    WordsCard(words, Modifier.testTag(TestTags.PLAN_FASTER)) {
+        FitPrimaryButton(words.yes.resolve(), { onAnswer(true) }, Modifier.weight(1f).testTag(TestTags.PLAN_FASTER_KEEP), loading = busy)
+        FitSecondaryButton(stringResource(Res.string.plan_faster_undo), { onAnswer(false) }, Modifier.weight(1f).testTag(TestTags.PLAN_FASTER_UNDO), enabled = !busy)
+    }
+}
+
+@Composable
+private fun WordsCard(words: AdviceWords, modifier: Modifier, buttons: @Composable RowScope.() -> Unit) {
+    FitCard(modifier) {
         Text(words.title.resolve(), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         words.line?.let { Text(it.resolve(), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = FitColors.Muted) }
         if (words.rows.isNotEmpty()) {
@@ -188,10 +265,7 @@ internal fun AdviceCard(a: PlanAdvice, today: LocalDate, units: UnitSystem, busy
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FitPrimaryButton(words.yes.resolve(), { onAnswer(true) }, Modifier.weight(1f).testTag(TestTags.ADVICE_YES), loading = busy)
-            FitSecondaryButton(stringResource(Res.string.advice_keep), { onAnswer(false) }, Modifier.weight(1f).testTag(TestTags.ADVICE_NO), enabled = !busy)
-        }
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
     }
 }
 

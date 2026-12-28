@@ -74,7 +74,7 @@ At the end it prints the address the apps are built with.
     ```powershell
     powershell -ExecutionPolicy Bypass -File infra\server\watch-windows.ps1 -Install -Server <server IP> -Url https://<address>/
     ```
-- **A warning when it is down,** also while your computer is off: put `https://<address>` in this repository's secret `SERVER_URL` on GitHub. [server-check.yml](../../.github/workflows/server-check.yml) then asks every 15 minutes, and GitHub emails you when there is no answer. In a public repository everyone can see that a check failed, not the address.
+- **A warning when it is down,** also while your computer is off: put `https://<address>` in this repository's secret `SERVER_URL` on GitHub. [server-check.yml](../../.github/workflows/server-check.yml) then asks whether it answers, and GitHub emails you when it doesn't. It is set to every 15 minutes, but GitHub leaves most of these out: on 27 and 28 December 2026 it was every 4 to 8 hours. The check on your computer is the quick one; an uptime service would be another. In a public repository everyone can see that a check failed, not the address.
 - **Restoring** from a backup, in Git Bash on your computer. It replaces what the server has now:
 
   ```bash

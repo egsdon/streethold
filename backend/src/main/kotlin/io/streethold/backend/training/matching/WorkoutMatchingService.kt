@@ -8,6 +8,7 @@ import io.streethold.backend.activity.ActivityRepository
 import io.streethold.backend.activity.TimedActivity
 import io.streethold.backend.common.ApiException
 import io.streethold.backend.training.PlanRepository
+import io.streethold.backend.training.RunLevels
 import io.streethold.backend.training.TrainingSupport
 import io.streethold.backend.training.invalidState
 import io.streethold.backend.training.notFound
@@ -26,6 +27,7 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import org.slf4j.LoggerFactory
 import org.springframework.context.event.EventListener
+import org.springframework.core.annotation.Order
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
@@ -44,6 +46,7 @@ class WorkoutMatchingService(
     private val support: TrainingSupport,
     private val suggestions: MatchSuggestions,
     private val garminHealth: GarminHealthRepository,
+    private val levels: RunLevels,
 ) {
 
     /** Matches a newly imported activity to the planned workout it clearly was, if any. Returns that workout's id. */
@@ -143,14 +146,15 @@ class WorkoutMatchingService(
     }
 
     private fun link(userId: UUID, workoutId: UUID, workout: ScheduledWorkoutDto, activity: TimedActivity, method: MatchMethod, time: TrainingSupport.UserTime) {
-        val compliance = WorkoutComparator.compare(workout.definition, recording(activity), time.profile.maxHr, garminHealth.hrZones(userId))
+        val compliance = WorkoutComparator.compare(workout.definition, recording(userId, activity), time.profile.maxHr, garminHealth.hrZones(userId))
         plans.setMatch(userId, workoutId, UUID.fromString(activity.summary.id), method, compliance, time.now)
     }
 
-    private fun recording(activity: TimedActivity): Recording {
+    private fun recording(userId: UUID, activity: TimedActivity): Recording {
         val id = UUID.fromString(activity.summary.id)
         val streams = activities.streams(id, STREAMS).associate { it.metric to it.values }
         val s = activity.summary
+        val outdoors = activities.outdoorRun(userId, id)
         return Recording(
             startAt = s.startAt,
             timerS = activity.timerS,
@@ -163,6 +167,9 @@ class WorkoutMatchingService(
             hr = streams[StreamMetric.HR],
             cadence = streams[StreamMetric.CADENCE],
             power = streams[StreamMetric.POWER],
+            altitude = streams[StreamMetric.ALTITUDE].takeIf { outdoors != null },
+            climbs = outdoors != null && RunLevels.climbs(outdoors),
+            feelsC = outdoors?.let { levels.feelsC(userId, it) },
         )
     }
 
@@ -178,7 +185,7 @@ class WorkoutMatchingService(
 
         private val STREAMS = setOf(
             StreamMetric.TIME_OFFSET, StreamMetric.DISTANCE, StreamMetric.SPEED,
-            StreamMetric.HR, StreamMetric.CADENCE, StreamMetric.POWER,
+            StreamMetric.HR, StreamMetric.CADENCE, StreamMetric.POWER, StreamMetric.ALTITUDE,
         )
 
         fun similarity(workout: ScheduledWorkoutDto, activity: TimedActivity): Double? =
@@ -242,7 +249,9 @@ class MatchSuggestions(
 class ActivityMatchListener(private val matching: WorkoutMatchingService) {
     private val log = LoggerFactory.getLogger(javaClass)
 
+    /** First: what looks at the plan afterwards finds the run where it belongs. */
     @EventListener
+    @Order(1)
     fun onImported(event: ActivityImported) {
         try {
             matching.autoMatch(event.userId, event.activityId)

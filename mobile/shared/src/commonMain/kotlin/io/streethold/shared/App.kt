@@ -1,5 +1,6 @@
 package io.streethold.shared
 
+import io.streethold.shared.profile.WatchesScreen
 import io.streethold.shared.record.rememberRecording
 import io.streethold.shared.admin.AdminPage
 import io.streethold.shared.admin.AdminScreen
@@ -232,6 +233,8 @@ import org.koin.compose.viewmodel.koinViewModel
 /** One page of the admin panel: an [AdminPage], and whom it is about. */
 @Serializable data class AdminRoute(val page: String, val about: String? = null)
 @Serializable data object WatchSetupRoute
+/** The watches there are and how each is connected. */
+@Serializable data object WatchesRoute
 
 @Serializable data object LegalRoute
 @Serializable data object BlockedRoute
@@ -438,6 +441,7 @@ private fun NavBackStackEntry.tab(): Tab? = Tab.entries.firstOrNull { destinatio
 @Composable
 private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Tab, onTab: Boolean, wide: Boolean, newInFeed: Int, /** Something is being recorded, on a page that isn't shown. */ recording: Boolean) {
     val setUpWatch: () -> Unit = { nav.navigate(WatchSetupRoute) { launchSingleTop = true } }
+    val openWatches: () -> Unit = { nav.navigate(WatchesRoute) { launchSingleTop = true } }
     val openPerson: (String) -> Unit = { id -> nav.navigate(PersonRoute(id)) }
     val openMe: () -> Unit = { nav.selectTab(Tab.YOU, current) }
     val openPrivacy: () -> Unit = { nav.navigate(PrivacyRoute) { launchSingleTop = true } }
@@ -497,6 +501,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                     onRecord = run,
                     onOpenSettings = openSettings,
                     onOpenNotices = { nav.navigate(NoticesRoute) { launchSingleTop = true } },
+                    onConnectWatch = openWatches,
                 )
             }
             composable<FeedRoute> {
@@ -656,7 +661,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                     onOpenNotifications = { nav.navigate(NotificationsRoute) { launchSingleTop = true } },
                     onOpenAdmin = { nav.navigate(AdminRoute(AdminPage.OVERVIEW.name)) { launchSingleTop = true } },
                     onAddActivity = addActivity,
-                    onSetUpWatch = setUpWatch,
+                    onOpenWatches = openWatches,
                 )
             }
             composable<ProfileRoute> {
@@ -704,6 +709,7 @@ private fun MainShellLayout(nav: NavHostController, tabs: List<Tab>, current: Ta
                 // What was added takes the page's place.
                 AddActivityScreen(onBack = { nav.popIfOn(AddActivityRoute::class) }, onAdded = { id -> nav.navigate(ActivityDetailRoute(id)) { popUpTo<AddActivityRoute> { inclusive = true } } })
             }
+            composable<WatchesRoute> { WatchesScreen(onBack = { nav.popIfOn(WatchesRoute::class) }, onSetUpWatch = setUpWatch, onRecord = { nav.navigate(RecordRoute) { launchSingleTop = true } }) }
             composable<WatchSetupRoute> { WatchSetupScreen(onBack = { nav.popIfOn(WatchSetupRoute::class) }) }
             composable<LegalRoute> {
                 LegalScreen(

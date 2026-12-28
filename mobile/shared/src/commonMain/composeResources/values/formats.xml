@@ -288,6 +288,7 @@
     <string name="plan_sharpen">Sharpen %1$s × %2$s</string>
     <string name="plan_race_repeats">%1$s × %2$s at %3$s</string>
     <string name="plan_run">Run %1$s</string>
+    <string name="plan_test_run">Test run %1$s</string>
     <string name="plan_walk_run">Walk and run %1$s × %2$s</string>
     <string name="plan_effort_race">race pace</string>
     <string name="plan_effort_5k">5K effort</string>

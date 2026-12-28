@@ -17,6 +17,7 @@ import io.streethold.contracts.api.plan.RunningZonesDto
 import io.streethold.contracts.api.plan.ScheduledWorkoutDto
 import io.streethold.contracts.api.plan.SetFeelingRequest
 import io.streethold.contracts.api.plan.SetPlanStrengthRequest
+import io.streethold.contracts.api.plan.TodayDto
 import io.streethold.contracts.api.plan.TrainingGoal
 import io.streethold.contracts.api.plan.UpdateScheduledWorkoutRequest
 import io.streethold.contracts.api.plan.WorkoutComparisonDto
@@ -135,6 +136,10 @@ class ScheduledWorkoutController(
     @PutMapping(ApiPaths.SCHEDULED_WORKOUT_FEELING)
     fun setFeeling(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: SetFeelingRequest): ResponseEntity<ScheduledWorkoutDto> =
         workouts.setFeeling(jwt.userId(), id, req.feeling).withETag()
+
+    @PutMapping(ApiPaths.SCHEDULED_WORKOUT_TODAY)
+    fun setToday(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: TodayDto): ResponseEntity<ScheduledWorkoutDto> =
+        workouts.setToday(jwt.userId(), id, req).withETag()
 
     @PostMapping(ApiPaths.SCHEDULED_WORKOUT_MATCH)
     fun match(@AuthenticationPrincipal jwt: Jwt, @PathVariable id: UUID, @RequestBody req: MatchActivityRequest): ResponseEntity<ScheduledWorkoutDto> =

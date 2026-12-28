@@ -100,6 +100,10 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
         return repeats("Fast repeats $reps × ${WorkoutText.time(rep)}", reps, rep, target, rep * 2, "Quick and relaxed, not a sprint", "Walk or jog")
     }
 
+    /** As far as they get in [TEST_SECONDS]: what it shows sets the plan's paces ([RunLevel]). By feel, since a pace to hold would decide the result. */
+    fun test(): WorkoutDefinition =
+        session("Test run ${WorkoutText.time(TEST_SECONDS)}", WorkoutStep.Single(StepIntent.ACTIVE, StepDuration.Time(TEST_SECONDS), StepTarget.Open, notes = "As far as you can, at an even pace"))
+
     /** Repeats at the race's own pace, longer as the race comes nearer. */
     fun racePace(goal: PlanGoal, workSeconds: Int, progress: Double): WorkoutDefinition {
         val rep = pick(raceReps(goal), progress)
@@ -188,6 +192,9 @@ internal class WorkoutLibrary(private val paces: Paces?, private val goalPaceSec
         const val WARMUP = 15 * 60
         const val COOLDOWN = 10 * 60
         const val RACE_WARMUP = 10 * 60
+
+        /** About 3 km for many: long enough to say something, short enough not to need days to get over. */
+        const val TEST_SECONDS = 12 * 60
         const val CONTINUOUS_TEMPO_MAX = 20 * 60
         const val THRESHOLD_RECOVERY = 2 * 60
         const val RACE_PACE_RECOVERY = 2 * 60
